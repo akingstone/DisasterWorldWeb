@@ -1,7 +1,16 @@
 /* Spiellogik ohne Oberfläche.
-   Engine.createState() liefert den Spielzustand am Morgen,
-   Engine.step() führt genau einen Befehl aus und verändert den Zustand.
-   Das Programm läuft immer bis zum Ende: Scheitert ein Befehl, wird das nur gemeldet. */
+
+   Der Spielzustand (state) besteht nur aus einfachen Daten. Man kann ihn mit JSON.stringify()
+   speichern oder verschicken. Verändert wird er nur durch Ereignisse:
+
+     { type: "turn",   robot: 0, program: ["1.1", "3.3"] }     ein Roboter führt sein Programm aus
+     { type: "base",   robot: 0, at: "D6" }                    Startfeld wählen (Kapitel 4)
+     { type: "decide", id: "triage", value: "H4", reason: "…" } Entscheidung ohne Würfel
+     { type: "endDay" }                                        Nacht: Uhr und Energie
+     { type: "finish" }                                        Mission mit offenen Aufgaben beenden
+
+   Gleicher Anfang + gleiche Ereignisse = gleicher Spielzustand, auch beim 12-seitigen Würfel.
+   Darauf können später Mehrspieler, 3D-Karte und AR aufbauen. */
 const Engine = {
 
   directions: ["N", "E", "S", "W"],
@@ -9,194 +18,361 @@ const Engine = {
   /* Ein Schritt in jede Richtung: [Spalten, Zeilen] */
   offsets: { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] },
 
-  /* ---------- Spielzustand ---------- */
-  createState(rules) {
-    const start = GameMap.toPosition(GameMap.start.at);
+  maxSteps: 2000,        // Sicherung gegen riesige verschachtelte Schleifen
+
+  /* ---------- Neues Spiel ----------
+     options: { missionId, robots: [Nummern aus Heroes], seed, rules, clock } */
+  createState(options) {
+    const mission = Missions.byId(options.missionId);
+    const rules = { ...Rules.defaults, ...options.rules };
+    const count = options.robots.length;
+    const base = GameMap.chapters[mission.chapter].bases[0];
+    const state = {
+      missionId: mission.id,
+      rules,
+      random: options.seed || 1,        // Zustand des Zufallsgenerators
+      day: 1,
+      clock: options.clock || 0,
+      status: "playing",                // playing, won, ended (mit offenen Aufgaben) oder lost
+      robots: options.robots.map((hero, id) => ({
+        id, hero, base, at: base, facing: GameMap.startFacing,
+        energy: Rules.startEnergy(rules, count),
+        load: [],                       // was der Roboter trägt, zum Beispiel ["rohr"]
+        moved: false,                   // war heute schon dran
+        commands: 0,                    // ausgeführte Befehle in dieser Mission
+        usedAbility: false,
+        trail: [base],
+      })),
+      obstacles: this.lastingObstacles(mission),
+      cleared: [],                      // geräumte Felder
+      items: [],                        // gefundene Dinge, die auf der Karte liegen
+      delivered: {},                    // "F6:rohr" → wie viele wurden hierher gebracht
+      placed: {},                       // "F6:rohr" → wie viele liegen hier noch bereit
+      stock: {},                        // Gruppenvorrat
+      built: [],                        // { id, at }
+      decisions: {},
+      tasks: {},                        // "1.1" → erledigt?
+      turn: null,                       // laufender Zug
+    };
+    const setup = mission.setup(count, () => this.randomNumber(state));
+    state.sources = setup.sources || [];
+    state.targets = setup.targets || [];
+    state.markers = setup.markers || [];
+    state.searches = setup.searches || [];
+    state.builds = setup.builds || [];
+    // Hindernisse der Mission ersetzen die bleibenden auf demselben Feld
+    const extraObstacles = setup.obstacles || [];
+    state.obstacles = state.obstacles.filter((o) => !extraObstacles.some((e) => e.at === o.at)).concat(extraObstacles);
+    state.extra = setup.extra || {};    // Besonderheiten einer Mission, zum Beispiel das Kartenpaar
+    // In Kapitel 2 dürfen Marker offen liegen, dann reicht eine Sequenz.
+    if (mission.chapter === 2 && rules.openMarkers) {
+      for (const marker of state.markers) if (marker.mayBeOpen) marker.open = true;
+    }
+    this.checkTasks(state);
+    return state;
+  },
+
+  lastingObstacles(mission) {
+    return GameMap.lastingObstacles
+      .filter((o) => o.from <= mission.nr && mission.nr <= o.until)
+      .map(({ at, kind }) => ({ at, kind }))
+      .filter(({ at }) => {
+        const { x, y } = GameMap.toPosition(at);
+        return GameMap.isInChapter(x, y, mission.chapter);
+      });
+  },
+
+  mission(state) {
+    return Missions.byId(state.missionId);
+  },
+
+  copy(state) {
+    return JSON.parse(JSON.stringify(state));
+  },
+
+  /* Zufallszahl von 0 bis unter 1. Der Zustand steht im Spielzustand, deshalb ist alles wiederholbar. */
+  randomNumber(state) {
+    state.random = (state.random + 0x6d2b79f5) | 0;
+    let t = state.random;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  },
+
+  /* ---------- Ereignisse ----------
+     Ergebnis: null oder ein Text, warum das Ereignis nicht möglich ist */
+  apply(state, event) {
+    if (state.status !== "playing") return "Die Mission ist schon beendet.";
+    if (state.turn && event.type !== "turn") return "Ein Roboter ist noch unterwegs.";
+    if (event.type === "turn") {
+      const problem = this.startTurn(state, event.robot, event.program);
+      if (problem) return problem;
+      while (state.turn) this.stepTurn(state);
+      return null;
+    }
+    if (event.type === "base") return this.chooseBase(state, event);
+    if (event.type === "decide") return this.decide(state, event);
+    if (event.type === "endDay") return this.endDay(state);
+    if (event.type === "finish") return this.finish(state);
+    return "Unbekanntes Ereignis.";
+  },
+
+  /* Spielzustand aus Anfang und Ereignissen neu berechnen */
+  replay(options, events) {
+    const state = this.createState(options);
+    for (const event of events) this.apply(state, event);
+    return state;
+  },
+
+  chooseBase(state, { robot, at }) {
+    const figure = state.robots[robot];
+    if (!figure || !GameMap.chapters[this.mission(state).chapter].bases.includes(at)) return "Das ist kein Startfeld.";
+    if (figure.moved || state.day > 1) return "Der Roboter ist schon losgefahren.";
+    Object.assign(figure, { base: at, at, trail: [at] });
+    return null;
+  },
+
+  decide(state, { id, value, reason }) {
+    const decision = (this.mission(state).decisions || []).find((d) => d.id === id);
+    if (!decision) return "Diese Entscheidung gibt es hier nicht.";
+    if (decision.needsReason && !(reason || "").trim()) return "Begründet eure Entscheidung in einem Satz.";
+    const problem = decision.check ? decision.check(state, value) : null;
+    if (problem) return problem;
+    state.decisions[id] = { value, reason: reason || "" };
+    this.checkTasks(state);
+    return null;
+  },
+
+  /* Nacht: Jede offene Aufgabe stellt die Uhr 1 Stunde vor, danach gibt es neue Energie. */
+  endDay(state) {
+    this.advanceClock(state, this.openTasks(state).length);
+    if (state.status === "lost") return null;
+    state.day++;
+    for (const robot of state.robots) {
+      robot.moved = false;
+      robot.energy = Math.min(Rules.maxEnergy, robot.energy + Rules.energyPerDay);
+      robot.trail = [robot.at];
+    }
+    return null;
+  },
+
+  finish(state) {
+    this.advanceClock(state, this.openTasks(state).length);
+    if (state.status !== "lost") state.status = "ended";
+    return null;
+  },
+
+  advanceClock(state, hours) {
+    if (!state.rules.clockOn) return;
+    state.clock = Math.min(Rules.midnight, state.clock + hours);
+    if (state.clock >= Rules.midnight) state.status = "lost";
+  },
+
+  openTasks(state) {
+    return this.mission(state).tasks.filter((task) => !state.tasks[task.id]);
+  },
+
+  updateTasks(state) {
+    for (const task of this.mission(state).tasks) state.tasks[task.id] = Boolean(task.done(state));
+  },
+
+  /* Gewonnen ist erst, wenn der laufende Zug zu Ende ist */
+  checkTasks(state) {
+    this.updateTasks(state);
+    if (this.openTasks(state).length === 0) state.status = "won";
+  },
+
+  /* ---------- Ein Zug: Programm eines Roboters ---------- */
+  startTurn(state, robotId, program) {
+    const robot = state.robots[robotId];
+    if (state.status !== "playing") return "Die Mission ist schon beendet.";
+    if (state.turn) return "Ein Roboter ist noch unterwegs.";
+    if (!robot) return "Diesen Roboter gibt es nicht.";
+    if (robot.moved) return "Dieser Roboter war heute schon dran.";
+    if (!Array.isArray(program) || program.length === 0) return "Das Programm ist leer.";
+    if (!program.every((code) => Commands.exists(code) && Commands.info(code).group.chapter <= this.mission(state).chapter)) {
+      return "Das Programm enthält Würfel, die es in diesem Kapitel noch nicht gibt.";
+    }
+    if (state.rules.maxDice && program.length > state.rules.maxDice) return `Höchstens ${state.rules.maxDice} Würfel sind erlaubt.`;
+    const { error } = Commands.findBlocks(program);
+    if (error) return error;
+    robot.trail = [robot.at];
+    state.turn = {
+      robot: robotId, program: program.slice(),
+      next: 0,            // Stelle des nächsten Würfels
+      loops: [],          // offene Schleifen: { start, left }
+      found: null,        // Ergebnis des letzten Scans: true, false oder null (noch kein Scan)
+      steps: 0,
+    };
+    return null;
+  },
+
+  /* Führt genau einen Würfel aus. Ergebnis: { index, code, ok, msg, cost, outage } */
+  stepTurn(state) {
+    const { turn } = state;
+    const robot = state.robots[turn.robot];
+    const index = turn.next;
+    const code = turn.program[index];
+    const group = Number(code[0]);
+    turn.next++;
+    turn.steps++;
+
+    let result;
+    if (turn.steps > this.maxSteps) result = { ok: false, msg: "Das Programm läuft zu lange und wird beendet.", outage: true };
+    else if (group >= 5) result = this.control(state, robot, index, code);
+    else result = this.pay(state, robot, Rules.energyCost(code, state.rules, Heroes[robot.hero])) || this.act(state, robot, code);
+
+    this.updateTasks(state);
+    if (turn.next >= turn.program.length || result.outage) this.endTurn(state, robot);
+    return { cost: 0, ...result, index, code };
+  },
+
+  /* Zieht Energie ab. Reicht sie nicht, gibt es einen Stromausfall und das Programm bricht ab. */
+  pay(state, robot, cost) {
+    if (cost <= robot.energy) {
+      robot.energy -= cost;
+      return null;
+    }
+    this.advanceClock(state, 1);
     return {
-      x: start.x,
-      y: start.y,
-      facing: GameMap.start.facing,
-      energy: rules.startEnergy,
-      carry: { wasser: 0, pflanze: 0, metall: 0 },          // was der Roboter trägt
-      obstacles: GameMap.obstacles.map((o) => ({ ...o })),  // was noch im Weg liegt
-      repaired: [],                                         // reparierte Felder
-      revealed: [],                                         // Scan-Funde: { at, kind }
-      collectedAt: [],                                      // Felder, auf denen gesammelt wurde
-      trail: [GameMap.start.at],                            // gefahrener Weg
+      ok: false, outage: true,
+      msg: `Stromausfall! Der Befehl braucht ${cost} Energie, übrig ist ${robot.energy}. Das Programm bricht ab` +
+        `${state.rules.clockOn ? " und die Uhr rückt 1 Stunde vor" : ""}.`,
     };
   },
 
-  /* ---------- Einen Befehl ausführen ----------
-     Ergebnis: { ok, msg, cost } */
-  step(state, code, rules) {
-    const cost = Rules.energyCost(code, rules);
-    if (cost > state.energy) {
-      return { ok: false, cost: 0, msg: `Zu wenig Energie (braucht ${cost}, übrig ${state.energy}). Befehl übersprungen.` };
-    }
-    state.energy -= cost;
-
+  act(state, robot, code) {
     const [group, side] = code.split(".").map(Number);
+    const hero = Heroes[robot.hero];
+    robot.commands++;
     let result;
-    if (group === 1) result = this.move(state, side);
-    else if (group === 2) result = this.scan(state, side, rules);
-    else if (group === 3) result = this.collect(state, side, rules);
-    else if (group === 4) result = this.build(state, side);
-    else result = this.fail("Unbekannter Befehl.");
-    return { ...result, cost };
+    if (group === 1) result = this.move(state, robot, side);
+    else if (group === 2) result = Actions.scan(state, robot, side);
+    else if (group === 3) result = Actions.collect(state, robot, side);
+    else result = Actions.build(state, robot, side);
+    if (result.ok && state.rules.abilities && hero.free === code) robot.usedAbility = true;
+    return { ...result, cost: Rules.energyCost(code, state.rules, hero) };
+  },
+
+  /* ---------- Bedingungen und Schleifen ---------- */
+  control(state, robot, index, code) {
+    const { turn } = state;
+    const { blocks } = Commands.findBlocks(turn.program);
+
+    if (code === "5.1") {
+      if (turn.found) return this.success("Ja, der letzte Scan hat etwas gefunden. Weiter im Wenn-Teil.");
+      const { otherwise, end } = blocks[index];
+      turn.next = (otherwise >= 0 ? otherwise : end) + 1;
+      const text = turn.found === null ? "Es wurde noch nichts gescannt." : "Nein, der letzte Scan hat nichts gefunden.";
+      return this.success(`${text} ${otherwise >= 0 ? "Weiter bei „Sonst“." : "Weiter nach „Ende Wenn“."}`);
+    }
+    if (code === "5.2") {
+      // Hierher kommt nur, wer den Wenn-Teil ausgeführt hat: „Sonst“ überspringen
+      const block = Object.values(blocks).find((b) => b.otherwise === index);
+      turn.next = block.end + 1;
+      return this.success("Der Sonst-Teil wird übersprungen.");
+    }
+    if (code === "5.3") return this.success("Die Bedingung ist zu Ende.");
+
+    if (code !== "6.1") {
+      const times = Number(code[2]);
+      turn.loops.push({ start: index + 1, left: times - 1 });
+      return this.success(`Die Schleife beginnt: ${times} Durchläufe.`);
+    }
+    const loop = turn.loops[turn.loops.length - 1];
+    if (loop.left === 0) {
+      turn.loops.pop();
+      return this.success("Die Schleife ist zu Ende.");
+    }
+    const outage = this.pay(state, robot, state.rules.loopCost);
+    if (outage) return outage;
+    loop.left--;
+    turn.next = loop.start;
+    return { ...this.success(`Nächster Durchlauf, danach noch ${loop.left}.`), cost: state.rules.loopCost };
+  },
+
+  endTurn(state, robot) {
+    this.land(state, robot);
+    robot.moved = true;
+    state.turn = null;
+    if (state.status === "playing") this.checkTasks(state);
   },
 
   success(msg) { return { ok: true, msg }; },
   fail(msg) { return { ok: false, msg }; },
 
   /* ---------- Gruppe 1: Bewegung ---------- */
-  move(state, side) {
-    if (side === 2) return this.turn(state, -1, "Dreht nach links");
-    if (side === 3) return this.turn(state, 1, "Dreht nach rechts");
-    if (side === 5) return this.turn(state, 2, "Dreht sich um");
-    if (side === 6) return this.returnToBase(state);
-    return this.drive(state, side === 4 ? 2 : 1);
+  move(state, robot, side) {
+    if (side === 2) return this.turnRobot(robot, -1, "Dreht nach links");
+    if (side === 3) return this.turnRobot(robot, 1, "Dreht nach rechts");
+    if (side === 5) return this.turnRobot(robot, 2, "Dreht sich um");
+    if (side === 6) return this.returnToBase(robot);
+    return this.drive(state, robot, side === 4 ? 2 : 1);
   },
 
-  turn(state, quarterTurns, text) {
-    const index = this.directions.indexOf(state.facing);
-    state.facing = this.directions[(index + quarterTurns + 4) % 4];
-    return this.success(`${text}, Blick nach ${this.directionNames[state.facing]}.`);
+  turnRobot(robot, quarterTurns, text) {
+    robot.facing = this.directions[(this.directions.indexOf(robot.facing) + quarterTurns + 4) % 4];
+    return this.success(`${text}, Blick nach ${this.directionNames[robot.facing]}.`);
   },
 
-  returnToBase(state) {
-    const base = GameMap.toPosition(GameMap.start.at);
-    state.x = base.x;
-    state.y = base.y;
-    state.facing = GameMap.start.facing;
-    state.trail.push(GameMap.start.at);
-    return this.success(`Fährt zurück zur Basis (${GameMap.start.at}).`);
+  returnToBase(robot) {
+    robot.at = robot.base;
+    robot.facing = GameMap.startFacing;
+    robot.trail.push(robot.at);
+    return this.success(`Fährt zurück zur Basis (${robot.base}).`);
   },
 
-  drive(state, distance) {
+  drive(state, robot, distance) {
     for (let moved = 0; moved < distance; moved++) {
-      const front = this.fieldInFront(state);
-      const problem = this.whyBlocked(state, front.x, front.y);
+      const front = this.fieldInFront(robot);
+      const problem = this.whyBlocked(state, robot, front);
       if (problem) {
         return this.fail(`Weg blockiert: Vor dem Roboter liegt ${problem}. ` +
-          `${moved ? `Nur ${moved} Feld gefahren, ` : ""}Roboter bleibt auf ${this.currentField(state)}.`);
+          `${moved ? `Nur ${moved} Feld gefahren, ` : ""}der Roboter bleibt auf ${robot.at}.`);
       }
-      state.x = front.x;
-      state.y = front.y;
-      state.trail.push(this.currentField(state));
+      if (this.needsAbility(state, front)) robot.usedAbility = true;
+      robot.at = front;
+      robot.trail.push(front);
     }
-    const here = this.currentField(state);
-    const station = GameMap.stationAt(here);
+    const place = GameMap.placeAt(robot.at, this.mission(state));
     return this.success(`Fährt ${distance === 2 ? "zwei Felder" : "ein Feld"} nach ` +
-      `${this.directionNames[state.facing]} auf ${here}${station ? ` (${station.name})` : ""}.`);
+      `${this.directionNames[robot.facing]} auf ${robot.at}${place ? ` (${place.name})` : ""}.`);
   },
 
-  /* Grund, warum ein Feld nicht befahrbar ist, oder null */
-  whyBlocked(state, x, y) {
-    if (!GameMap.isInside(x, y)) return "der Rand der Karte";
-    const field = GameMap.toField(x, y);
+  /* Feldname vor dem Roboter, "" außerhalb der Karte */
+  fieldInFront(robot) {
+    const { x, y } = GameMap.toPosition(robot.at);
+    const [dx, dy] = this.offsets[robot.facing];
+    return GameMap.toField(x + dx, y + dy);
+  },
+
+  obstacleAt(state, field) {
+    return state.obstacles.find((obstacle) => obstacle.at === field);
+  },
+
+  /* Grund, warum dieser Roboter ein Feld nicht betreten darf, oder null */
+  whyBlocked(state, robot, field) {
+    if (!field) return "der Rand der Karte";
+    const { x, y } = GameMap.toPosition(field);
+    if (!GameMap.isInChapter(x, y, this.mission(state).chapter)) return "der Rand der Karte";
+    const hero = state.rules.abilities ? Heroes[robot.hero] : {};
+    if (hero.flies) return null;
     const terrain = GameMap.terrainAt(x, y);
-    if ("BFM".includes(terrain)) return `${GameMap.terrainNames[terrain]} auf ${field}`;
-    const obstacle = this.blockingObstacleAt(state, field);
-    if (obstacle) return `${GameMap.obstacleNames[obstacle.kind]} auf ${field}`;
-    return null;
+    if ("BFM".includes(terrain) && !(hero.enters || "").includes(terrain)) return `${GameMap.terrainNames[terrain]} auf ${field}`;
+    const obstacle = this.obstacleAt(state, field);
+    return obstacle ? `${GameMap.obstacleNames[obstacle.kind]} auf ${field}` : null;
   },
 
-  /* ---------- Gruppe 2: Scannen ---------- */
-  scan(state, side, rules) {
-    const label = ["Wasser", "Pflanzen", "Tiere", "Menschen", "Material", "Energie"][side - 1];
-    const kind = { 1: "wasser", 2: "pflanze", 4: "menschen", 5: "metall" }[side];
-    if (!kind) return this.fail(`Scan nach ${label}: In dieser Mission gibt es das nicht. Nichts gefunden.`);
-
-    const found = [];
-    for (let y = 0; y < GameMap.size; y++) {
-      for (let x = 0; x < GameMap.size; x++) {
-        const distance = Math.abs(x - state.x) + Math.abs(y - state.y);
-        if (distance <= rules.scanRadius && this.resourcesAt(x, y).includes(kind)) {
-          found.push(GameMap.toField(x, y));
-        }
-      }
-    }
-    for (const at of found) {
-      const known = state.revealed.some((r) => r.at === at && r.kind === kind);
-      if (!known) state.revealed.push({ at, kind });
-    }
-    return found.length
-      ? this.success(`Scan nach ${label}: gefunden auf ${found.join(", ")}.`)
-      : this.fail(`Scan nach ${label}: Im Umkreis von ${rules.scanRadius} Feldern nichts gefunden.`);
+  /* Kann man dieses Feld nur mit einer Fähigkeit betreten? */
+  needsAbility(state, field) {
+    const { x, y } = GameMap.toPosition(field);
+    return "BFM".includes(GameMap.terrainAt(x, y)) || Boolean(this.obstacleAt(state, field));
   },
 
-  /* Welche Ressourcen gibt es auf einem Feld? Das hängt von Gelände und Station ab. */
-  resourcesAt(x, y) {
-    const terrain = GameMap.terrainAt(x, y);
-    const station = GameMap.stationAt(GameMap.toField(x, y));
-    const type = station ? station.type : "";
-    const nearWater = Object.values(this.offsets).some(([dx, dy]) =>
-      GameMap.isInside(x + dx, y + dy) && "FM".includes(GameMap.terrainAt(x + dx, y + dy)));
-
-    const resources = [];
-    if (type === "wasser" || (nearWater && terrain !== "B")) resources.push("wasser");
-    if (type === "pflanzen" || terrain === "W") resources.push("pflanze");
-    if (type === "werkstatt") resources.push("metall");
-    if (type === "siedlung" || terrain === "S") resources.push("menschen");
-    return resources;
-  },
-
-  /* ---------- Gruppe 3: Sammeln ---------- */
-  collect(state, side, rules) {
-    if (side === 4) return this.clearObstacle(state);
-    if (side === 5) return this.fail("Person retten: Hier ist niemand, der Hilfe braucht.");
-    if (side === 6) return this.fail("Tier retten: Hier ist niemand, der Hilfe braucht.");
-
-    const kind = { 1: "wasser", 2: "pflanze", 3: "metall" }[side];
-    const label = { wasser: "Wasser", pflanze: "Pflanze", metall: "Metall (Baumaterial)" }[kind];
-    const here = this.currentField(state);
-    const load = Object.values(state.carry).reduce((sum, n) => sum + n, 0);
-
-    if (load >= rules.carryMax) return this.fail(`Sammeln: Der Roboter trägt schon ${load} und kann nichts mehr aufnehmen.`);
-    if (!this.resourcesAt(state.x, state.y).includes(kind)) return this.fail(`Sammeln: Auf ${here} gibt es kein ${label}.`);
-    state.carry[kind]++;
-    if (!state.collectedAt.includes(here)) state.collectedAt.push(here);
-    return this.success(`Sammelt ${label} auf ${here}.`);
-  },
-
-  /* „Gegenstand bergen“ wirkt als einziger Befehl auf das Feld VOR dem Roboter. */
-  clearObstacle(state) {
-    const front = this.fieldInFront(state);
-    const field = GameMap.toField(front.x, front.y);
-    const obstacle = this.blockingObstacleAt(state, field);
-    if (!obstacle) return this.fail(`Gegenstand bergen: Direkt vor dem Roboter (${field || "Rand"}) liegt nichts.`);
-    state.obstacles = state.obstacles.filter((o) => o !== obstacle);
-    return this.success(`Räumt ${GameMap.obstacleNames[obstacle.kind]} auf ${field} weg. Der Weg ist frei.`);
-  },
-
-  /* ---------- Gruppe 4: Bauen ---------- */
-  build(state, side) {
-    if (side !== 1) {
-      const label = Commands.info(`4.${side}`).side.label;
-      return this.fail(`${label}: Wird in dieser Mission nicht gebraucht. Nichts passiert.`);
-    }
-    const here = this.currentField(state);
-    const bridge = state.obstacles.find((o) => o.at === here && o.kind === "bruecke");
-    if (!bridge) return this.fail(`Reparieren: Auf ${here} ist nichts kaputt.`);
-    if (state.carry.metall < 1) return this.fail("Reparieren: Für die Brücke fehlt Baumaterial. Erst Metall sammeln!");
-    state.carry.metall--;
-    state.obstacles = state.obstacles.filter((o) => o !== bridge);
-    state.repaired.push(here);
-    return this.success(`Repariert die Brücke auf ${here}. 1 Baumaterial verbraucht.`);
-  },
-
-  /* ---------- Hilfen ---------- */
-  currentField(state) {
-    return GameMap.toField(state.x, state.y);
-  },
-
-  fieldInFront(state) {
-    const [dx, dy] = this.offsets[state.facing];
-    return { x: state.x + dx, y: state.y + dy };
-  },
-
-  /* Alles außer der maroden Brücke versperrt den Weg. */
-  blockingObstacleAt(state, field) {
-    return state.obstacles.find((o) => o.at === field && o.kind !== "bruecke");
+  /* Kim landet nur auf freien Feldern: sonst zurück zum letzten freien Feld. */
+  land(state, robot) {
+    if (!state.rules.abilities || !Heroes[robot.hero].flies) return;
+    const free = robot.trail.filter((field) => !this.needsAbility(state, field));
+    robot.at = free[free.length - 1] || robot.base;
   },
 };

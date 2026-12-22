@@ -4,19 +4,23 @@
 .axis { font-size: 15px; font-weight: 700; fill: #6b6257; text-anchor: middle; }
 .glyph { font-size: 12px; text-anchor: middle; pointer-events: none; }
 .cellname { font-size: 8.5px; fill: rgba(0,0,0,.45); pointer-events: none; }
-.st-icon { font-size: 19px; text-anchor: middle; pointer-events: none; }
-.st-label { font-size: 8px; font-weight: 700; text-anchor: middle; fill: #1f2a33; paint-order: stroke; stroke: rgba(255,255,255,.85); stroke-width: 2.5px; pointer-events: none; }
-.st-label.light { fill: #fff; stroke: none; }
+.st-icon { font-size: 22px; text-anchor: middle; pointer-events: none; }
+.st-label { font-size: 9.5px; font-weight: 700; text-anchor: middle; fill: #1f2a33; paint-order: stroke; stroke: rgba(255,255,255,.85); stroke-width: 2.5px; pointer-events: none; }
+.base-frame { fill: #bfe3cd; stroke: #2e8b57; stroke-width: 3; }
+.site-open { fill: none; stroke: var(--err); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.site-done { fill: none; stroke: var(--ok); stroke-width: 3; }
 .ob-disc { fill: #fff; stroke: #2b2b2b; stroke-width: 3; opacity: .95; }
-.ob-icon { font-size: 20px; text-anchor: middle; pointer-events: none; }
-.broken { fill: rgba(255,255,255,.75); stroke: var(--err); stroke-width: 3; stroke-dasharray: 6 4; }
-.repaired { fill: rgba(255,255,255,.75); stroke: var(--ok); stroke-width: 3; }
-.ok-mark { font-size: 14px; font-weight: 900; fill: var(--ok); text-anchor: middle; }
-.found { fill: #fff; stroke: #2f6fb5; stroke-width: 2; }
-.found-icon { font-size: 10px; text-anchor: middle; pointer-events: none; }
+.ob-icon { font-size: 22px; text-anchor: middle; pointer-events: none; }
+.badge-disc, .pile { fill: #fff; stroke: #1d3b4a; stroke-width: 1.5; }
+.marker { fill: #fff; stroke: #2f6fb5; stroke-width: 2.5; }
+.badge-icon { font-size: 12px; font-weight: 800; text-anchor: middle; pointer-events: none; fill: #1f2a33; }
+.badge-number { font-size: 11px; font-weight: 900; text-anchor: middle; fill: #1f2a33; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 .trail { fill: none; stroke-width: 4; stroke-dasharray: 2 7; stroke-linecap: round; opacity: .85; }
 .focus { fill: none; stroke: #ffd400; stroke-width: 4; rx: 6; }
 .robot { pointer-events: none; }
-.robot-body { stroke: #fff; stroke-width: 3; filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
+.robot-body { stroke: #fff; stroke-width: 3; }
+.robot.active .robot-body { stroke: #ffd400; }
+.robot.moved { opacity: .75; }
 .robot-nose { stroke: #fff; stroke-width: 2; }
-.robot-letter { font-size: 16px; font-weight: 800; fill: #fff; text-anchor: middle; }
+.robot-letter { font-size: 15px; font-weight: 800; fill: #fff; text-anchor: middle; }
+.robot-load { font-size: 15px; text-anchor: middle; }

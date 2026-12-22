@@ -1,67 +1,138 @@
-/* Programm abspielen: Ausführen, Einzelschritt, Pause und Auswertung am Ende. */
+/* Programm abspielen: Ausführen, Einzelschritt, Pause. Dazu Nacht, Rückgängig und Auswertung. */
 const Player = {
 
-  state: null,      // Spielzustand aus der Engine
-  index: 0,         // nächster Befehl im Programm
-  results: [],      // Ergebnis jedes ausgeführten Befehls
-  started: false,   // ein Versuch läuft, auch während einer Pause
+  results: {},      // letztes Ergebnis je Würfel im laufenden oder letzten Programm
+  shown: -1,        // Roboter, zu dem diese Ergebnisse gehören
   running: false,   // Befehle laufen gerade automatisch
   timer: null,
 
   /* ---------- Knöpfe ---------- */
   run() {
-    this.startIfNeeded();
+    if (!this.startIfNeeded()) return;
     this.running = true;
     this.playNext();
   },
 
   singleStep() {
-    this.startIfNeeded();
-    this.doStep();
+    if (this.startIfNeeded()) this.doStep();
   },
 
   pause() {
     this.stopTimer();
     Panels.log("Pause. Weiter mit „Ausführen“ oder „Einzelschritt“.");
-    ProgramView.drawProgram();
+    App.redraw();
   },
 
-  backToBase() {
-    this.reset();
-    ProgramView.drawProgram();
-    Panels.clearLog();
-    Panels.log("Tag: Der Roboter steht auf der Basis. Plant euer Programm!");
+  undo() {
+    this.stopTimer();
+    const last = Game.events[Game.events.length - 1];
+    const wasRunning = Boolean(Game.state.turn);
+    Game.undo();
+    // Das Programm liegt danach wieder im Raster und kann verbessert werden
+    if (!wasRunning && last && last.type === "turn") {
+      Game.active = last.robot;
+      Game.programs[last.robot] = last.program.slice();
+    }
+    this.clearResults();
+    Game.save();
+    Panels.log(wasRunning ? "Zug abgebrochen." : "Letzten Schritt zurückgenommen.");
+    App.redraw(false);
   },
 
-  /* ---------- Versuch starten und beenden ---------- */
+  endDay() {
+    const open = Engine.openTasks(Game.state).length;
+    const problem = Game.send({ type: "endDay" });
+    if (problem) return Panels.log(problem, "err");
+    this.clearResults();
+    Game.programs = Game.programs.map(() => []);
+    Game.active = 0;
+    Game.save();
+    const { clock, day, status, rules } = Game.state;
+    const clockText = rules.clockOn ? ` ${open} Aufgabe(n) offen: Die Uhr steht auf ${clock}.` : "";
+    Panels.log(status === "lost" ? `Nacht.${clockText}` : `Nacht.${clockText} Tag ${day} beginnt, jeder Roboter bekommt ${Rules.energyPerDay} Energie.`);
+    App.redraw();
+    this.showEndIfOver();
+  },
+
+  finish() {
+    const problem = Game.send({ type: "finish" });
+    if (problem) return Panels.log(problem, "err");
+    App.redraw();
+    this.showEndIfOver();
+  },
+
+  suggest() {
+    const { state, active } = Game;
+    const waiting = (Game.mission().decisions || []).find((d) => d.first && !state.decisions[d.id]);
+    if (waiting) return Panels.log(`Trefft zuerst die Entscheidung „${waiting.title}“.`, "err");
+    const program = Planner.suggest(state, active);
+    if (program.length === 0) return Panels.log("Dieser Roboter hat heute nichts mehr zu tun. Nehmt einen anderen.");
+    ProgramView.replace(program);
+    Panels.log(`Lösungsvorschlag für ${Game.hero().name} liegt im Raster.`);
+  },
+
+  /* ---------- Ausführen ---------- */
+
+  /* Ergebnis: true, wenn ein Zug läuft */
   startIfNeeded() {
-    if (this.started) {
-      clearTimeout(this.timer);
+    clearTimeout(this.timer);
+    if (Game.state.turn) return true;
+    this.clearResults();
+    const problem = Engine.startTurn(Game.state, Game.active, Game.program());
+    if (problem) {
+      Panels.log(problem, "err");
+      return false;
+    }
+    this.shown = Game.active;
+    Panels.log(`${Game.hero().name} fährt los (${Game.program().length} Würfel).`);
+    return true;
+  },
+
+  playNext() {
+    this.doStep();
+    if (this.running) this.timer = setTimeout(() => this.playNext(), Game.settings.speed);
+  },
+
+  doStep() {
+    const { state } = Game;
+    MapView.showFocus(Game.robot());
+    const result = Engine.stepTurn(state);
+    this.results[result.index] = result;
+
+    const { group, side } = Commands.info(result.code);
+    const costText = result.cost ? ` <em>(−${result.cost} Energie)</em>` : "";
+    Panels.log(`<strong>${group.name}: ${side.label}.</strong> ${result.msg}${costText}`, result.ok ? "ok" : "err", result.index + 1);
+
+    if (!state.turn) this.turnIsOver();
+    App.redraw();
+  },
+
+  turnIsOver() {
+    this.stopTimer();
+    MapView.hideFocus();
+    Game.record({ type: "turn", robot: Game.active, program: Game.program().slice() });
+    if (Game.state.status !== "playing") {
+      this.timer = setTimeout(() => this.showEndIfOver(), 700);
       return;
     }
-    const hero = Game.hero();
-    this.reset();
-    this.started = true;
-    Panels.clearLog();
-    Panels.log(`Nacht: ${hero.robot} von ${hero.name} führt das Programm aus (${Game.program.length} Würfel).`);
+    const next = Game.state.robots.find((robot) => !robot.moved);
+    if (next) {
+      const name = Game.hero(next).name;
+      Panels.log(`Jetzt ist ein anderer Roboter dran, zum Beispiel ${name}.`);
+      this.timer = setTimeout(() => this.select(next.id), Math.max(700, Game.settings.speed));
+    } else {
+      Panels.log("Alle Roboter waren heute dran. Beendet den Tag 🌙 oder nehmt einen Zug zurück ↶.");
+    }
   },
 
-  /* Alles zurück auf Anfang: Roboter auf der Basis, volle Energie */
-  reset() {
-    this.stopTimer();
-    this.state = Engine.createState(Game.settings.rules);
-    this.index = 0;
-    this.results = [];
-    this.started = false;
-    MapView.hideFocus();
-    this.redraw(false);
-  },
-
-  /* Das Programm wurde geändert: laufenden oder fertigen Versuch verwerfen */
-  cancel() {
-    const wasStarted = this.started;
-    if (wasStarted || this.results.length > 0) this.reset();
-    if (wasStarted) Panels.log("Programm geändert. Der Roboter steht wieder auf der Basis.");
+  /* Anderen Roboter auswählen */
+  select(robotId) {
+    clearTimeout(this.timer);
+    if (Game.state.turn) return;
+    Game.active = robotId;
+    Game.selected = -1;
+    Game.save();
+    App.redraw(false);
   },
 
   stopTimer() {
@@ -69,75 +140,17 @@ const Player = {
     this.running = false;
   },
 
-  /* ---------- Ausführen ---------- */
-  playNext() {
-    this.doStep();
-    if (this.running) this.timer = setTimeout(() => this.playNext(), Game.settings.speed);
-  },
-
-  doStep() {
-    if (this.index >= Game.program.length) {
-      this.finish();
-      return;
-    }
-    const code = Game.program[this.index];
-    const { group, side } = Commands.info(code);
-    MapView.showFocus(this.state, code);
-
-    const result = Engine.step(this.state, code, Game.settings.rules);
-    this.results[this.index] = result;
-    this.index++;
-
-    const costText = result.cost ? ` <em>(−${result.cost} Energie)</em>` : "";
-    Panels.log(`<strong>${code} ${group.name}: ${side.label}.</strong> ${result.msg}${costText}`, result.ok ? "ok" : "err", this.index);
-    this.redraw();
-
-    if (this.index >= Game.program.length) {
-      this.running = false;
-      this.timer = setTimeout(() => this.finish(), Math.min(Game.settings.speed, 700));
-    }
-    ProgramView.drawProgram();
-  },
-
-  redraw(animate = true) {
-    MapView.drawState(this.state);
-    MapView.placeRobot(this.state, animate);
-    Panels.drawEnergy(this.state.energy);
-    Panels.drawMission(Game.mission.check(this.state));
+  clearResults() {
+    this.results = {};
+    this.shown = -1;
+    MapView.hideFocus();
   },
 
   /* ---------- Auswertung ---------- */
-  finish() {
-    if (!this.started) return;
-    this.stopTimer();
-    this.started = false;
-    MapView.hideFocus();
-    ProgramView.drawProgram();
-
-    const { mission, program } = Game;
-    const done = mission.check(this.state);
-    const openTasks = mission.tasks.filter((task) => !done[task.id]);
-    const errors = this.results.filter((result) => !result.ok).length;
-
-    if (openTasks.length > 0) {
-      Panels.log("Nicht alle Aufgaben erledigt. Programm verbessern und nochmal ausführen.", "err");
-      Panels.showFailure({ openTasks, errors });
-      return;
-    }
-    const bonus = program.length <= mission.bonus.maxDice;
-    const gainedPoints = this.rewardOnce(mission);
-    Panels.log(`Mission geschafft!${bonus ? " Mit Bonus-Stern." : ""}`, "ok");
-    Panels.showSuccess({ gainedPoints, bonus, errors });
-  },
-
-  /* Punkte gibt es pro Mission nur beim ersten Mal. */
-  rewardOnce(mission) {
-    const key = `solved_${mission.id}`;
-    if (SaveGame.load(key, false)) return 0;
-    Game.points += mission.reward.points;
-    SaveGame.save(key, true);
-    SaveGame.save("points", Game.points);
+  showEndIfOver() {
+    if (Game.state.status === "playing") return;
+    const gained = Game.saveResult();
     Panels.drawPoints();
-    return mission.reward.points;
+    Panels.showResult(gained);
   },
 };

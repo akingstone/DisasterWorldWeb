@@ -1,51 +1,86 @@
-/* Start der Seite: alles einmal zeichnen und die Knöpfe verbinden. */
+/* Start der Seite: Spielstand laden, alles zeichnen und die Knöpfe verbinden. */
+const App = {
 
-function connectButtons() {
-  const onClick = (id, action) => $(id).addEventListener("click", action);
+  start() {
+    Game.load();
+    SettingsView.init();
+    this.connectButtons();
+    this.showMission();
+    if (Game.state.status !== "playing") Panels.showResult(0);
+    else if (!SaveGame.load("seenHelp2", false)) {
+      $("helpDialog").showModal();
+      SaveGame.save("seenHelp2", true);
+    }
+  },
 
-  onClick("btnRun", () => Player.run());
-  onClick("btnStep", () => Player.singleStep());
-  onClick("btnPause", () => Player.pause());
-  onClick("btnReset", () => Player.backToBase());
+  /* Nach dem Laden oder Wechseln einer Mission: alles neu zeichnen */
+  showMission() {
+    Player.stopTimer();
+    Player.clearResults();
+    MapView.drawMap();
+    ProgramView.drawDice();
+    Panels.drawPoints();
+    Panels.clearLog();
+    Panels.log(`Tag ${Game.state.day}: Plant das Programm für einen Roboter und führt es aus.`);
+    this.redraw(false);
+  },
 
-  onClick("btnLeft", () => ProgramView.moveSelected(-1));
-  onClick("btnRight", () => ProgramView.moveSelected(1));
-  onClick("btnDelete", () => ProgramView.removeSelected());
-  onClick("btnClear", () => ProgramView.replace([]));
+  startMission(missionId, robotCount) {
+    Game.start(missionId, robotCount);
+    this.showMission();
+  },
 
-  onClick("btnRead", () => Panels.readMission());
-  onClick("btnHelp", () => $("helpDialog").showModal());
-  onClick("btnSettings", () => $("settingsDialog").showModal());
-  onClick("btnSolution", () => {
-    $("resultDialog").close();
-    $("solutionDialog").showModal();
-  });
-  onClick("btnLoadSolution", () => {
-    ProgramView.replace(Game.mission.solution.program);
-    $("solutionDialog").close();
-  });
+  restart() {
+    Game.restart();
+    this.showMission();
+  },
 
-  // Knöpfe mit data-close schließen das Fenster, in dem sie stehen
-  document.querySelectorAll("[data-close]").forEach((button) => {
-    button.addEventListener("click", () => button.closest("dialog").close());
-  });
-}
+  /* Alles, was sich nach einem Befehl ändern kann */
+  redraw(animate = true) {
+    MapView.drawState(Game.state, animate);
+    Panels.draw();
+    DecisionsView.draw();
+    ProgramView.draw();
+    SettingsView.drawPicks();
+  },
 
-function startApp() {
-  SettingsView.init();
-  MapView.drawMap();
-  ProgramView.drawDice();
-  Panels.drawPoints();
-  Panels.drawSolution();
-  Player.reset();
-  ProgramView.drawProgram();
-  connectButtons();
+  connectButtons() {
+    const onClick = (id, action) => $(id).addEventListener("click", action);
 
-  Panels.log("Tag: Der Roboter steht auf der Basis (D6) und schaut nach Osten. Plant euer Programm!");
-  if (!SaveGame.load("seenHelp", false)) {
-    $("helpDialog").showModal();
-    SaveGame.save("seenHelp", true);
-  }
-}
+    onClick("btnRun", () => Player.run());
+    onClick("btnStep", () => Player.singleStep());
+    onClick("btnPause", () => Player.pause());
+    onClick("btnUndo", () => Player.undo());
+    onClick("btnNight", () => Player.endDay());
+    onClick("btnFinish", () => Player.finish());
+    onClick("btnRestart", () => this.restart());
+    onClick("btnSuggest", () => Player.suggest());
 
-startApp();
+    onClick("btnLeft", () => ProgramView.moveSelected(-1));
+    onClick("btnRight", () => ProgramView.moveSelected(1));
+    onClick("btnDelete", () => ProgramView.removeSelected());
+    onClick("btnClear", () => ProgramView.replace([]));
+
+    onClick("btnRead", () => Panels.readMission());
+    onClick("btnHelp", () => $("helpDialog").showModal());
+    onClick("btnSettings", () => $("settingsDialog").showModal());
+
+    onClick("btnAgain", () => {
+      $("resultDialog").close();
+      if (Game.state.status === "lost") Game.setChapterClock(0);
+      this.restart();
+    });
+    onClick("btnNext", () => {
+      $("resultDialog").close();
+      const next = Missions.list[Missions.list.indexOf(Game.mission()) + 1] || Missions.list[0];
+      this.startMission(next.id, Game.state.robots.length);
+    });
+
+    // Knöpfe mit data-close schließen das Fenster, in dem sie stehen
+    document.querySelectorAll("[data-close]").forEach((button) => {
+      button.addEventListener("click", () => button.closest("dialog").close());
+    });
+  },
+};
+
+App.start();

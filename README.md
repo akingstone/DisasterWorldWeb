@@ -5,54 +5,62 @@ und der Roboter fährt Schritt für Schritt über die Weltkarte. Jede Mission ge
 
 Die iPad-Version zum Brettspiel liegt im Repository `DisasterWorldAR`.
 
-**Stand: Prototyp** mit einer spielbaren Mission („Brücke bauen“). Der ganze Plan steht in
-[docs/missionen.md](docs/missionen.md), offene Regelpunkte in [docs/regeln.md](docs/regeln.md).
+**Stand:** Tutorial und alle 17 Missionen sind in 2D spielbar, mit 2 bis 6 Robotern, die eine Person nacheinander steuert.
+Später kommen Mehrspieler mit Lobby, 3D-Karte und AR dazu. Missionsplan: [docs/missionen.md](docs/missionen.md),
+Regeln und Annahmen im Code: [docs/regeln.md](docs/regeln.md).
 
 ## Starten
 
 `index.html` doppelklicken. Es braucht keine Installation und kein Internet.
+
+## Testen in Runden
+
+- Oben Mission und Zahl der Roboter wählen. Mengen und Startenergie passen sich an.
+- **Zug zurücknehmen** macht den letzten Schritt rückgängig, das Programm liegt wieder im Raster.
+- **Lösungsvorschlag** legt ein mögliches Programm für den gewählten Roboter ins Raster.
+- **Neu starten** behält die Lage der Marker. Wer die Mission oben neu auswählt, bekommt eine neue.
+- Unter **Einstellungen** lassen sich Regeln umstellen, zum Beispiel die Fähigkeiten der Figuren (am Anfang aus).
 
 ## Aufbau
 
 | Pfad | Inhalt |
 | --- | --- |
 | `index.html` | Seitengerüst: Karte, Missionskarte, Programmierraster, Dialoge |
-| **`css/`** | **Gestaltung** |
-| `css/base.css` | Farben, Schrift |
-| `css/layout.css` | Kopfzeile und Seitenaufteilung |
-| `css/map.css` | Weltkarte |
-| `css/panels.css` | Mission, Würfel, Programm, Protokoll |
-| `css/dialogs.css` | Dialogfenster |
+| `css/` | Gestaltung |
 | **`js/shared/`** | **Das Spiel: Daten und Regeln, ohne Oberfläche** |
-| `js/shared/map.js` | Karte: Gelände, Stationen, Hindernisse |
-| `js/shared/heroes.js` | Die sechs Held:innen |
-| `js/shared/rules.js` | Regelwerte: Energie, Traglast, Programmlänge |
-| `js/shared/commands.js` | Code-Würfel mit ihren Seiten |
-| `js/shared/engine.js` | Spiellogik: führt einen Befehl aus |
+| `js/shared/map.js` | Karte: Gelände, Ausschnitt je Kapitel, Orte, bleibende Hindernisse |
+| `js/shared/heroes.js` | Die sechs Held:innen mit ihren Fähigkeiten |
+| `js/shared/things.js` | Was man tragen und finden kann, mit der passenden Würfelseite |
+| `js/shared/rules.js` | Regelwerte: Energie, Traglast, Uhr |
+| `js/shared/commands.js` | Code-Würfel, dazu die Suche nach „Wenn“- und Schleifen-Blöcken |
 | `js/shared/missions/` | Eine Datei pro Mission |
-| `js/shared/missions.js` | Liste der spielbaren Missionen |
+| `js/shared/mission-tools.js` | Kleine Helfer für die Missionsdateien |
+| `js/shared/engine.js` | Spielzustand, Ereignisse, Bewegung, Bedingungen, Schleifen |
+| `js/shared/actions.js` | Scannen, Sammeln, Bauen |
+| `js/shared/planner.js` | Sucht einen Lösungsweg (für Lösungsvorschlag und Tests) |
 | **`js/`** | **Die Webseite** |
-| `js/game.js` | Aktueller Stand: Programm, Punkte, Einstellungen |
-| `js/player.js` | Ausführen, Pause, Einzelschritt, Auswertung |
+| `js/game.js` | Aktuelles Spiel: Ereignisse, Programme, Punkte, Einstellungen |
+| `js/player.js` | Ausführen, Pause, Einzelschritt, Nacht, Auswertung |
 | `js/app.js` | Start der Seite, verbindet die Knöpfe |
-| `js/ui/` | Zeichnet Karte, Würfel, Anzeigen und Einstellungen |
-| `tests/` | Prüft die Spiellogik automatisch |
-| `docs/` | Missionsplan und Regelstand |
+| `js/ui/` | Zeichnet Karte, Programm, Anzeigen, Entscheidungen und Einstellungen |
+| `tests/` | Prüft Regeln und Lösbarkeit automatisch |
 
 Fast jede Datei in `js/` legt genau ein Objekt an, das wie die Datei heißt: `MapView.drawMap()` steht in `map-view.js`.
-Nur `helpers.js` sammelt mehrere kleine Helfer, und `app.js` startet alles.
 
-**Zum Einlesen** am besten in dieser Reihenfolge: `bruecke-bauen.js` → `commands.js` → `engine.js` → `player.js`.
+**Zum Einlesen** am besten in dieser Reihenfolge: `missions/m01-fabrik.js` → `commands.js` → `engine.js` → `actions.js` → `player.js`.
 
-## Neue Mission anlegen
+### Wie Spiel und Anzeige getrennt sind
 
-1. `js/shared/missions/bruecke-bauen.js` kopieren, umbenennen und Texte, Aufgaben und Lösung anpassen.
-2. In `js/shared/missions.js` in die Liste eintragen.
-3. In `index.html` eine `<script>`-Zeile vor `missions.js` ergänzen.
-4. Tests starten. Sie prüfen, ob die Musterlösung wirklich funktioniert.
+Der Spielzustand besteht nur aus einfachen Daten. Er ändert sich nur durch Ereignisse wie
+`{ type: "turn", robot: 0, program: ["1.1", "3.3"] }`. Gleicher Anfang und gleiche Ereignisse ergeben immer
+denselben Zustand, auch beim 12-seitigen Würfel. Für Mehrspieler müssen die Geräte später also nur Ereignisse austauschen,
+und eine 3D-Karte kann `map-view.js` ersetzen, ohne dass sich Regeln ändern.
 
-Noch zu bauen: eine Auswahl der Missionen (die Seite zeigt immer die erste in der Liste)
-und eigene Hindernisse je Mission (sie stehen bisher fest in `map.js`).
+## Mission ändern oder anlegen
+
+Jede Missionsdatei hat dieselben Teile: `setup` (was liegt wo, je nach Zahl der Roboter), `tasks` (Texte und wann sie erledigt sind)
+und `plan` (die Aufträge für den Lösungsvorschlag). Eine neue Datei kommt in die Liste in `missions.js` und als
+`<script>`-Zeile in die `index.html`. Danach die Tests starten.
 
 ## Tests
 
@@ -62,14 +70,13 @@ Mit installiertem Node.js im Projektordner:
 node --test tests/
 ```
 
+Sie prüfen die Regeln und für jede Mission mit 2 bis 6 Robotern, dass sie an einem Tag lösbar ist.
+Eine Tabelle zeigt, wie viel Energie dabei übrig bleibt.
+
 ## Gemeinsame Dateien mit DisasterWorldAR
 
-Der Ordner `js/shared/` ist in beiden Repositories gleich. Änderungen bitte **hier** machen und dann kopieren.
-Wenn beide Ordner nebeneinander liegen, in `DisasterWorldWeb`:
-
-```
-cp -R js/shared/ ../DisasterWorldAR/js/shared/
-```
+`js/shared/` ist für beide Repositories gedacht. **Im Moment bitte nicht nach DisasterWorldAR kopieren:**
+Die Spiellogik hier ist neu aufgebaut, und die Seite dort nutzt noch die alte Fassung. Sie wird umgestellt, wenn die AR-Variante an der Reihe ist.
 
 ## Veröffentlichen mit GitHub Pages
 

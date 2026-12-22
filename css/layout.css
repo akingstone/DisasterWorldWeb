@@ -12,13 +12,15 @@
 .hud { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
 .hud-label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; opacity: .8; }
 .hud-value { font-weight: 700; font-size: 14px; }
-.hero-pick span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; opacity: .8; }
-.hero-pick select { border-radius: 8px; border: 0; padding: 6px 8px; min-height: 36px; }
-.energy, .points { display: grid; grid-template-columns: auto auto; column-gap: 8px; align-items: center; }
-.energy .hud-label, .points .hud-label { grid-column: 1 / -1; }
-.stones { display: flex; gap: 3px; }
-.stone { width: 13px; height: 13px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); }
-.stone.full { background: var(--c); border-color: #fff; }
+.pick span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; opacity: .8; }
+.pick select { border-radius: 8px; border: 0; padding: 6px 8px; min-height: 40px; max-width: 300px; }
+.points { display: grid; grid-template-columns: auto auto; column-gap: 8px; align-items: center; }
+.points .hud-label { grid-column: 1 / -1; }
+.clock-bar { display: flex; gap: 2px; margin-top: 3px; }
+.hour { width: 11px; height: 8px; border-radius: 2px; border: 1px solid rgba(255,255,255,.55); }
+.hour.on.low { background: #7bc67b; }
+.hour.on.middle { background: #ffc44d; }
+.hour.on.high { background: #ff7a66; }
 .binary { display: flex; gap: 3px; }
 .bit {
   min-width: 26px; padding: 2px 3px; text-align: center; font-size: 11px; font-weight: 700;
