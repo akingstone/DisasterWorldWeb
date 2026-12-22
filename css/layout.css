@@ -1,0 +1,49 @@
+/* Kopfzeile, Seitenaufteilung und Karten-Kästen */
+
+/* ---------- Kopfzeile ---------- */
+.topbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 18px; background: #1d3b4a; color: #fff;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.logo { font-size: 30px; }
+.brand h1 { font-size: 22px; letter-spacing: .3px; }
+.subtitle { margin: 0; font-size: 13px; opacity: .8; }
+.hud { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.hud-label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; opacity: .8; }
+.hud-value { font-weight: 700; font-size: 14px; }
+.hero-pick span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; opacity: .8; }
+.hero-pick select { border-radius: 8px; border: 0; padding: 6px 8px; min-height: 36px; }
+.energy, .points { display: grid; grid-template-columns: auto auto; column-gap: 8px; align-items: center; }
+.energy .hud-label, .points .hud-label { grid-column: 1 / -1; }
+.stones { display: flex; gap: 3px; }
+.stone { width: 13px; height: 13px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); }
+.stone.full { background: var(--c); border-color: #fff; }
+.binary { display: flex; gap: 3px; }
+.bit {
+  min-width: 26px; padding: 2px 3px; text-align: center; font-size: 11px; font-weight: 700;
+  border: 2px solid #8e7cc3; border-radius: 5px; color: rgba(255,255,255,.35); background: transparent;
+}
+.bit.on { background: #8e7cc3; color: #fff; }
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6);
+  background: transparent; color: #fff; font-size: 18px; font-weight: 700;
+}
+
+/* ---------- Layout ---------- */
+.layout {
+  display: grid; grid-template-columns: minmax(320px, 1.05fr) minmax(360px, 1fr);
+  gap: 16px; padding: 16px; max-width: 1500px; margin: 0 auto;
+}
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+.map-area { position: sticky; top: 12px; align-self: start; }
+@media (max-width: 900px) { .map-area { position: static; } }
+.map-wrap { background: var(--card); border-radius: var(--radius); padding: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+#map { width: 100%; height: auto; display: block; }
+.robot-status { margin: 8px 4px 0; font-size: 14px; color: var(--muted); }
+.side { display: flex; flex-direction: column; gap: 14px; }
+.card { background: var(--card); border-radius: var(--radius); padding: 14px 16px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+.card h2 { font-size: 17px; margin-bottom: 8px; }
+.card h3 { font-size: 14px; margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+.hint { font-weight: 400; font-size: 13px; color: var(--muted); }
+.muted { color: var(--muted); }

@@ -1,0 +1,62 @@
+/* Mission, Code-Würfel, Programm und Protokoll */
+
+/* ---------- Mission ---------- */
+.mission-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.badge { background: #e6f2ee; color: var(--accent); font-weight: 700; font-size: 12px; padding: 3px 8px; border-radius: 999px; }
+.stars { color: #d79a00; letter-spacing: 2px; }
+.mission h2 { font-size: 22px; }
+.story { margin: 6px 0; line-height: 1.4; }
+.tasks { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.tasks li { display: flex; gap: 8px; align-items: flex-start; line-height: 1.35; }
+.tasks .tick { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid #b9b0a2; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+.tasks li.done .tick { background: var(--ok); border-color: var(--ok); color: #fff; }
+.tasks li.done > span:last-child { text-decoration: line-through; text-decoration-color: rgba(0,0,0,.35); color: var(--muted); }
+.bonus, .reward { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+.text-btn { margin-top: 8px; background: none; border: 0; color: var(--accent); font-weight: 700; padding: 6px 0; }
+
+/* ---------- Würfel ---------- */
+.die {
+  --g: #888;
+  position: relative; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center;
+  width: 74px; height: 74px; padding: 4px 3px; border-radius: 12px; border: 0;
+  background: var(--g); color: #fff; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18);
+}
+.die:active { transform: translateY(1px); }
+.die-code { font-size: 10px; font-weight: 800; opacity: .95; }
+.die-icon { font-size: 22px; line-height: 1; }
+.die-label { font-size: 9.5px; font-weight: 700; text-align: center; line-height: 1.05; text-transform: uppercase; }
+.dice { display: grid; gap: 10px; }
+.group-head { font-weight: 800; font-size: 13px; color: var(--g); margin-bottom: 4px; }
+.g-shape { display: inline-block; width: 1.2em; }
+.g-cost { font-weight: 600; color: var(--muted); margin-left: 6px; }
+.group-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---------- Programm ---------- */
+.program-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.prog-info { font-size: 13px; color: var(--muted); font-weight: 600; }
+.prog-info.warn { color: var(--err); }
+.program { list-style: none; margin: 6px 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; }
+.slot { position: relative; display: grid; justify-items: center; gap: 2px; }
+.slot-nr { font-size: 11px; color: var(--muted); font-weight: 700; }
+.slot .empty { width: 74px; height: 74px; border: 2px dashed #cfc6b8; border-radius: 12px; }
+.slot-res { position: absolute; top: 12px; right: 2px; font-size: 13px; font-weight: 900; background: #fff; border-radius: 50%; width: 20px; height: 20px; display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.die.selected { outline: 4px solid #1d3b4a; outline-offset: 2px; }
+.die.current { outline: 4px solid #ffd400; outline-offset: 2px; transform: scale(1.06); }
+.die.ran-err { box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 0 0 3px var(--err); }
+.die.over { opacity: .45; }
+.program.mini { display: flex; flex-wrap: wrap; gap: 6px; }
+.program.mini .die { width: 62px; height: 62px; }
+.edit-row, .run-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.run-row { margin-top: 10px; }
+.small-btn { min-height: 40px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: #faf7f2; }
+.small-btn:disabled, .secondary:disabled, .primary:disabled { opacity: .45; cursor: default; }
+.primary { min-height: 48px; padding: 10px 20px; border-radius: 12px; border: 0; background: var(--accent); color: #fff; font-weight: 800; font-size: 16px; }
+.secondary { min-height: 48px; padding: 10px 16px; border-radius: 12px; border: 2px solid var(--accent); background: #fff; color: var(--accent); font-weight: 700; }
+
+/* ---------- Protokoll ---------- */
+.log { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto; display: grid; gap: 4px; font-size: 14px; }
+.log li { display: flex; gap: 8px; padding: 6px 8px; border-radius: 8px; background: #f6f3ee; line-height: 1.35; }
+.log li.ok { background: #eaf5ec; }
+.log li.err { background: #fbe9e7; }
+.log li.err::before { content: "⚠"; color: var(--err); font-weight: 900; }
+.log-nr { flex: none; min-width: 22px; height: 22px; border-radius: 6px; background: #1d3b4a; color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; }

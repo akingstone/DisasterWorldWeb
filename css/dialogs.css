@@ -1,0 +1,16 @@
+/* Dialogfenster: Ergebnis, Lösung, Hilfe, Einstellungen */
+
+/* ---------- Dialoge ---------- */
+.dialog { border: 0; border-radius: 18px; padding: 22px 24px; max-width: min(560px, 92vw); box-shadow: 0 20px 60px rgba(0,0,0,.3); color: var(--ink); }
+.dialog::backdrop { background: rgba(20, 30, 40, .45); }
+.dialog h2 { font-size: 22px; margin-bottom: 10px; }
+.dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.help-list { padding-left: 20px; line-height: 1.45; display: grid; gap: 6px; }
+.solution-steps { padding-left: 20px; line-height: 1.45; }
+.fact { margin-top: 14px; padding: 10px 12px; background: #e6f2ee; border-radius: 10px; line-height: 1.4; }
+.gain { font-size: 17px; }
+.open-tasks { line-height: 1.4; }
+.setting { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 10px 0; }
+.setting select { min-height: 38px; border-radius: 8px; border: 1px solid var(--line); padding: 4px 8px; }
+.setting.check { justify-content: flex-start; }
+.setting.check input { width: 22px; height: 22px; }
