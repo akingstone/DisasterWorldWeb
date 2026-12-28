@@ -8,7 +8,7 @@ const DecisionsView = {
     const { state } = Game;
     const mission = Game.mission();
     const isSent = state.built.some((b) => b.id === "zusage");
-    const key = JSON.stringify([Game.options, state.decisions, state.status, isSent,
+    const key = JSON.stringify([Game.run.game.options, state.decisions, state.status, isSent,
       (mission.decisions || []).map((d) => !d.isOpen || d.isOpen(state))]);
     if (key === this.shown) return;
     this.shown = key;

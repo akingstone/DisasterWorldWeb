@@ -3,6 +3,7 @@ const Panels = {
 
   draw() {
     this.drawClock();
+    this.drawPoints();
     this.drawMission();
     this.drawStatus();
   },
@@ -39,10 +40,11 @@ const Panels = {
   drawMission() {
     const { state } = Game;
     const mission = Game.mission();
-    const chapter = mission.chapter === 0 ? "Tutorial" : `Kapitel ${mission.chapter}`;
-    $("missionBadge").textContent = chapter + (mission.sdg ? ` · SDG ${mission.sdg.nr} ${mission.sdg.name}` : "");
+    const { run } = Game;
+    const place = Game.isTest() ? "Testmission" : `Kapitel ${mission.chapter} · Mission ${run.missions.indexOf(mission.id) + 1} von ${run.missions.length}`;
+    $("missionBadge").textContent = place + (mission.sdg ? ` · SDG ${mission.sdg.nr} ${mission.sdg.name}` : "");
     $("dayText").textContent = `Tag ${state.day}`;
-    $("missionTitle").textContent = (mission.nr ? `${mission.nr}. ` : "") + mission.title;
+    $("missionTitle").textContent = `${Missions.label(mission)} ${mission.title}`;
     $("story").textContent = mission.story;
     $("reward").textContent = mission.reward;
     $("tasks").innerHTML = "";
@@ -52,9 +54,19 @@ const Panels = {
       createElement("li", {
         class: isDone ? "done" : "",
         html: `<span class="tick" aria-hidden="true">${isDone ? "✓" : "○"}</span>` +
-          `<span><strong>${task.id}</strong> ${this.taskText(task)}${isDone ? '<span class="sr"> (erledigt)</span>' : ""}${hint}</span>`,
+          `<span><strong>${task.id}</strong> ${this.taskText(task)}${this.diceNeeded(task)}${isDone ? '<span class="sr"> (erledigt)</span>' : ""}${hint}</span>`,
       }, $("tasks"));
     }
+    const rules = Missions.teamRules(state);
+    $("teamRules").innerHTML = rules.map((rule) => `<li>${rule}</li>`).join("");
+    $("teamBox").hidden = rules.length === 0;
+  },
+
+  /* Kleine Zeichen: Diese Würfelgruppen helfen bei der Aufgabe */
+  diceNeeded({ groups }) {
+    const signs = Commands.groups.filter((group) => groups.includes(group.id))
+      .map(({ name, color, shape }) => `<span class="needs" style="--g:${color}" title="${name}">${shape}</span>`);
+    return signs.length ? ` <span class="needs-row" aria-hidden="true">${signs.join("")}</span>` : "";
   },
 
   taskText(task) {
@@ -89,32 +101,29 @@ const Panels = {
     $("log").innerHTML = "";
   },
 
-  /* ---------- Ergebnis ---------- */
-  showResult(gained) {
-    const { state } = Game;
+  /* ---------- Ergebnis einer Mission ---------- */
+  showResult() {
+    const { state, run } = Game;
     const mission = Game.mission();
     const points = Game.points();
+    const result = run.results[run.results.length - 1];
     const open = Engine.openTasks(state);
     const openList = open.length
       ? `<p>Diese Aufgaben sind offen:</p><ul class="open-tasks">${open.map((task) => `<li>${task.id} ${this.taskText(task)}</li>`).join("")}</ul>` : "";
-    const pointsText = gained
-      ? `<p class="gain">+${gained} Gruppenpunkte. Neuer Stand: <strong>${points}</strong> = ${this.binaryText(points)}</p>`
-      : `<p class="muted">Keine neuen Gruppenpunkte. Stand: ${points}</p>`;
     const titles = {
       won: "🎉 Mission geschafft!",
       ended: "Mission beendet",
       lost: "🕛 Mitternacht: Die Katastrophe war schneller",
     };
-    const used = state.robots.map((robot) => `${Heroes[robot.hero].name} ${robot.energy}`).join(", ");
+    const actions = state.robots.map((robot) => `${Heroes[robot.hero].name} ${robot.stats.actions}`).join(", ");
 
     $("resultBody").innerHTML =
       `<h2>${titles[state.status]}</h2>
        ${state.status === "won" ? `<p>${mission.reward}</p>` : openList}
-       ${pointsText}
-       <p class="muted">Tage: ${state.day}. Übrige Energie: ${used}.</p>
+       <p class="gain">+${result.solved} Gruppenpunkte. ${Game.isTest() ? "Testmissionen zählen nicht für ein Kapitel." : `Stand im Kapitel: <strong>${points}</strong> = ${this.binaryText(points)}`}</p>
+       <p class="muted">Tage: ${state.day}. Aktionen: ${actions}.</p>
        <div class="fact"><strong>Wusstest du?</strong> ${mission.fact}</div>`;
-    $("btnAgain").textContent = state.status === "lost" ? "Uhr zurückstellen und neu starten" : "Neu starten";
-    $("btnNext").hidden = state.status === "lost";
+    $("btnNext").textContent = Game.isTest() ? "Zur Kapitelübersicht" : { playing: "Nächste Mission", done: "Kapitel abschließen", lost: "Zur Statistik" }[run.status];
     if (!$("resultDialog").open) $("resultDialog").showModal();
     if (Game.settings.speak) speak($("resultBody").innerText);
   },

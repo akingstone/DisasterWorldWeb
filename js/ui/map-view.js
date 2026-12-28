@@ -40,7 +40,7 @@ const MapView = {
   /* ---------- Feste Teile, einmal je Mission gezeichnet ---------- */
   drawMap() {
     const map = $("map");
-    const { from, to } = GameMap.chapters[Game.mission().chapter];
+    const { from, to } = GameMap.areas[Game.mission().area];
     this.start = GameMap.toPosition(from);
     this.end = GameMap.toPosition(to);
     const width = this.left(this.end.x + 1) + 8;
@@ -81,10 +81,10 @@ const MapView = {
   },
 
   drawPlaces(map) {
-    const { bases } = GameMap.chapters[Game.mission().chapter];
+    const { bases } = GameMap.areas[Game.mission().area];
     for (const place of GameMap.placesFor(Game.mission())) {
       const { x, y } = GameMap.toPosition(place.at);
-      if (!GameMap.isInChapter(x, y, Game.mission().chapter)) continue;
+      if (!GameMap.isInArea(x, y, Game.mission().area)) continue;
       const center = this.spot(place.at);
       const group = createElement("g", {}, map);
       if (bases.includes(place.at)) this.drawFrame(place.at, "base-frame", group);
@@ -149,7 +149,7 @@ const MapView = {
     let icon = Findings[marker.kind].icon;
     if (!marker.open || needsScan) icon = "?";
     else if (marker.kind !== "koralle" && isDone) icon = "✓";
-    this.drawBadge(marker.at, marker.scan === 1 ? 18 : -18, 6, icon, marker.amount > 1 && marker.open ? marker.amount : "", "marker");
+    this.drawBadge(marker.at, ["wasser", "mensch"].includes(marker.what) ? 18 : -18, 6, icon, marker.amount > 1 && marker.open ? marker.amount : "", "marker");
   },
 
   /* Gefundene und abgeladene Dinge */
@@ -163,7 +163,7 @@ const MapView = {
       else piles[at].push({ kind, amount });
     };
     for (const item of state.items) add(item.at, item.kind, 1);
-    for (const [key, amount] of Object.entries(state.placed)) add(...key.split(":"), amount);
+    for (const [key, robots] of Object.entries(state.placed)) add(...key.split(":"), robots.length);
     for (const [at, things] of Object.entries(piles)) {
       things.forEach(({ kind, amount }, index) => this.drawBadge(at, 18 - index * 20, -16, Things[kind].icon, amount > 1 ? amount : "", "pile"));
     }

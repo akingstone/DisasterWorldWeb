@@ -23,8 +23,7 @@
     </div>
 
     <div class="hud">
-      <label class="pick"><span>Mission</span><select id="missionPick"></select></label>
-      <label class="pick"><span>Roboter</span><select id="robotCount"></select></label>
+      <button id="btnChapters" class="head-btn">📖 Kapitel</button>
       <div class="clock">
         <span class="hud-label">Katastrophen-Uhr</span>
         <span id="clockText" class="hud-value"></span>
@@ -41,15 +40,45 @@
   </header>
 
   <main class="layout">
-    <section class="map-area" aria-label="Weltkarte">
-      <div class="map-wrap">
-        <svg id="map" role="img" aria-label="Weltkarte"></svg>
+    <!-- links: Roboter und Programmierraster -->
+    <section id="programArea" class="program-area card" aria-labelledby="progTitle">
+      <div id="robots" class="robots" role="group" aria-label="Roboter auswählen"></div>
+      <div id="basePick" class="base-pick"></div>
+      <div class="program-head">
+        <h2 id="progTitle"></h2>
+        <span id="progInfo" class="prog-info"></span>
       </div>
-      <p id="robotStatus" class="robot-status" aria-live="polite"></p>
-      <p id="stock" class="robot-status"></p>
+      <ol id="program" class="program" aria-label="Programm"></ol>
+      <p id="progError" class="prog-error" aria-live="polite"></p>
+      <div class="run-row">
+        <button id="btnRun" class="primary">▶ Ausführen</button>
+        <button id="btnStep" class="secondary" aria-label="Einzelschritt" title="Einzelschritt">⏭</button>
+        <button id="btnPause" class="secondary" aria-label="Pause" title="Pause">⏸</button>
+      </div>
+      <div class="run-row">
+        <button id="btnNight" class="small-btn">🌙 Tag beenden</button>
+        <button id="btnFinish" class="small-btn">🏁 Mission beenden</button>
+        <button id="btnResult" class="small-btn call" hidden>Weiter</button>
+        <button id="btnSuggest" class="small-btn"></button>
+      </div>
+      <div class="run-row">
+        <button id="btnLeft" class="small-btn" aria-label="Würfel nach vorn" title="Würfel nach vorn">◀</button>
+        <button id="btnRight" class="small-btn" aria-label="Würfel nach hinten" title="Würfel nach hinten">▶</button>
+        <button id="btnDelete" class="small-btn">✕ Würfel</button>
+        <button id="btnClear" class="small-btn">Raster leeren</button>
+      </div>
+      <h3>Protokoll</h3>
+      <ol id="log" class="log" aria-live="polite"></ol>
     </section>
 
-    <section class="side">
+    <!-- Mitte: Karte und Mission -->
+    <section class="map-area" aria-label="Karte und Mission">
+      <div class="map-wrap">
+        <svg id="map" role="img" aria-label="Weltkarte"></svg>
+        <p id="robotStatus" class="robot-status" aria-live="polite"></p>
+        <p id="stock" class="robot-status"></p>
+      </div>
+      <div id="decisions" class="decisions"></div>
       <article class="mission card" aria-labelledby="missionTitle">
         <div class="mission-head">
           <span id="missionBadge" class="badge"></span>
@@ -59,87 +88,85 @@
         <p id="story" class="story"></p>
         <h3>Aufgaben</h3>
         <ul id="tasks" class="tasks"></ul>
+        <div id="teamBox" class="team">
+          <h3>🤝 Teamregeln</h3>
+          <ul id="teamRules"></ul>
+        </div>
         <p class="reward">Belohnung: <span id="reward"></span></p>
         <button id="btnRead" class="text-btn">🔊 Vorlesen</button>
       </article>
+    </section>
 
-      <div id="decisions" class="decisions"></div>
-
-      <article class="card program-card" aria-labelledby="progTitle">
-        <div id="robots" class="robots" role="group" aria-label="Roboter auswählen"></div>
-        <div id="basePick" class="base-pick"></div>
-        <div class="program-head">
-          <h2 id="progTitle"></h2>
-          <span id="progInfo" class="prog-info"></span>
-        </div>
-        <ol id="program" class="program" aria-label="Programm"></ol>
-        <p id="progError" class="prog-error" aria-live="polite"></p>
-        <div class="edit-row">
-          <button id="btnLeft" class="small-btn">◀ früher</button>
-          <button id="btnRight" class="small-btn">später ▶</button>
-          <button id="btnDelete" class="small-btn">✕ entfernen</button>
-          <button id="btnClear" class="small-btn">Alles löschen</button>
-          <button id="btnSuggest" class="small-btn">💡 Lösungsvorschlag</button>
-        </div>
-        <div class="run-row">
-          <button id="btnRun" class="primary">▶ Ausführen</button>
-          <button id="btnStep" class="secondary">⏭ Einzelschritt</button>
-          <button id="btnPause" class="secondary">⏸ Pause</button>
-        </div>
-        <div class="run-row">
-          <button id="btnUndo" class="small-btn">↶ Zug zurücknehmen</button>
-          <button id="btnNight" class="small-btn">🌙 Tag beenden</button>
-          <button id="btnFinish" class="small-btn">🏁 Mission beenden</button>
-          <button id="btnRestart" class="small-btn">↺ Neu starten</button>
-        </div>
-      </article>
-
-      <article class="card dice-card" aria-labelledby="diceTitle">
-        <h2 id="diceTitle">Code-Würfel <span class="hint">antippen = ins Programm legen</span></h2>
-        <div id="dice" class="dice"></div>
-      </article>
-
-      <article class="card log-card" aria-labelledby="logTitle">
-        <h2 id="logTitle">Protokoll</h2>
-        <ol id="log" class="log" aria-live="polite"></ol>
-      </article>
+    <!-- rechts: Würfelvorrat -->
+    <section class="dice-area card" aria-labelledby="diceTitle">
+      <h2 id="diceTitle">Code-Würfel <span class="hint">ziehen oder antippen</span></h2>
+      <div id="dice" class="dice"></div>
     </section>
   </main>
 
-  <!-- Ergebnis -->
+  <!-- Kapitelübersicht -->
+  <dialog id="chapterDialog" class="dialog wide">
+    <h2>Kapitel</h2>
+    <p class="muted">Jedes Kapitel ist ein eigenes Spiel. Die Missionen kommen der Reihe nach, und die Katastrophen-Uhr läuft bis zum Ende des Kapitels.</p>
+    <div id="chapters" class="chapters"></div>
+    <div class="dialog-actions"><button class="secondary" data-close>Schließen</button></div>
+  </dialog>
+
+  <!-- Statistik am Ende eines Kapitels -->
+  <dialog id="statisticsDialog" class="dialog wide">
+    <div id="statisticsBody"></div>
+    <div class="dialog-actions">
+      <button class="secondary" data-close>Karte ansehen</button>
+      <button class="primary" onclick="ChapterView.show()">Zur Kapitelübersicht</button>
+    </div>
+  </dialog>
+
+  <!-- Ergebnis einer Mission -->
   <dialog id="resultDialog" class="dialog">
     <div id="resultBody"></div>
     <div class="dialog-actions">
       <button class="secondary" data-close>Karte ansehen</button>
-      <button id="btnAgain" class="secondary">Neu starten</button>
-      <button id="btnNext" class="primary">Nächste Mission</button>
+      <button id="btnNext" class="primary"></button>
     </div>
   </dialog>
 
   <dialog id="helpDialog" class="dialog">
     <h2>So geht's</h2>
     <ol class="help-list">
-      <li><strong>Planen:</strong> Wählt einen Roboter und tippt Code-Würfel an. Sie liegen der Reihe nach im Programmierraster.</li>
-      <li><strong>Ausführen:</strong> Der Roboter führt sein Programm Schritt für Schritt aus. Danach ist der nächste Roboter dran. Jeder Roboter fährt einmal pro Tag, die Reihenfolge bestimmt ihr.</li>
-      <li><strong>Nacht:</strong> Sind noch Aufgaben offen, beendet ihr den Tag. Jeder Roboter bekommt 2 Energie und bleibt stehen, wo er ist. Jede offene Aufgabe stellt die Katastrophen-Uhr 1 Stunde vor. Um 12 Uhr ist das Spiel verloren.</li>
+      <li><strong>Planen:</strong> Wählt links einen Roboter. Zieht Code-Würfel von rechts in sein Programmierraster oder tippt sie an. Im Raster könnt ihr sie verschieben, hinausgezogene Würfel sind weg.</li>
+      <li><strong>Ausführen:</strong> Der Roboter führt sein Programm Schritt für Schritt aus. Danach ist der nächste dran. Jeder Roboter fährt einmal pro Tag, die Reihenfolge bestimmt ihr. Ein Zug lässt sich nicht zurücknehmen, prüft das Programm also vorher.</li>
+      <li><strong>Nacht:</strong> Sind noch Aufgaben offen, beendet ihr den Tag. Jeder Roboter bekommt 2 Energie und bleibt stehen, wo er ist. Die Katastrophen-Uhr rückt vor, normalerweise 1 Stunde für jede offene Aufgabe. Um 12 Uhr ist das Kapitel verloren.</li>
     </ol>
+    <h3>Würfel</h3>
+    <ul class="help-list">
+      <li><strong>Aktion und Was</strong> gehören zusammen: erst blau, dann orange, zum Beispiel „Sammeln“ und „Material“.</li>
+      <li><strong>Prüfen</strong> untersucht das Feld, auf dem der Roboter steht. <strong>Scannen</strong> sucht die Umgebung ab: Ein 12-seitiger Würfel legt fest, wo der Fund liegt.</li>
+      <li><strong>Sammeln</strong> und <strong>Retten</strong> (Menschen und Tiere) nehmen etwas vom Feld des Roboters auf, <strong>Abladen</strong> legt es am Ziel ab. <strong>Bergen</strong> räumt weg, was direkt <em>vor</em> dem Roboter im Weg liegt.</li>
+      <li><strong>Bedingung:</strong> Wenn, Gefunden?, Dann … Sonst … Ende. „Nicht“ vor „Gefunden?“ dreht die Frage um. Gefragt wird nach dem letzten Prüfen oder Scannen.</li>
+      <li><strong>Schleife:</strong> 3× wiederholen … Ende Schleife.</li>
+    </ul>
     <h3>Energie</h3>
-    <p>Bewegung kostet nichts (außer „Zur Basis“: 1). Scannen und Sammeln kosten 1, Bauen kostet 2, jede weitere Wiederholung einer Schleife 1. Reicht die Energie nicht, gibt es einen Stromausfall: Das Programm bricht ab und die Uhr rückt 1 Stunde vor.</p>
+    <p>Aktionen kosten 1, Bauen kostet 2. Fahren, Abladen, Bedingungen und Schleifen kosten nichts, „Zur Basis“ kostet 1. Ein Lösungsvorschlag kostet auch Energie. Reicht sie nicht, gibt es einen Stromausfall: Das Programm bricht ab und die Uhr rückt 1 Stunde vor.</p>
     <h3>Gut zu wissen</h3>
     <ul class="help-list">
       <li>Berge, Fluss und Meer kann ein Roboter nicht befahren. Trümmer, Geröll und Müll blockieren den Weg.</li>
-      <li>„Gegenstand bergen“ räumt ein Hindernis weg, das <em>direkt vor</em> dem Roboter liegt. Alles andere wirkt auf das Feld, auf dem er steht.</li>
-      <li>Ein Roboter trägt 1 Ressource (in Kapitel 4: 2). Dieselbe Sammel-Seite lädt sie am Ziel wieder ab.</li>
-      <li><strong>Suchen:</strong> Ein 12-seitiger Würfel legt fest, wo der Fund liegt. Ein anderer Roboter muss ihn holen.</li>
-      <li><strong>Wenn gefunden</strong> fragt nach dem letzten Scan. Jedes „Wenn“ und jede Schleife braucht ein „Ende“.</li>
+      <li>Ein Roboter trägt 1 Ressource, in Kapitel 4 sind es 2.</li>
+      <li>Allein schafft es kein Roboter: Die Teamregeln stehen bei jeder Mission.</li>
     </ul>
     <div class="dialog-actions"><button class="primary" data-close>Los geht's</button></div>
   </dialog>
 
   <dialog id="settingsDialog" class="dialog">
     <h2>Einstellungen</h2>
+    <h3>Eine Mission testen</h3>
+    <p class="muted">Zum Ausprobieren, zählt für kein Kapitel. Euer Kapitel bleibt gespeichert.</p>
+    <div class="run-row">
+      <select id="testMission" aria-label="Mission"></select>
+      <select id="testRobots" aria-label="Zahl der Roboter"></select>
+      <button id="btnTest" class="small-btn">Testen</button>
+    </div>
     <h3>Regeln zum Ausprobieren</h3>
-    <p class="muted">Eine Änderung startet die Mission neu.</p>
+    <p class="muted">Regeln und Figuren gelten, sobald ein Kapitel oder eine Testmission neu beginnt.</p>
     <label class="setting">Start-Energie
       <select id="setEnergy">
         <option value="0">nach Zahl der Roboter (2 = 10 … 6 = 6)</option>
@@ -148,21 +175,22 @@
         <option value="10">immer 10</option>
       </select>
     </label>
-    <label class="setting">Energie fürs Scannen
+    <label class="setting">Energie fürs Prüfen und Scannen
       <select id="setScanCost"><option value="1">1</option><option value="0">0</option></select>
     </label>
-    <label class="setting">Energie je weiterer Wiederholung
-      <select id="setLoopCost"><option value="1">1</option><option value="0">0</option></select>
+    <label class="setting">Energie für einen Lösungsvorschlag
+      <select id="setHintCost"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
     </label>
     <label class="setting">Max. Würfel im Programm
       <select id="setMaxDice">
         <option value="0">keine Grenze</option>
-        <option value="6">6</option>
         <option value="12">12</option>
         <option value="20">20</option>
+        <option value="30">30</option>
       </select>
     </label>
     <label class="setting check"><input id="setClock" type="checkbox"> Katastrophen-Uhr läuft</label>
+    <label class="setting check"><input id="setClockPerTask" type="checkbox"> Nachts 1 Stunde je offener Aufgabe (sonst immer nur 1 Stunde)</label>
     <label class="setting check"><input id="setOpenMarkers" type="checkbox"> Kapitel 2: Marker liegen offen</label>
     <label class="setting check"><input id="setAbilities" type="checkbox"> Fähigkeiten der Figuren eingeschaltet</label>
     <h3>Figuren</h3>
@@ -173,11 +201,6 @@
     </label>
     <label class="setting check"><input id="setSpeak" type="checkbox"> Protokoll automatisch vorlesen</label>
     <label class="setting check"><input id="setGrid" type="checkbox"> Feldnamen auf der Karte zeigen</label>
-    <h3>Spielstand</h3>
-    <div class="edit-row">
-      <button id="btnResetClock" class="small-btn">Uhr auf 0 stellen</button>
-      <button id="btnResetPoints" class="small-btn">Punkte löschen</button>
-    </div>
     <div class="dialog-actions"><button class="primary" data-close>Fertig</button></div>
   </dialog>
 
@@ -188,7 +211,12 @@
   <script src="js/shared/rules.js"></script>
   <script src="js/shared/commands.js"></script>
   <script src="js/shared/mission-tools.js"></script>
-  <script src="js/shared/missions/m00-erkundung.js"></script>
+  <script src="js/shared/missions/t1-bewegung.js"></script>
+  <script src="js/shared/missions/t2-aktion.js"></script>
+  <script src="js/shared/missions/t3-was.js"></script>
+  <script src="js/shared/missions/t4-bauen.js"></script>
+  <script src="js/shared/missions/t5-bedingung.js"></script>
+  <script src="js/shared/missions/t6-schleife.js"></script>
   <script src="js/shared/missions/m01-fabrik.js"></script>
   <script src="js/shared/missions/m02-wasserleitung.js"></script>
   <script src="js/shared/missions/m03-solaranlage.js"></script>
@@ -216,8 +244,10 @@
   <script src="js/game.js"></script>
   <script src="js/ui/map-view.js"></script>
   <script src="js/ui/program-view.js"></script>
+  <script src="js/ui/drag-dice.js"></script>
   <script src="js/ui/panels.js"></script>
   <script src="js/ui/decisions-view.js"></script>
+  <script src="js/ui/chapter-view.js"></script>
   <script src="js/ui/settings-view.js"></script>
 
   <!-- Ablauf -->

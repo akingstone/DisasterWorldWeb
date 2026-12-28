@@ -3,9 +3,10 @@
    Der Spielzustand (state) besteht nur aus einfachen Daten. Man kann ihn mit JSON.stringify()
    speichern oder verschicken. Verändert wird er nur durch Ereignisse:
 
-     { type: "turn",   robot: 0, program: ["1.1", "3.3"] }     ein Roboter führt sein Programm aus
+     { type: "turn",   robot: 0, program: ["1.1", "4.1"] }     ein Roboter führt sein Programm aus
      { type: "base",   robot: 0, at: "D6" }                    Startfeld wählen (Kapitel 4)
      { type: "decide", id: "triage", value: "H4", reason: "…" } Entscheidung ohne Würfel
+     { type: "hint",   robot: 0 }                              Lösungsvorschlag bezahlen
      { type: "endDay" }                                        Nacht: Uhr und Energie
      { type: "finish" }                                        Mission mit offenen Aufgaben beenden
 
@@ -26,7 +27,7 @@ const Engine = {
     const mission = Missions.byId(options.missionId);
     const rules = { ...Rules.defaults, ...options.rules };
     const count = options.robots.length;
-    const base = GameMap.chapters[mission.chapter].bases[0];
+    const base = GameMap.areas[mission.area].bases[0];
     const state = {
       missionId: mission.id,
       rules,
@@ -40,19 +41,22 @@ const Engine = {
         load: [],                       // was der Roboter trägt, zum Beispiel ["rohr"]
         moved: false,                   // war heute schon dran
         commands: 0,                    // ausgeführte Befehle in dieser Mission
+        counts: {},                     // für die Teamregeln: "take:rohr" → wie oft schon
+        stats: { actions: 0, energy: 0, fields: 0, dice: 0 },
         usedAbility: false,
         trail: [base],
       })),
       obstacles: this.lastingObstacles(mission),
-      cleared: [],                      // geräumte Felder
+      cleared: {},                      // geräumte Felder: "F6" → Nummer des Roboters
       items: [],                        // gefundene Dinge, die auf der Karte liegen
       delivered: {},                    // "F6:rohr" → wie viele wurden hierher gebracht
-      placed: {},                       // "F6:rohr" → wie viele liegen hier noch bereit
+      placed: {},                       // "F6:rohr" → [Nummern der Roboter, die das gebracht haben], noch nicht verbaut
       stock: {},                        // Gruppenvorrat
       built: [],                        // { id, at }
       decisions: {},
       tasks: {},                        // "1.1" → erledigt?
       turn: null,                       // laufender Zug
+      stats: { hints: 0, outages: 0 },
     };
     const setup = mission.setup(count, () => this.randomNumber(state));
     state.sources = setup.sources || [];
@@ -60,6 +64,7 @@ const Engine = {
     state.markers = setup.markers || [];
     state.searches = setup.searches || [];
     state.builds = setup.builds || [];
+    state.limits = setup.limits || [];  // Teamregeln: so viel darf jeder Roboter höchstens
     // Hindernisse der Mission ersetzen die bleibenden auf demselben Feld
     const extraObstacles = setup.obstacles || [];
     state.obstacles = state.obstacles.filter((o) => !extraObstacles.some((e) => e.at === o.at)).concat(extraObstacles);
@@ -78,7 +83,7 @@ const Engine = {
       .map(({ at, kind }) => ({ at, kind }))
       .filter(({ at }) => {
         const { x, y } = GameMap.toPosition(at);
-        return GameMap.isInChapter(x, y, mission.chapter);
+        return GameMap.isInArea(x, y, mission.area);
       });
   },
 
@@ -112,6 +117,7 @@ const Engine = {
     }
     if (event.type === "base") return this.chooseBase(state, event);
     if (event.type === "decide") return this.decide(state, event);
+    if (event.type === "hint") return this.payHint(state, event.robot);
     if (event.type === "endDay") return this.endDay(state);
     if (event.type === "finish") return this.finish(state);
     return "Unbekanntes Ereignis.";
@@ -126,7 +132,7 @@ const Engine = {
 
   chooseBase(state, { robot, at }) {
     const figure = state.robots[robot];
-    if (!figure || !GameMap.chapters[this.mission(state).chapter].bases.includes(at)) return "Das ist kein Startfeld.";
+    if (!figure || !GameMap.areas[this.mission(state).area].bases.includes(at)) return "Das ist kein Startfeld.";
     if (figure.moved || state.day > 1) return "Der Roboter ist schon losgefahren.";
     Object.assign(figure, { base: at, at, trail: [at] });
     return null;
@@ -143,9 +149,20 @@ const Engine = {
     return null;
   },
 
-  /* Nacht: Jede offene Aufgabe stellt die Uhr 1 Stunde vor, danach gibt es neue Energie. */
+  /* Ein Lösungsvorschlag kostet den Roboter Energie. Den Vorschlag selbst sucht planner.js. */
+  payHint(state, robotId) {
+    const robot = state.robots[robotId];
+    if (!robot || robot.moved) return "Dieser Roboter war heute schon dran.";
+    const cost = state.rules.hintCost;
+    if (robot.energy < cost) return `Ein Lösungsvorschlag kostet ${cost} Energie. So viel hat der Roboter nicht mehr.`;
+    this.spend(robot, cost);
+    state.stats.hints++;
+    return null;
+  },
+
+  /* Nacht: Offene Aufgaben stellen die Uhr vor, danach gibt es neue Energie. */
   endDay(state) {
-    this.advanceClock(state, this.openTasks(state).length);
+    this.advanceClock(state, this.nightHours(state));
     if (state.status === "lost") return null;
     state.day++;
     for (const robot of state.robots) {
@@ -160,6 +177,11 @@ const Engine = {
     this.advanceClock(state, this.openTasks(state).length);
     if (state.status !== "lost") state.status = "ended";
     return null;
+  },
+
+  nightHours(state) {
+    const open = this.openTasks(state).length;
+    return state.rules.clockPerTask ? open : Math.min(1, open);
   },
 
   advanceClock(state, hours) {
@@ -190,13 +212,15 @@ const Engine = {
     if (!robot) return "Diesen Roboter gibt es nicht.";
     if (robot.moved) return "Dieser Roboter war heute schon dran.";
     if (!Array.isArray(program) || program.length === 0) return "Das Programm ist leer.";
-    if (!program.every((code) => Commands.exists(code) && Commands.info(code).group.chapter <= this.mission(state).chapter)) {
-      return "Das Programm enthält Würfel, die es in diesem Kapitel noch nicht gibt.";
+    const allowed = Missions.diceGroups(this.mission(state));
+    if (!program.every((code) => Commands.exists(code) && allowed.includes(Commands.info(code).group))) {
+      return "Das Programm enthält Würfel, die es in dieser Mission noch nicht gibt.";
     }
     if (state.rules.maxDice && program.length > state.rules.maxDice) return `Höchstens ${state.rules.maxDice} Würfel sind erlaubt.`;
-    const { error } = Commands.findBlocks(program);
+    const { error } = Commands.parse(program);
     if (error) return error;
     robot.trail = [robot.at];
+    robot.stats.dice += program.length;
     state.turn = {
       robot: robotId, program: program.slice(),
       next: 0,            // Stelle des nächsten Würfels
@@ -207,33 +231,38 @@ const Engine = {
     return null;
   },
 
-  /* Führt genau einen Würfel aus. Ergebnis: { index, code, ok, msg, cost, outage } */
+  /* Führt genau einen Befehl aus. Er besteht aus 1 bis 4 Würfeln (size).
+     Ergebnis: { index, size, code, ok, msg, cost, outage } */
   stepTurn(state) {
     const { turn } = state;
     const robot = state.robots[turn.robot];
     const index = turn.next;
     const code = turn.program[index];
-    const group = Number(code[0]);
-    turn.next++;
+    const type = Commands.type(code);
+    const { size, blocks } = Commands.parse(turn.program);
+    turn.next += size[index];
     turn.steps++;
 
     let result;
     if (turn.steps > this.maxSteps) result = { ok: false, msg: "Das Programm läuft zu lange und wird beendet.", outage: true };
-    else if (group >= 5) result = this.control(state, robot, index, code);
-    else result = this.pay(state, robot, Rules.energyCost(code, state.rules, Heroes[robot.hero])) || this.act(state, robot, code);
+    else if (type === "condition") result = this.condition(state, index, blocks);
+    else if (type === "loop") result = this.loop(state, index);
+    else result = this.act(state, robot, code, type === "action" ? turn.program[index + 1] : null);
 
     this.updateTasks(state);
     if (turn.next >= turn.program.length || result.outage) this.endTurn(state, robot);
-    return { cost: 0, ...result, index, code };
+    return { cost: 0, ...result, index, size: size[index], code };
   },
 
-  /* Zieht Energie ab. Reicht sie nicht, gibt es einen Stromausfall und das Programm bricht ab. */
-  pay(state, robot, cost) {
-    if (cost <= robot.energy) {
-      robot.energy -= cost;
-      return null;
-    }
+  spend(robot, cost) {
+    robot.energy -= cost;
+    robot.stats.energy += cost;
+  },
+
+  /* Reicht die Energie nicht, gibt es einen Stromausfall und das Programm bricht ab. */
+  outage(state, robot, cost) {
     this.advanceClock(state, 1);
+    state.stats.outages++;
     return {
       ok: false, outage: true,
       msg: `Stromausfall! Der Befehl braucht ${cost} Energie, übrig ist ${robot.energy}. Das Programm bricht ab` +
@@ -241,41 +270,54 @@ const Engine = {
     };
   },
 
-  act(state, robot, code) {
-    const [group, side] = code.split(".").map(Number);
+  /* object = der Was-Würfel hinter einer Aktion */
+  act(state, robot, code, object) {
+    const key = Commands.key(code);
+    const type = Commands.type(code);
     const hero = Heroes[robot.hero];
+    const cost = Rules.energyCost(code, state.rules, hero, object);
+    if (cost > robot.energy) return this.outage(state, robot, cost);
+    this.spend(robot, cost);
     robot.commands++;
+
     let result;
-    if (group === 1) result = this.move(state, robot, side);
-    else if (group === 2) result = Actions.scan(state, robot, side);
-    else if (group === 3) result = Actions.collect(state, robot, side);
-    else result = Actions.build(state, robot, side);
-    if (result.ok && state.rules.abilities && hero.free === code) robot.usedAbility = true;
-    return { ...result, cost: Rules.energyCost(code, state.rules, hero) };
+    if (type === "move") result = this.move(state, robot, key);
+    else if (type === "action") result = Actions[key](state, robot, Commands.key(object));
+    else result = Actions.build(state, robot, key);
+
+    if (result.ok && type !== "move") robot.stats.actions++;
+    if (result.ok && state.rules.abilities && Rules.isFree(hero, key, object)) robot.usedAbility = true;
+    return { ...result, cost };
   },
 
   /* ---------- Bedingungen und Schleifen ---------- */
-  control(state, robot, index, code) {
+  condition(state, index, blocks) {
     const { turn } = state;
-    const { blocks } = Commands.findBlocks(turn.program);
+    const key = Commands.key(turn.program[index]);
 
-    if (code === "5.1") {
-      if (turn.found) return this.success("Ja, der letzte Scan hat etwas gefunden. Weiter im Wenn-Teil.");
+    if (key === "wenn") {
+      const negated = Commands.key(turn.program[index + 1]) === "nicht";
+      const text = turn.found === null ? "Es wurde noch nichts geprüft oder gescannt."
+        : turn.found ? "Der letzte Scan hat etwas gefunden." : "Der letzte Scan hat nichts gefunden.";
+      if (Boolean(turn.found) !== negated) return this.success(`${text} Weiter bei „Dann“.`);
       const { otherwise, end } = blocks[index];
       turn.next = (otherwise >= 0 ? otherwise : end) + 1;
-      const text = turn.found === null ? "Es wurde noch nichts gescannt." : "Nein, der letzte Scan hat nichts gefunden.";
-      return this.success(`${text} ${otherwise >= 0 ? "Weiter bei „Sonst“." : "Weiter nach „Ende Wenn“."}`);
+      return this.success(`${text} Weiter ${otherwise >= 0 ? "bei „Sonst“" : "nach „Ende“"}.`);
     }
-    if (code === "5.2") {
-      // Hierher kommt nur, wer den Wenn-Teil ausgeführt hat: „Sonst“ überspringen
+    if (key === "sonst") {
+      // Hierher kommt nur, wer den Dann-Teil ausgeführt hat: „Sonst“ überspringen
       const block = Object.values(blocks).find((b) => b.otherwise === index);
       turn.next = block.end + 1;
       return this.success("Der Sonst-Teil wird übersprungen.");
     }
-    if (code === "5.3") return this.success("Die Bedingung ist zu Ende.");
+    return this.success("Die Bedingung ist zu Ende.");
+  },
 
-    if (code !== "6.1") {
-      const times = Number(code[2]);
+  /* Schleifen kosten keine Energie, nur die Befehle darin. */
+  loop(state, index) {
+    const { turn } = state;
+    const { times } = Commands.info(turn.program[index]).side;
+    if (times) {
       turn.loops.push({ start: index + 1, left: times - 1 });
       return this.success(`Die Schleife beginnt: ${times} Durchläufe.`);
     }
@@ -284,11 +326,9 @@ const Engine = {
       turn.loops.pop();
       return this.success("Die Schleife ist zu Ende.");
     }
-    const outage = this.pay(state, robot, state.rules.loopCost);
-    if (outage) return outage;
     loop.left--;
     turn.next = loop.start;
-    return { ...this.success(`Nächster Durchlauf, danach noch ${loop.left}.`), cost: state.rules.loopCost };
+    return this.success(`Nächster Durchlauf, danach noch ${loop.left}.`);
   },
 
   endTurn(state, robot) {
@@ -301,13 +341,13 @@ const Engine = {
   success(msg) { return { ok: true, msg }; },
   fail(msg) { return { ok: false, msg }; },
 
-  /* ---------- Gruppe 1: Bewegung ---------- */
-  move(state, robot, side) {
-    if (side === 2) return this.turnRobot(robot, -1, "Dreht nach links");
-    if (side === 3) return this.turnRobot(robot, 1, "Dreht nach rechts");
-    if (side === 5) return this.turnRobot(robot, 2, "Dreht sich um");
-    if (side === 6) return this.returnToBase(robot);
-    return this.drive(state, robot, side === 4 ? 2 : 1);
+  /* ---------- Bewegung ---------- */
+  move(state, robot, key) {
+    if (key === "links") return this.turnRobot(robot, -1, "Dreht nach links");
+    if (key === "rechts") return this.turnRobot(robot, 1, "Dreht nach rechts");
+    if (key === "um") return this.turnRobot(robot, 2, "Dreht sich um");
+    if (key === "basis") return this.returnToBase(robot);
+    return this.drive(state, robot, key === "vor2" ? 2 : 1);
   },
 
   turnRobot(robot, quarterTurns, text) {
@@ -332,6 +372,7 @@ const Engine = {
       }
       if (this.needsAbility(state, front)) robot.usedAbility = true;
       robot.at = front;
+      if (robot.stats) robot.stats.fields++;
       robot.trail.push(front);
     }
     const place = GameMap.placeAt(robot.at, this.mission(state));
@@ -354,7 +395,7 @@ const Engine = {
   whyBlocked(state, robot, field) {
     if (!field) return "der Rand der Karte";
     const { x, y } = GameMap.toPosition(field);
-    if (!GameMap.isInChapter(x, y, this.mission(state).chapter)) return "der Rand der Karte";
+    if (!GameMap.isInArea(x, y, this.mission(state).area)) return "der Rand der Karte";
     const hero = state.rules.abilities ? Heroes[robot.hero] : {};
     if (hero.flies) return null;
     const terrain = GameMap.terrainAt(x, y);

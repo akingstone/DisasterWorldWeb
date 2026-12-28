@@ -1,5 +1,6 @@
-/* Prüft für jede Mission mit 2 bis 6 Robotern, dass sie an einem Tag lösbar ist,
-   und zwar mit mehreren Zufallslagen (Marker, 12-seitiger Würfel, Angebotskarten).
+/* Prüft jede Mission mit 2 bis 6 Robotern und mehreren Zufallslagen (Marker, 12-seitiger Würfel, Angebotskarten):
+     - Sie ist an einem Tag lösbar, und im Lösungsweg hilft jeder Roboter mit.
+     - Ein Roboter allein schafft sie nicht.
    Die Tabelle am Ende zeigt, wie viel Energie der gefundene Lösungsweg übrig lässt. */
 const test = require("node:test");
 const assert = require("node:assert");
@@ -9,8 +10,10 @@ const seeds = [1, 2, 3, 4];
 const table = {};
 
 for (const mission of Missions.list) {
-  test(`${mission.nr}. ${mission.title}: mit 2 bis 6 Robotern lösbar`, () => {
-    table[mission.nr] = {};
+  const name = `${Missions.label(mission)} ${mission.title}`;
+
+  test(`${name}: mit 2 bis 6 Robotern lösbar, alle helfen mit`, () => {
+    table[Missions.label(mission)] = {};
     for (let count = 2; count <= 6; count++) {
       const rest = seeds.map((seed) => {
         const options = {
@@ -20,15 +23,28 @@ for (const mission of Missions.list) {
         const { state, events, days, solved } = Planner.solve(Engine.createState(options));
         assert.ok(solved, `${count} Roboter, Zufall ${seed}: nicht gelöst`);
         assert.equal(days, 1, `${count} Roboter, Zufall ${seed}: ${days} Tage`);
+        const helps = (robot) => (mission.id === "t1" ? robot.commands : robot.stats.actions) > 0;
+        assert.ok(state.robots.every(helps), `${count} Roboter, Zufall ${seed}: ein Roboter hat nichts zu tun`);
         // Dieselben Ereignisse ergeben denselben Spielzustand
         assert.deepEqual(Engine.replay(options, events), state);
         return state.robots.reduce((sum, robot) => sum + robot.energy, 0);
       });
-      table[mission.nr][`${count} Roboter`] = Math.min(...rest);
+      table[Missions.label(mission)][`${count} Roboter`] = Math.min(...rest);
     }
   });
 
-  test(`${mission.nr}. ${mission.title}: auch mit Fähigkeiten lösbar`, () => {
+  test(`${name}: ein Roboter allein schafft es nicht`, () => {
+    for (let count = 2; count <= 6; count++) {
+      for (const seed of [1, 2]) {
+        const start = Engine.createState({ missionId: mission.id, robots: [0, 1, 2, 3, 4, 5].slice(0, count), seed, rules: { clockOn: false } });
+        for (const backwards of [false, true]) {
+          assert.equal(Planner.play(start, [0], Planner.quotas.everything, backwards).solved, false, `${count} Roboter, Zufall ${seed}`);
+        }
+      }
+    }
+  });
+
+  test(`${name}: auch mit Fähigkeiten lösbar`, () => {
     for (let count = 2; count <= 6; count++) {
       const robots = [5, 4, 3, 2, 1, 0].slice(0, count);
       const { solved } = Planner.solve(Engine.createState({ missionId: mission.id, robots, seed: 1, rules: { abilities: true } }));

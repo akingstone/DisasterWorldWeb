@@ -1,13 +1,14 @@
 /* Regelwerte an einer Stelle. Wer eine Regel ausprobieren will, ändert nur diese Datei
-   (oder stellt sie im Spiel unter „Einstellungen“ um). */
+   (oder stellt sie im Spiel unter „Einstellungen“ um, bevor ein Kapitel beginnt). */
 const Rules = {
 
   defaults: {
     maxDice: 0,          // höchstens so viele Würfel im Programm, 0 = keine Grenze
     startEnergy: 0,      // Energie zu Beginn der Mission, 0 = nach Zahl der Roboter (siehe unten)
-    scanCost: 1,         // Energie für einmal Scannen
-    loopCost: 1,         // Energie für jede weitere Wiederholung einer Schleife
-    clockOn: true,       // Katastrophen-Uhr läuft
+    scanCost: 1,         // Energie für einmal Prüfen oder Scannen
+    hintCost: 2,         // Energie für einen Lösungsvorschlag (im Tutorial kostenlos)
+    clockOn: true,       // Katastrophen-Uhr läuft (im Tutorial nie)
+    clockPerTask: true,  // Nacht: true = 1 Stunde je offener Aufgabe, false = immer nur 1 Stunde
     openMarkers: true,   // Kapitel 2: Marker liegen offen, eine Sequenz reicht
     abilities: false,    // Fähigkeiten der Held:innen
   },
@@ -18,7 +19,7 @@ const Rules = {
   energyByRobots: { 2: 10, 3: 9, 4: 8, 5: 7, 6: 6 },
   maxEnergy: 10,         // mehr Energiesteine hat keine Figur
   energyPerDay: 2,       // so viel kommt jeden neuen Tag dazu
-  midnight: 12,          // bei dieser Stunde ist das Spiel verloren
+  midnight: 12,          // bei dieser Stunde ist das Kapitel verloren
 
   startEnergy(rules, robotCount) {
     return rules.startEnergy || this.energyByRobots[robotCount];
@@ -29,14 +30,21 @@ const Rules = {
     return chapter >= 4 ? 2 : 1;
   },
 
-  /* Energiekosten eines Befehls. "hero" ist nur wichtig, wenn Fähigkeiten eingeschaltet sind. */
-  energyCost(code, rules, hero) {
-    if (rules.abilities && hero && hero.free === code) return 0;
-    const group = Number(code[0]);
-    if (code === "1.6") return 1;            // Zur Basis
-    if (group === 2) return rules.scanCost;  // Scannen
-    if (group === 3) return 1;               // Sammeln
-    if (group === 4) return 2;               // Bauen
-    return 0;                                // Bewegung, Bedingungen (Schleifen: siehe engine.js)
+  /* Diese Würfelseiten weichen von den Kosten ihrer Gruppe ab */
+  specialCosts: { basis: 1, abladen: 0 },
+  groupCosts: { move: 0, action: 1, object: 0, build: 2, condition: 0, loop: 0 },
+
+  /* Energiekosten eines Befehls. Bei einer Aktion steht in "object" der Was-Würfel dahinter.
+     "hero" ist nur wichtig, wenn Fähigkeiten eingeschaltet sind. */
+  energyCost(code, rules, hero, object) {
+    const key = Commands.key(code);
+    if (rules.abilities && hero && this.isFree(hero, key, object)) return 0;
+    if (key === "pruefen" || key === "scannen") return rules.scanCost;
+    return this.specialCosts[key] ?? this.groupCosts[Commands.type(code)];
+  },
+
+  /* hero.free nennt einen Würfel ("reparieren") oder ein Paar ("sammeln wasser") */
+  isFree(hero, key, object) {
+    return hero.free === key || (Boolean(object) && hero.free === `${key} ${Commands.key(object)}`);
   },
 };

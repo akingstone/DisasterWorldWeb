@@ -10,7 +10,7 @@ const MissionTools = {
   isScanned: (s, kind) => s.markers.filter((m) => m.kind === kind).every((m) => m.scanned),
 
   /* Prüf-Aufgabe erledigt: jeder Marker ist umgedreht, und wo etwas war, wurde es erledigt */
-  isHandled: (s, scan) => s.markers.filter((m) => m.scan === scan).every((m) => m.open && (!m.hit || m.amount === 0)),
+  isHandled: (s, set) => s.markers.filter((m) => m.set === set).every((m) => m.open && (!m.hit || m.amount === 0)),
 
   /* ---------- Für den Aufbau ---------- */
 
@@ -27,22 +27,32 @@ const MissionTools = {
     return Array.from({ length: parts }, (_, i) => Math.floor((amount + parts - 1 - i) / parts));
   },
 
+  /* Anteil je Roboter, wenn sich so viele die Arbeit teilen: fair(5, 4) → 2 */
+  fair: (amount, robots) => Math.ceil(amount / robots),
+
   /* ---------- Für den Lösungsweg (siehe planner.js) ---------- */
 
   /* "count"-mal denselben Auftrag */
   repeat: (count, job) => Array.from({ length: Math.max(0, count) }, () => job),
 
-  /* 1 Ding holen und abladen: carry("G6", "F6", "3.3") */
-  carry: (from, to, code) => ({ steps: [[from, code], [to, code]] }),
+  /* 1 Ding holen und abladen: carry("G6", "F6", "material") */
+  carry: (from, to, what) => ({ steps: [[from, `sammeln ${what}`], [to, `abladen ${what}`]] }),
 
-  /* Etwas auf dem Feld "at" tun: act("F6", "4.1") */
-  act: (at, ...codes) => ({ steps: [[at, ...codes]] }),
+  /* Dasselbe mit 2 Dingen auf einmal (ab Kapitel 4) */
+  carryTwo: (from, to, what) => ({ steps: [[from, `sammeln ${what}`, `sammeln ${what}`], [to, `abladen ${what}`, `abladen ${what}`]] }),
+
+  /* Etwas auf dem Feld "at" tun: act("F6", "reparieren") */
+  act: (at, ...commands) => ({ steps: [[at, ...commands]] }),
+
+  /* Prüfen und nur bei einem Fund etwas tun */
+  checkAndDo: (at, what, command) => ({ steps: [[at, `pruefen ${what}`, "wenn gefunden dann", command, "ende"]] }),
 
   /* Das Hindernis auf dem Feld "at" räumen, der Roboter steht davor */
-  clear: (at) => ({ steps: [[`>${at}`, "3.4"]] }),
+  clear: (at) => ({ steps: [[`>${at}`, "bergen material"]] }),
 
-  /* Einen gefundenen Marker holen, aber nicht mit dem Roboter, der ihn gefunden hat */
-  fetch(s, kind, to, code) {
-    return s.items.filter((i) => i.kind === kind).map((i) => ({ not: i.foundBy, steps: [[i.at, code], [to, code]] }));
+  /* Einen Menschen oder ein Tier, das ein anderer Roboter entdeckt hat, retten */
+  rescue(s, kind, to) {
+    const { what } = Things[kind];
+    return s.items.filter((i) => i.kind === kind).map((i) => ({ steps: [[i.at, `retten ${what}`], [to, `abladen ${what}`]] }));
   },
 };

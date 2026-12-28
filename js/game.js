@@ -1,61 +1,93 @@
 /* Der gemeinsame Stand des Spiels. Alle UI-Dateien lesen dieses Objekt.
 
-   Gespeichert werden nur der Anfang (options) und die Liste der Ereignisse (events).
+   Jedes Kapitel ist ein eigenes, abgeschlossenes Spiel mit eigenem Spielstand (run):
+     { chapter, missions: [ids], heroes, rules, clock, status, results: [je Mission ein Ergebnis], game }
+     status: playing, done (geschafft) oder lost (Mitternacht)
+   Dazu kommt der Spielstand "test" für eine einzelne Mission, er zählt für kein Kapitel.
+
+   Von der laufenden Mission (game) werden nur der Anfang (options) und die Ereignisse (events) gespeichert.
    Der Spielzustand (state) lässt sich daraus jederzeit neu berechnen, siehe engine.js.
-   So funktioniert auch „Zug zurücknehmen“. */
+   Zurücknehmen kann man nichts, damit die Katastrophen-Uhr zählt. */
 const Game = {
 
-  options: null,       // { missionId, robots, seed, rules, clock }
-  events: [],
+  runs: SaveGame.load("runs", {}),
+  key: SaveGame.load("run", "0"),     // Kapitelnummer oder "test"
   state: null,
-
-  active: 0,           // Roboter, der gerade programmiert wird
-  programs: [],        // ein Programm je Roboter, zum Beispiel [["1.4", "3.3"], []]
-  selected: -1,        // ausgewählter Würfel im Programm, -1 = keiner
+  selected: -1,                       // ausgewählter Würfel im Programm, -1 = keiner
 
   settings: {
-    rules: { ...Rules.defaults, ...SaveGame.load("rules2", {}) },
+    rules: { ...Rules.defaults, ...SaveGame.load("rules3", {}) },
     heroes: SaveGame.load("heroes", [0, 1, 2, 3, 4, 5]),
     speed: SaveGame.load("speed", 600),   // Millisekunden pro Befehl
     speak: SaveGame.load("speak", false),
     grid: SaveGame.load("grid", true),
   },
 
-  /* ---------- Mission starten und laden ---------- */
-  start(missionId, robotCount, seed = 1 + Math.floor(Math.random() * 1e9)) {
-    const { chapter } = Missions.byId(missionId);
-    this.options = {
-      missionId,
-      robots: this.settings.heroes.slice(0, robotCount),
-      seed,
-      rules: { ...this.settings.rules },
-      clock: this.chapterClocks()[chapter] || 0,
-    };
-    this.events = [];
-    this.state = Engine.createState(this.options);
-    this.active = 0;
-    this.selected = -1;
-    this.programs = this.options.robots.map(() => []);
-    this.save();
-  },
+  /* ---------- Spielstände ---------- */
+  get run() { return this.runs[this.key]; },
+  get events() { return this.run.game.events; },
+  get programs() { return this.run.game.programs; },       // ein Programm je Roboter
+  get active() { return this.run.game.active; },           // Roboter, der gerade programmiert wird
+  set active(robotId) { this.run.game.active = robotId; },
+  isTest() { return this.key === "test"; },
 
-  restart(sameSituation = true) {
-    this.start(this.state.missionId, this.state.robots.length, sameSituation ? this.options.seed : undefined);
-  },
-
+  /* Beim Öffnen der Seite. Ergebnis: false, wenn es noch keinen Spielstand gab */
   load() {
-    const saved = SaveGame.load("game", null);
+    if (this.open(this.key)) return true;
+    this.startChapter(0, Rules.minRobots);
+    return false;
+  },
+
+  /* Spielstand öffnen. Ein laufender Zug wird dabei zu Ende gerechnet. */
+  open(key) {
     try {
-      this.state = Engine.replay(saved.options, saved.events);
-      Object.assign(this, saved);
+      const { game } = this.runs[key];
+      this.state = Engine.replay(game.options, game.events);
+      this.key = String(key);
+      this.selected = -1;
+      this.settle();
+      return true;
     } catch {
-      this.start("m00", Rules.minRobots);      // noch kein (passender) Spielstand
+      return false;      // noch kein (passender) Spielstand
     }
   },
 
+  startChapter(chapterNr, robotCount) {
+    this.newRun(String(chapterNr), chapterNr, Missions.inChapter(chapterNr).map((mission) => mission.id), robotCount);
+  },
+
+  startTest(missionId, robotCount) {
+    this.newRun("test", Missions.byId(missionId).chapter, [missionId], robotCount);
+  },
+
+  /* Regeln und Figuren gelten für das ganze Kapitel */
+  newRun(key, chapter, missions, robotCount) {
+    const rules = { ...this.settings.rules };
+    if (chapter === 0) Object.assign(rules, { clockOn: false, hintCost: 0 });     // im Tutorial darf man üben
+    this.key = key;
+    this.runs[key] = { chapter, missions, heroes: this.settings.heroes.slice(0, robotCount), rules, clock: 0, status: "playing", results: [], game: null };
+    this.startMission();
+  },
+
+  /* Die nächste Mission des Kapitels. Die Uhr läuft weiter. */
+  startMission() {
+    const { run } = this;
+    const options = {
+      missionId: run.missions[run.results.length],
+      robots: run.heroes,
+      seed: 1 + Math.floor(Math.random() * 1e9),
+      rules: run.rules,
+      clock: run.clock,
+    };
+    run.game = { options, events: [], programs: run.heroes.map(() => []), active: 0 };
+    this.state = Engine.createState(options);
+    this.selected = -1;
+    this.save();
+  },
+
   save() {
-    const { options, events, programs, active } = this;
-    SaveGame.save("game", { options, events, programs, active });
+    SaveGame.save("runs", this.runs);
+    SaveGame.save("run", this.key);
   },
 
   /* ---------- Ereignisse ---------- */
@@ -63,64 +95,67 @@ const Game = {
   /* Ergebnis: null oder ein Text, warum es nicht geht */
   send(event) {
     const problem = Engine.apply(this.state, event);
-    if (!problem) this.record(event);
+    if (!problem) {
+      this.events.push(event);
+      this.settle();
+    }
     return problem;
   },
 
-  record(event) {
-    this.events.push(event);
-    this.save();
+  /* Der Zug wird schon beim Start gespeichert. Neu laden macht ihn also nicht ungeschehen. */
+  startTurn() {
+    const program = this.program().slice();
+    const problem = Engine.startTurn(this.state, this.active, program);
+    if (!problem) {
+      this.events.push({ type: "turn", robot: this.active, program });
+      this.save();
+    }
+    return problem;
   },
 
-  /* Bricht den laufenden Zug ab oder nimmt das letzte Ereignis zurück */
-  undo() {
-    if (!this.state.turn) this.events.pop();
-    this.state = Engine.replay(this.options, this.events);
+  /* Ist die Mission vorbei? Dann das Ergebnis einmal festhalten. */
+  settle() {
+    const { run, state } = this;
+    const isNew = run.missions[run.results.length] === state.missionId;
+    if (state.status !== "playing" && isNew) {
+      run.results.push({
+        id: state.missionId, status: state.status, days: state.day,
+        solved: this.mission().tasks.length - Engine.openTasks(state).length, tasks: this.mission().tasks.length,
+        hours: state.clock - run.clock, ...state.stats,
+        robots: state.robots.map((robot) => ({ ...robot.stats })),
+      });
+      run.clock = state.clock;
+      if (state.status === "lost") run.status = "lost";
+      else if (run.results.length === run.missions.length) run.status = "done";
+    }
     this.save();
   },
 
   /* ---------- Nachschlagen ---------- */
-  mission() { return Missions.byId(this.options.missionId); },
+  mission() { return Missions.byId(this.state.missionId); },
   robot() { return this.state.robots[this.active]; },
   hero(robot = this.robot()) { return Heroes[robot.hero]; },
   program() { return this.programs[this.active]; },
 
-  /* So viel Energie braucht das Programm höchstens (Wenn- und Sonst-Teil zählen beide) */
+  /* 1 Punkt je gelöster Aufgabe in diesem Kapitel */
+  points(run = this.run) { return run.results.reduce((sum, result) => sum + result.solved, 0); },
+
+  /* So viel Energie braucht das Programm höchstens (Dann- und Sonst-Teil zählen beide) */
   programCost() {
-    const { rules } = this.state;
-    let cost = 0;
+    const program = this.program();
+    const { size } = Commands.parse(program);
     const loops = [];
-    const times = () => loops.reduce((product, n) => product * n, 1);
-    for (const code of this.program()) {
-      if (code === "6.1") {
-        const count = loops.pop() || 1;
-        cost += (count - 1) * times() * rules.loopCost;
-      } else if (code[0] === "6") loops.push(Number(code[2]));
-      else cost += Rules.energyCost(code, rules, this.hero()) * times();
+    let cost = 0;
+    for (let index = 0; index < program.length; index += size[index]) {
+      const code = program[index];
+      const { times } = Commands.info(code).side;
+      if (times) loops.push(times);
+      else if (Commands.key(code) === "schleifenende") loops.pop();
+      else {
+        const object = size[index] === 2 ? program[index + 1] : null;
+        cost += Rules.energyCost(code, this.state.rules, this.hero(), object) * loops.reduce((product, n) => product * n, 1);
+      }
     }
     return cost;
-  },
-
-  /* ---------- Fortschritt über mehrere Missionen ---------- */
-
-  /* Die Uhr läuft über ein ganzes Kapitel weiter: { Kapitel: Stunde } */
-  chapterClocks() { return SaveGame.load("clocks", {}); },
-
-  setChapterClock(hour) {
-    SaveGame.save("clocks", { ...this.chapterClocks(), [this.mission().chapter]: hour });
-  },
-
-  /* 1 Punkt je gelöster Aufgabe. Gezählt wird das beste Ergebnis je Mission: { m01: 3 } */
-  results() { return SaveGame.load("results", {}); },
-
-  points() { return Object.values(this.results()).reduce((sum, n) => sum + n, 0); },
-
-  /* Ergebnis: neu gewonnene Punkte */
-  saveResult() {
-    const solved = this.mission().tasks.length - Engine.openTasks(this.state).length;
-    const before = this.results()[this.state.missionId] || 0;
-    if (solved > before) SaveGame.save("results", { ...this.results(), [this.state.missionId]: solved });
-    if (this.state.status !== "lost") this.setChapterClock(this.state.clock);
-    return Math.max(0, solved - before);
   },
 };

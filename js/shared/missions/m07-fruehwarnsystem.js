@@ -1,7 +1,8 @@
 const MissionFruehwarnsystem = {
-  id: "m07", nr: 7, chapter: 2, title: "Frühwarnsystem aufbauen", sdg: { nr: 13, name: "Klimaschutz" },
+  id: "m07", nr: 7, chapter: 2, area: 2, title: "Frühwarnsystem aufbauen", sdg: { nr: 13, name: "Klimaschutz" },
   story: "Waldbrand und Überschwemmung bedrohen die Siedlungen. Ohne Messwerte kommt jede Warnung zu spät.",
   reward: "Die Brücke ist befahrbar und die Mess-Station steht.",
+  sensor: { E3: "pflanze", H5: "wasser" },      // im Forst die Bäume prüfen, am Ufer das Wasser
   setup(n, random) {
     const danger = MissionTools.pick(["E3", "H5"], 1 + Math.floor(random() * 2), random);
     return {
@@ -13,12 +14,16 @@ const MissionFruehwarnsystem = {
         { at: "C9", kind: "muell" },
       ],
       markers: ["E3", "H5"].map((at) => (danger.includes(at)
-        ? { at, scan: 6, kind: "gefahr", hit: true, amount: 1, mayBeOpen: true }
-        : { at, scan: 6, kind: "nichts", hit: false, mayBeOpen: true })),
+        ? { at, set: "gefahr", what: this.sensor[at], kind: "gefahr", hit: true, amount: 1, mayBeOpen: true }
+        : { at, set: "gefahr", what: this.sensor[at], kind: "nichts", hit: false, mayBeOpen: true })),
       builds: [
-        { id: "bruecke", at: ["G3"], sides: [1], cost: { baumaterial: 1 }, max: 1, text: "Die Brücke ist repariert" },
-        { id: "messstation", at: ["I3"], sides: [4], max: 1, text: "Die Mess-Station steht" },
-        { id: "warnung", at: ["E3", "H5"], sides: [6], marker: "gefahr", markerScan: 6, text: "Die Warnung ist gesendet" },
+        { id: "bruecke", at: ["G3"], sides: ["reparieren"], cost: { baumaterial: 1 }, max: 1, team: true, text: "Die Brücke ist repariert" },
+        { id: "messstation", at: ["I3"], sides: ["gebaeude"], max: 1, text: "Die Mess-Station steht" },
+        { id: "warnung", at: ["E3", "H5"], sides: ["funk"], marker: "gefahr", text: "Die Warnung ist gesendet" },
+      ],
+      limits: [
+        { type: "take", what: "baumaterial", max: MissionTools.fair(n, n - 1) },
+        { type: "take", what: "wasser", max: 1 },
       ],
     };
   },
@@ -34,11 +39,11 @@ const MissionFruehwarnsystem = {
     solution: () => "H8",
   }],
   tasks: [
-    { id: "7.1", groups: [1, 3, 4], text: "Repariert die marode Brücke (G3) mit 1 Baumaterial (G6).", done: (s) => MissionTools.built(s, "bruecke") > 0 },
-    { id: "7.2", groups: [1, 4], text: "Baut die Mess-Station auf dem Weg zur Bergstation (I3).", hint: "Mit „Gebäude“ (4.4).", done: (s) => MissionTools.built(s, "messstation") > 0 },
-    { id: "7.3", groups: [1, 2, 4, 5], text: "Prüft Forst (E3) und Flussufer (H5): Wenn der Scanner Gefahr meldet, sendet ein Funksignal, sonst fahrt weiter.",
-      hint: "Prüfen mit „Energie scannen“ (2.6).", done: (s) => MissionTools.isHandled(s, 6) },
-    { id: "7.4", groups: [1, 3], text: (n) => `Feuer bei der Arbeiter-Siedlung (H4) und Hochwasser bei der Flüchtlings-Siedlung (H8) kommen gleichzeitig. Entscheidet, wo ihr zuerst helft, begründet es und bringt dorthin ${n - 1} Wasser (Feuer) oder ${n - 1} Baumaterial (Hochwasser).`,
+    { id: "7.1", groups: [1, 2, 3, 4], text: "Repariert die marode Brücke (G3) mit 1 Baumaterial (G6).", done: (s) => MissionTools.built(s, "bruecke") > 0 },
+    { id: "7.2", groups: [1, 4], text: "Baut die Mess-Station auf dem Weg zur Bergstation (I3).", hint: "Mit „Gebäude“.", done: (s) => MissionTools.built(s, "messstation") > 0 },
+    { id: "7.3", groups: [1, 2, 3, 4, 5], text: "Prüft Forst (E3) und Flussufer (H5): Wenn der Scanner Gefahr meldet, sendet ein Funksignal, sonst fahrt weiter.",
+      hint: "Im Forst „Prüfen“ und „Pflanze“, am Ufer „Prüfen“ und „Wasser“.", done: (s) => MissionTools.isHandled(s, "gefahr") },
+    { id: "7.4", groups: [1, 2, 3], text: (n) => `Feuer bei der Arbeiter-Siedlung (H4) und Hochwasser bei der Flüchtlings-Siedlung (H8) kommen gleichzeitig. Entscheidet, wo ihr zuerst helft, begründet es und bringt dorthin ${n - 1} Wasser (Feuer) oder ${n - 1} Baumaterial (Hochwasser).`,
       hint: "Wasser gibt es am Brunnen (G7), Baumaterial am Bauhof (G6). Es reicht, am Ziel abzuladen.",
       done: (s) => MissionFruehwarnsystem.missing(s) === 0 },
   ],
@@ -49,17 +54,18 @@ const MissionFruehwarnsystem = {
     return Math.max(0, s.robots.length - 1 - MissionTools.delivered(s, at, at === "H4" ? "wasser" : "baumaterial"));
   },
   plan(s) {
-    const { built, repeat, carry, act } = MissionTools;
+    const { built, delivered, repeat, carry, act, checkAndDo } = MissionTools;
     const jobs = [];
-    if (!built(s, "bruecke")) jobs.push({ steps: [["G6", "3.3"], ["G3", "4.1"]] });
-    if (!built(s, "messstation")) jobs.push(act("I3", "4.4"));
+    if (!delivered(s, "G3", "baumaterial")) jobs.push(carry("G6", "G3", "material"));
+    else if (!built(s, "bruecke")) jobs.push(act("G3", "reparieren"));
+    if (!built(s, "messstation")) jobs.push(act("I3", "gebaeude"));
     for (const m of s.markers) {
-      if (!m.open) jobs.push(act(m.at, "2.6", "5.1", "4.6", "5.3"));
-      else if (m.hit && m.amount > 0) jobs.push(act(m.at, "4.6"));
+      if (!m.open) jobs.push(checkAndDo(m.at, m.what, "funk"));
+      else if (m.hit && m.amount > 0) jobs.push(act(m.at, "funk"));
     }
     if (s.decisions.triage) {
       const fire = s.decisions.triage.value === "H4";
-      jobs.push(...repeat(this.missing(s), fire ? carry("G7", "H4", "3.1") : carry("G6", "H8", "3.3")));
+      jobs.push(...repeat(this.missing(s), fire ? carry("G7", "H4", "wasser") : carry("G6", "H8", "material")));
     }
     return jobs;
   },

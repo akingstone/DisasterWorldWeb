@@ -1,7 +1,7 @@
-/* Programm abspielen: Ausführen, Einzelschritt, Pause. Dazu Nacht, Rückgängig und Auswertung. */
+/* Programm abspielen: Ausführen, Einzelschritt, Pause. Dazu Nacht, Lösungsvorschlag und Missionsende. */
 const Player = {
 
-  results: {},      // letztes Ergebnis je Würfel im laufenden oder letzten Programm
+  results: {},      // letztes Ergebnis je Befehl im laufenden oder letzten Programm
   shown: -1,        // Roboter, zu dem diese Ergebnisse gehören
   running: false,   // Befehle laufen gerade automatisch
   timer: null,
@@ -23,32 +23,16 @@ const Player = {
     App.redraw();
   },
 
-  undo() {
-    this.stopTimer();
-    const last = Game.events[Game.events.length - 1];
-    const wasRunning = Boolean(Game.state.turn);
-    Game.undo();
-    // Das Programm liegt danach wieder im Raster und kann verbessert werden
-    if (!wasRunning && last && last.type === "turn") {
-      Game.active = last.robot;
-      Game.programs[last.robot] = last.program.slice();
-    }
-    this.clearResults();
-    Game.save();
-    Panels.log(wasRunning ? "Zug abgebrochen." : "Letzten Schritt zurückgenommen.");
-    App.redraw(false);
-  },
-
   endDay() {
-    const open = Engine.openTasks(Game.state).length;
+    const hours = Engine.nightHours(Game.state);
     const problem = Game.send({ type: "endDay" });
     if (problem) return Panels.log(problem, "err");
     this.clearResults();
-    Game.programs = Game.programs.map(() => []);
+    Game.programs.forEach((program) => { program.length = 0; });
     Game.active = 0;
     Game.save();
     const { clock, day, status, rules } = Game.state;
-    const clockText = rules.clockOn ? ` ${open} Aufgabe(n) offen: Die Uhr steht auf ${clock}.` : "";
+    const clockText = rules.clockOn ? ` Die Uhr rückt ${hours} Stunde(n) vor und steht auf ${clock}.` : "";
     Panels.log(status === "lost" ? `Nacht.${clockText}` : `Nacht.${clockText} Tag ${day} beginnt, jeder Roboter bekommt ${Rules.energyPerDay} Energie.`);
     App.redraw();
     this.showEndIfOver();
@@ -61,14 +45,23 @@ const Player = {
     this.showEndIfOver();
   },
 
+  /* Kostet den Roboter Energie. Solange danach nichts passiert, ist derselbe Vorschlag noch einmal kostenlos. */
   suggest() {
-    const { state, active } = Game;
+    const { state, active, events } = Game;
     const waiting = (Game.mission().decisions || []).find((d) => d.first && !state.decisions[d.id]);
     if (waiting) return Panels.log(`Trefft zuerst die Entscheidung „${waiting.title}“.`, "err");
-    const program = Planner.suggest(state, active);
-    if (program.length === 0) return Panels.log("Dieser Roboter hat heute nichts mehr zu tun. Nehmt einen anderen.");
+    const last = events[events.length - 1];
+    const isPaid = Boolean(last) && last.type === "hint" && last.robot === active;
+    const trial = Engine.copy(state);
+    const problem = isPaid ? null : Engine.apply(trial, { type: "hint", robot: active });
+    if (problem) return Panels.log(problem, "err");
+    const program = Planner.suggest(trial, active);
+    if (program.length === 0) return Panels.log("Dieser Roboter kann gerade nichts Sinnvolles tun. Nehmt zuerst einen anderen. Das kostet nichts.");
+    if (!isPaid) Game.send({ type: "hint", robot: active });
     ProgramView.replace(program);
-    Panels.log(`Lösungsvorschlag für ${Game.hero().name} liegt im Raster.`);
+    const cost = isPaid ? 0 : state.rules.hintCost;
+    Panels.log(`Lösungsvorschlag für ${Game.hero().name} liegt im Raster.${cost ? ` <em>(−${cost} Energie)</em>` : ""}`);
+    App.redraw(false);
   },
 
   /* ---------- Ausführen ---------- */
@@ -78,7 +71,7 @@ const Player = {
     clearTimeout(this.timer);
     if (Game.state.turn) return true;
     this.clearResults();
-    const problem = Engine.startTurn(Game.state, Game.active, Game.program());
+    const problem = Game.startTurn();
     if (problem) {
       Panels.log(problem, "err");
       return false;
@@ -99,9 +92,9 @@ const Player = {
     const result = Engine.stepTurn(state);
     this.results[result.index] = result;
 
-    const { group, side } = Commands.info(result.code);
+    const names = Game.program().slice(result.index, result.index + result.size).map((code) => Commands.info(code).side.label);
     const costText = result.cost ? ` <em>(−${result.cost} Energie)</em>` : "";
-    Panels.log(`<strong>${group.name}: ${side.label}.</strong> ${result.msg}${costText}`, result.ok ? "ok" : "err", result.index + 1);
+    Panels.log(`<strong>${names.join(" ")}.</strong> ${result.msg}${costText}`, result.ok ? "ok" : "err", result.index + 1);
 
     if (!state.turn) this.turnIsOver();
     App.redraw();
@@ -110,18 +103,17 @@ const Player = {
   turnIsOver() {
     this.stopTimer();
     MapView.hideFocus();
-    Game.record({ type: "turn", robot: Game.active, program: Game.program().slice() });
+    Game.settle();
     if (Game.state.status !== "playing") {
       this.timer = setTimeout(() => this.showEndIfOver(), 700);
       return;
     }
     const next = Game.state.robots.find((robot) => !robot.moved);
     if (next) {
-      const name = Game.hero(next).name;
-      Panels.log(`Jetzt ist ein anderer Roboter dran, zum Beispiel ${name}.`);
+      Panels.log(`Jetzt ist ein anderer Roboter dran, zum Beispiel ${Game.hero(next).name}.`);
       this.timer = setTimeout(() => this.select(next.id), Math.max(700, Game.settings.speed));
     } else {
-      Panels.log("Alle Roboter waren heute dran. Beendet den Tag 🌙 oder nehmt einen Zug zurück ↶.");
+      Panels.log("Alle Roboter waren heute dran. Beendet den Tag 🌙.");
     }
   },
 
@@ -146,11 +138,7 @@ const Player = {
     MapView.hideFocus();
   },
 
-  /* ---------- Auswertung ---------- */
   showEndIfOver() {
-    if (Game.state.status === "playing") return;
-    const gained = Game.saveResult();
-    Panels.drawPoints();
-    Panels.showResult(gained);
+    if (Game.state.status !== "playing") Panels.showResult();
   },
 };

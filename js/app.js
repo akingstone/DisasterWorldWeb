@@ -2,15 +2,13 @@
 const App = {
 
   start() {
-    Game.load();
+    const isKnown = Game.load();
     SettingsView.init();
+    DragDice.init();
     this.connectButtons();
     this.showMission();
-    if (Game.state.status !== "playing") Panels.showResult(0);
-    else if (!SaveGame.load("seenHelp2", false)) {
-      $("helpDialog").showModal();
-      SaveGame.save("seenHelp2", true);
-    }
+    if (!isKnown) ChapterView.show();
+    else Player.showEndIfOver();
   },
 
   /* Nach dem Laden oder Wechseln einer Mission: alles neu zeichnen */
@@ -19,20 +17,19 @@ const App = {
     Player.clearResults();
     MapView.drawMap();
     ProgramView.drawDice();
-    Panels.drawPoints();
     Panels.clearLog();
     Panels.log(`Tag ${Game.state.day}: Plant das Programm für einen Roboter und führt es aus.`);
     this.redraw(false);
   },
 
-  startMission(missionId, robotCount) {
-    Game.start(missionId, robotCount);
-    this.showMission();
-  },
-
-  restart() {
-    Game.restart();
-    this.showMission();
+  /* Weiter nach dem Ergebnis: nächste Mission oder Abschluss des Kapitels */
+  goOn() {
+    $("resultDialog").close();
+    if (Game.isTest()) ChapterView.show();
+    else if (Game.run.status === "playing") {
+      Game.startMission();
+      this.showMission();
+    } else ChapterView.showStatistics(Game.key);
   },
 
   /* Alles, was sich nach einem Befehl ändern kann */
@@ -41,7 +38,6 @@ const App = {
     Panels.draw();
     DecisionsView.draw();
     ProgramView.draw();
-    SettingsView.drawPicks();
   },
 
   connectButtons() {
@@ -50,31 +46,21 @@ const App = {
     onClick("btnRun", () => Player.run());
     onClick("btnStep", () => Player.singleStep());
     onClick("btnPause", () => Player.pause());
-    onClick("btnUndo", () => Player.undo());
     onClick("btnNight", () => Player.endDay());
     onClick("btnFinish", () => Player.finish());
-    onClick("btnRestart", () => this.restart());
+    onClick("btnResult", () => Player.showEndIfOver());
     onClick("btnSuggest", () => Player.suggest());
 
     onClick("btnLeft", () => ProgramView.moveSelected(-1));
     onClick("btnRight", () => ProgramView.moveSelected(1));
-    onClick("btnDelete", () => ProgramView.removeSelected());
+    onClick("btnDelete", () => ProgramView.removeAt(Game.selected));
     onClick("btnClear", () => ProgramView.replace([]));
 
     onClick("btnRead", () => Panels.readMission());
+    onClick("btnChapters", () => ChapterView.show());
     onClick("btnHelp", () => $("helpDialog").showModal());
     onClick("btnSettings", () => $("settingsDialog").showModal());
-
-    onClick("btnAgain", () => {
-      $("resultDialog").close();
-      if (Game.state.status === "lost") Game.setChapterClock(0);
-      this.restart();
-    });
-    onClick("btnNext", () => {
-      $("resultDialog").close();
-      const next = Missions.list[Missions.list.indexOf(Game.mission()) + 1] || Missions.list[0];
-      this.startMission(next.id, Game.state.robots.length);
-    });
+    onClick("btnNext", () => this.goOn());
 
     // Knöpfe mit data-close schließen das Fenster, in dem sie stehen
     document.querySelectorAll("[data-close]").forEach((button) => {

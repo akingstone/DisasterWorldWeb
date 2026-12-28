@@ -1,23 +1,23 @@
 /* Alles, was ein Roboter tragen kann.
-   side = Seite des Sammel-Würfels (Gruppe 3), mit der man es aufnimmt und ablädt. */
+   what = der orangene Was-Würfel, der dazu gehört (Namen siehe commands.js). */
 const Things = {
-  wasser:         { name: "Wasser", icon: "💧", side: 1 },
-  saatgut:        { name: "Saatgut", icon: "🌰", side: 2 },
-  nahrung:        { name: "Nahrung", icon: "🥕", side: 2 },
-  heilpflanze:    { name: "Heilpflanze", icon: "🌿", side: 2 },
-  setzling:       { name: "Setzling", icon: "🌱", side: 2 },
-  baumaterial:    { name: "Baumaterial", icon: "🧱", side: 3 },
-  rohr:           { name: "Rohrstück", icon: "🔩", side: 3 },
-  solarmodul:     { name: "neues Solarmodul", icon: "🔆", side: 3 },
-  altmodul:       { name: "repariertes Solarmodul", icon: "♻️", side: 3 },
-  technik:        { name: "Technik", icon: "⚙️", side: 3 },
-  elektroschrott: { name: "Elektroschrott", icon: "📺", side: 4 },
-  plastik:        { name: "Plastik", icon: "🧴", side: 4 },
-  muell:          { name: "Müll", icon: "🗑️", side: 4 },
-  recycling:      { name: "Recyclingmaterial", icon: "♻️", side: 4 },
-  medizin:        { name: "Medizin", icon: "💊", side: 4 },
-  person:         { name: "verletzte Person", icon: "🧍", side: 5 },
-  tier:           { name: "Tier", icon: "🦊", side: 6 },
+  wasser:         { name: "Wasser", icon: "💧", what: "wasser" },
+  saatgut:        { name: "Saatgut", icon: "🌰", what: "pflanze" },
+  nahrung:        { name: "Nahrung", icon: "🥕", what: "pflanze" },
+  heilpflanze:    { name: "Heilpflanze", icon: "🌿", what: "pflanze" },
+  setzling:       { name: "Setzling", icon: "🌱", what: "pflanze" },
+  baumaterial:    { name: "Baumaterial", icon: "🧱", what: "material" },
+  rohr:           { name: "Rohrstück", icon: "🔩", what: "material" },
+  solarmodul:     { name: "neues Solarmodul", icon: "🔆", what: "technik" },
+  altmodul:       { name: "repariertes Solarmodul", icon: "♻️", what: "technik" },
+  technik:        { name: "Technik", icon: "⚙️", what: "technik" },
+  elektroschrott: { name: "Elektroschrott", icon: "📺", what: "technik" },
+  plastik:        { name: "Plastik", icon: "🧴", what: "material" },
+  muell:          { name: "Müll", icon: "🗑️", what: "material" },
+  recycling:      { name: "Recyclingmaterial", icon: "♻️", what: "material" },
+  medizin:        { name: "Medizin", icon: "💊", what: "pflanze" },
+  person:         { name: "verletzte Person", icon: "🧍", what: "mensch" },
+  tier:           { name: "Tier", icon: "🦊", what: "tier" },
 };
 
 /* Marker, die man beim Scannen umdreht. Plastik und Elektroschrott stehen schon oben. */

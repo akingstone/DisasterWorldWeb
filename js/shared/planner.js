@@ -2,8 +2,9 @@
    und für den Test, dass jede Mission mit 2 bis 6 Robotern lösbar ist.
 
    Jede Mission nennt in plan() die Aufträge, die gerade noch offen sind, zum Beispiel
-     { steps: [["G6", "3.3"], ["F6", "3.3"]] }   = fahr nach G6, sammle, fahr nach F6, lade ab
-   ">F6" heißt: stell dich neben F6 und schau dorthin. not = dieser Roboter darf es nicht sein.
+     { steps: [["G6", "sammeln material"], ["F6", "abladen material"]] }
+   ">F6" heißt: stell dich neben F6 und schau dorthin. Was ein Roboter wegen der Teamregeln
+   nicht darf, meldet die Engine, dann probiert der Planer den nächsten Auftrag.
    Der Planer sucht den kürzesten Weg, macht daraus Code-Würfel und lässt sie von der Engine ausführen. */
 const Planner = {
 
@@ -20,9 +21,9 @@ const Planner = {
 
     for (const place of queue) {
       if (reached(place)) return place.path;
-      for (const code of ["1.4", "1.1", "1.2", "1.3", "1.5"]) {
-        const next = { ...place, trail: [], path: [...place.path, code] };
-        if (!Engine.move(state, next, Number(code[2])).ok) continue;
+      for (const key of ["vor2", "vor", "links", "rechts", "um"]) {
+        const next = { ...place, trail: [], path: [...place.path, key] };
+        if (!Engine.move(state, next, key).ok) continue;
         if (seen.has(next.at + next.facing)) continue;
         seen.add(next.at + next.facing);
         queue.push(next);
@@ -37,11 +38,11 @@ const Planner = {
     const trial = Engine.copy(state);
     const robot = trial.robots[robotId];
     const program = [];
-    for (const [target, ...codes] of job.steps) {
+    for (const [target, ...commands] of job.steps) {
       if (trial.status === "won") break;
       const path = this.route(trial, robot, target);
       if (!path) return null;
-      const part = [...path, ...codes];
+      const part = [...path, ...commands].flatMap((command) => Commands.codes(command));
       if (part.length === 0) continue;
       robot.moved = false;
       if (Engine.startTurn(trial, robotId, part)) return null;
@@ -63,7 +64,6 @@ const Planner = {
       let job = null;
       const jobs = Engine.mission(state).plan(current, current.robots[robotId]);
       for (job of backwards ? jobs.reverse() : jobs) {
-        if (job.not === robotId) continue;
         result = this.tryJob(current, robotId, job);
         if (result) break;
       }
@@ -76,10 +76,11 @@ const Planner = {
   },
 
   /* ---------- Die ganze Mission ----------
-     fair = Aufträge gleichmäßig verteilen, sonst macht jeder Roboter so viel wie möglich.
+     order = Reihenfolge der Roboter
+     quota(place, jobs, waiting) = so viele Aufträge darf der Roboter in diesem Zug übernehmen
      backwards = mit dem letzten Auftrag der Liste anfangen
-     order = Reihenfolge der Roboter. Ergebnis: { state, events, days, solved } */
-  play(start, order, fair, backwards) {
+     Ergebnis: { state, events, days, solved } */
+  play(start, order, quota, backwards) {
     const state = Engine.copy(start);
     const events = [];
     const send = (event) => {
@@ -90,11 +91,11 @@ const Planner = {
     const firstDay = state.day;
     while (state.status === "playing" && state.day - firstDay < this.maxDays) {
       const waiting = order.filter((id) => !state.robots[id].moved);
-      waiting.forEach((id, index) => {
+      waiting.forEach((id, place) => {
         this.openDecisions(state).forEach(send);
         if (state.status !== "playing") return;
         const jobs = Engine.mission(state).plan(state, state.robots[id]).length;
-        const program = this.planTurn(state, id, fair ? Math.ceil(jobs / (waiting.length - index)) : Infinity, backwards);
+        const program = this.planTurn(state, id, quota(place, jobs, waiting.length - place), backwards);
         if (program.length > 0) send({ type: "turn", robot: id, program });
       });
       if (state.status === "playing") this.openDecisions(state).forEach(send);
@@ -103,15 +104,53 @@ const Planner = {
     return { state, events, days: state.day - firstDay + 1, solved: state.status === "won" };
   },
 
-  /* Probiert mehrere Verteilungen aus und nimmt die mit den wenigsten Tagen */
-  solve(start, order = start.robots.map((r) => r.id)) {
+  quotas: {
+    everything: () => Infinity,
+    fair: (place, jobs, waiting) => Math.ceil(jobs / waiting),
+  },
+
+  /* Probiert viele Verteilungen aus: erst vier feste, dann zufällige (höchstens "tries").
+     Am besten ist: gelöst, wenige Tage, alle Roboter helfen mit, keiner macht viel mehr als die anderen. */
+  solve(start, order = start.robots.map((r) => r.id), tries = 40) {
     let best = null;
-    for (const [fair, backwards] of [[true, false], [false, false], [true, true], [false, true]]) {
-      const result = this.play(start, order, fair, backwards);
-      if (!best || (result.solved && (!best.solved || result.days < best.days))) best = result;
-      if (best.solved && best.days === 1) break;
+    const attempt = (quota, backwards) => {
+      const result = this.play(start, order, quota, backwards);
+      result.score = this.score(start, result);
+      if (!best || result.score < best.score) best = result;
+    };
+    for (const backwards of [false, true]) {
+      attempt(this.quotas.fair, backwards);
+      attempt(this.quotas.everything, backwards);
+    }
+    const random = { random: 7 };                                  // immer dieselbe Zufallsfolge
+    const until = Date.now() + this.maxTime;
+    for (let i = 0; i < tries && !this.isGood(start, best) && Date.now() < until; i++) {
+      const numbers = order.map(() => 1 + Math.floor(Engine.randomNumber(random) * 5));
+      attempt((place) => numbers[place], i % 2 === 1);
     }
     return best;
+  },
+
+  maxTime: 1500,         // Millisekunden für die zufälligen Versuche
+
+  shares(start, { state }) {
+    return state.robots
+      .filter((robot) => !start.robots[robot.id].moved)
+      .map((robot) => robot.stats.actions - start.robots[robot.id].stats.actions);
+  },
+
+  /* Kleiner ist besser */
+  score(start, result) {
+    const idle = result.state.robots.filter((robot) => robot.stats.actions === 0).length;
+    return (result.solved ? 0 : 1e6) + result.days * 1e4 + idle * 100 + Math.max(0, ...this.shares(start, result));
+  },
+
+  /* Gut genug: an einem Tag gelöst, und die Arbeit ist etwa gleich verteilt */
+  isGood(start, result) {
+    const shares = this.shares(start, result);
+    const average = shares.reduce((sum, share) => sum + share, 0) / (shares.length || 1);
+    return result.solved && result.days === 1 && Math.max(...shares) <= Math.ceil(average) + 1
+      && (average === 0 || Math.min(...shares) > 0);
   },
 
   /* Programm-Vorschlag für den nächsten Zug dieses Roboters, [] wenn er nichts tun muss */
