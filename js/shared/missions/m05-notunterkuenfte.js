@@ -14,18 +14,18 @@ const MissionNotunterkuenfte = {
       done: (s) => s.searches[0].done === true },
     { id: "5.2", groups: [1, 2, 3], text: (n) => `Holt ${n} Baumaterial vom Bauhof (G6) und bringt es zum Lager (G8).`,
       done: (s) => MissionTools.delivered(s, "G8", "baumaterial") >= s.robots.length },
-    { id: "5.3", groups: [1, 4], text: (n) => `Baut ${n} Notunterkünfte (G8).`, hint: "Jede Unterkunft braucht 1 Baumaterial und den Würfel „Gebäude“.",
+    { id: "5.3", groups: [1, 4], text: (n) => `Baut ${n} Notunterkünfte (G8).`, hint: "Jede Unterkunft braucht 1 Baumaterial und den Würfel „Gebäude“. Der Roboter steht neben dem Lager und schaut hin.",
       done: (s) => MissionTools.built(s, "unterkunft") >= s.robots.length },
     { id: "5.4", groups: [1, 2, 3], text: "Ein anderer Roboter bringt die gefundene Person ins Krankenhaus (C8).", hint: "Aufnehmen mit „Retten“ und „Mensch“, absetzen mit „Abladen“ und „Mensch“.",
       done: (s) => MissionTools.delivered(s, "C8", "person") > 0 },
   ],
   plan(s) {
-    const { built, delivered, repeat, act, carry, rescue } = MissionTools;
+    const { built, delivered, repeat, act, face, carry, rescue } = MissionTools;
     return [
       ...(s.searches[0].done ? [] : [act("G8", "scannen mensch")]),
       ...rescue(s, "person", "C8"),
       ...repeat(s.robots.length - delivered(s, "G8", "baumaterial"), carry("G6", "G8", "material")),
-      ...repeat(delivered(s, "G8", "baumaterial") - built(s, "unterkunft"), act("G8", "gebaeude")),
+      ...repeat(delivered(s, "G8", "baumaterial") - built(s, "unterkunft"), face("G8", "gebaeude")),
     ];
   },
   fact: "SDG 1 heißt „Keine Armut“. Dazu gehört, dass Menschen nach Katastrophen Schutz und Hilfe bekommen.",

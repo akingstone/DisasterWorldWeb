@@ -15,19 +15,19 @@ const MissionFrieden = {
     { id: "16.1", groups: [1, 2, 3, 6], text: (n) => `Liefert ${n + 2} Nahrung aus der neuen Basis (K7) an das Rebellen-Lager (L3).`, hint: "Jeder Roboter trägt 2 Ressourcen. Nahrung gehört zu „Pflanze“.",
       done: (s) => MissionTools.delivered(s, "L3", "nahrung") >= s.robots.length + 2 },
     { id: "16.2", groups: [1, 2, 3], text: "Liefert 1 Medizin aus der Krankenstation (K6) an das Rebellen-Lager (L3).", hint: "Medizin gehört zu „Pflanze“.", done: (s) => MissionTools.delivered(s, "L3", "medizin") > 0 },
-    { id: "16.3", groups: [1, 4], text: "Versorgt das Lager (L3) mit Strom.", hint: "Mit „Energie einspeisen“.", done: (s) => MissionTools.built(s, "strom") > 0 },
+    { id: "16.3", groups: [1, 4], text: "Versorgt das Lager (L3) mit Strom.", hint: "Mit „Energie einspeisen“, zum Beispiel von L4 aus mit Blick nach Norden.", done: (s) => MissionTools.built(s, "strom") > 0 },
     { id: "16.4", groups: [1, 4], text: "Baut 2 feste Unterkünfte (L3).", hint: "Mit „Gebäude“.", done: (s) => MissionTools.built(s, "haus") >= 2 },
     { id: "16.5", groups: [1, 2, 3], text: "Räumt die Quelle in den Bergen (I2) frei, die beide Seiten nutzen dürfen.", hint: "Von I3 aus mit „Bergen“ und „Material“.", done: (s) => MissionTools.isFree(s, "I2") },
   ],
   plan(s) {
-    const { delivered, built, isFree, repeat, carry, carryTwo, act, clear } = MissionTools;
+    const { delivered, built, isFree, repeat, carry, carryTwo, face, clear } = MissionTools;
     const jobs = [];
     const missing = s.robots.length + 2 - delivered(s, "L3", "nahrung");
     jobs.push(...repeat(Math.floor(missing / 2), carryTwo("K7", "L3", "pflanze")));
     if (missing > 0) jobs.push(carry("K7", "L3", "pflanze"));      // einzeln, wenn die Energie knapp ist
     if (!delivered(s, "L3", "medizin")) jobs.push(carry("K6", "L3", "pflanze"));
-    if (!built(s, "strom")) jobs.push(act("L3", "energie"));
-    jobs.push(...repeat(2 - built(s, "haus"), act("L3", "gebaeude")));
+    if (!built(s, "strom")) jobs.push(face("L3", "energie"));
+    jobs.push(...repeat(2 - built(s, "haus"), face("L3", "gebaeude")));
     if (!isFree(s, "I2")) jobs.push(clear("I2"));
     return jobs;
   },

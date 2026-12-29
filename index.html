@@ -40,14 +40,15 @@
   </header>
 
   <main class="layout">
-    <!-- oben links: Karte, daneben Roboter-Status und Protokoll -->
+    <!-- oben links: Karte, darunter Roboter-Status und Protokoll -->
     <section class="map-area card" aria-label="Karte">
       <svg id="map" role="img" aria-label="Weltkarte"></svg>
       <div class="map-side">
-        <p id="robotStatus" class="robot-status" aria-live="polite"></p>
-        <p id="stock" class="robot-status"></p>
-        <h3>Protokoll</h3>
-        <ol id="log" class="log" aria-live="polite"></ol>
+        <div class="status-box">
+          <p id="robotStatus" class="robot-status" aria-live="polite"></p>
+          <p id="stock" class="robot-status"></p>
+        </div>
+        <ol id="log" class="log" aria-label="Protokoll" aria-live="polite" tabindex="0"></ol>
       </div>
     </section>
 
@@ -146,8 +147,9 @@
     <h3>Würfel</h3>
     <ul class="help-list">
       <li><strong>Aktion und Was</strong> gehören zusammen: erst blau, dann orange, zum Beispiel „Sammeln“ und „Material“.</li>
-      <li><strong>Prüfen</strong> untersucht das Feld, auf dem der Roboter steht. <strong>Scannen</strong> sucht die Umgebung ab: Ein 12-seitiger Würfel legt fest, wo der Fund liegt.</li>
-      <li><strong>Sammeln</strong> und <strong>Retten</strong> (Menschen und Tiere) nehmen etwas vom Feld des Roboters auf, <strong>Abladen</strong> legt es am Ziel ab. <strong>Bergen</strong> räumt weg, was direkt <em>vor</em> dem Roboter im Weg liegt.</li>
+      <li><strong>Blickrichtung:</strong> <strong>Prüfen</strong>, <strong>Bergen</strong> und alle <strong>Bau-Würfel</strong> wirken auf das, was direkt <em>vor</em> dem Roboter liegt: das nächste Feld oder die Leitung dazwischen. Auf der Karte ist dieses Feld gelb, ein Pfeil zeigt dorthin.</li>
+      <li><strong>Scannen</strong> sucht die Umgebung ab: Ein 12-seitiger Würfel legt fest, wo der Fund liegt.</li>
+      <li><strong>Sammeln</strong> und <strong>Retten</strong> (Menschen und Tiere) nehmen etwas vom Feld des Roboters auf, <strong>Abladen</strong> legt es am Ziel ab. <strong>Bergen</strong> räumt Hindernisse weg.</li>
       <li><strong>Bedingung:</strong> Wenn, Gefunden?, Dann … Sonst … Ende. „Nicht“ vor „Gefunden?“ dreht die Frage um. Gefragt wird nach dem letzten Prüfen oder Scannen.</li>
       <li><strong>Schleife:</strong> 3× wiederholen … Ende Schleife.</li>
     </ul>
@@ -155,6 +157,7 @@
     <p>Aktionen kosten 1, Bauen kostet 2. Fahren, Abladen, Bedingungen und Schleifen kosten nichts, „Zur Basis“ kostet 1. Ein Lösungsvorschlag kostet auch Energie. Reicht sie nicht, gibt es einen Stromausfall: Das Programm bricht ab und die Uhr rückt 1 Stunde vor.</p>
     <h3>Gut zu wissen</h3>
     <ul class="help-list">
+      <li>Je 4 Felder gehören als Cluster zusammen und verändern sich gemeinsam: grau und gestrichelt umrandet heißt zerstört, gelb im Aufbau, grün umrandet aufgeblüht. In den Abständen zwischen den Feldern liegen Leitungen: blau für Wasser, gelb für Strom, gestrichelt heißt außer Betrieb.</li>
       <li>Berge, Fluss und Meer kann ein Roboter nicht befahren. Trümmer, Geröll und Müll blockieren den Weg.</li>
       <li>Ein Roboter trägt 1 Ressource, in Kapitel 4 sind es 2.</li>
       <li>Allein schafft es kein Roboter: Die Teamregeln stehen bei jeder Mission.</li>

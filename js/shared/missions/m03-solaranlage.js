@@ -22,20 +22,20 @@ const MissionSolaranlage = {
       done: (s) => MissionTools.delivered(s, "E6", "elektroschrott") > 0 },
     { id: "3.2", groups: [1, 2, 3, 4], text: "Repariert das alte Solarmodul (E6) und bringt es zurück zur Solarfläche (F7).", hint: "Solarmodule gehören zu „Technik“.",
       done: (s) => MissionTools.delivered(s, "F7", "altmodul") > 0 },
-    { id: "technik", groups: [1, 2, 3], text: (n) => `Holt ${n} neue Solarmodule aus der Fabrik (F6) und bringt sie zur Solarfläche (F7).`,
+    { id: "3.3", groups: [1, 2, 3], text: (n) => `Holt ${n} neue Solarmodule aus der Fabrik (F6) und bringt sie zur Solarfläche (F7).`,
       done: (s) => MissionTools.delivered(s, "F7", "solarmodul") >= s.robots.length },
-    { id: "3.4", groups: [1, 4], text: (n) => `Baut die Solaranlage (F7) mit allen ${n + 1} Modulen.`, hint: "Mit „Gebäude“.",
+    { id: "3.4", groups: [1, 4], text: (n) => `Baut die Solaranlage (F7) mit allen ${n + 1} Modulen.`, hint: "Mit „Gebäude“. Der Roboter steht daneben und schaut zur Solarfläche.",
       done: (s) => MissionTools.built(s, "solaranlage") > 0 },
   ],
   plan(s) {
-    const { delivered, built, repeat, carry, act } = MissionTools;
+    const { delivered, built, repeat, carry, act, face } = MissionTools;
     const jobs = [];
     if (!s.searches[0].done) jobs.push(act("F7", "scannen technik"));
     jobs.push(...s.items.filter((i) => i.kind === "elektroschrott").map((i) => carry(i.at, "E6", "technik")));
-    if (delivered(s, "E6", "elektroschrott") && !built(s, "altmodul")) jobs.push(act("E6", "reparieren"));
+    if (delivered(s, "E6", "elektroschrott") && !built(s, "altmodul")) jobs.push(face("E6", "reparieren"));
     if (s.items.some((i) => i.kind === "altmodul")) jobs.push(carry("E6", "F7", "technik"));
     jobs.push(...repeat(s.robots.length - delivered(s, "F7", "solarmodul"), carry("F6", "F7", "technik")));
-    if (jobs.length === 0) jobs.push(act("F7", "gebaeude"));
+    if (jobs.length === 0) jobs.push(face("F7", "gebaeude"));
     return jobs;
   },
   fact: "SDG 7 heißt „Bezahlbare und saubere Energie“. Solarmodule wandeln Sonnenlicht direkt in Strom um.",

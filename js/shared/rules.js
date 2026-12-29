@@ -2,6 +2,9 @@
    (oder stellt sie im Spiel unter „Einstellungen“ um, bevor ein Kapitel beginnt). */
 const Rules = {
 
+  /* Hochzählen, wenn alte Programme nach einer Regeländerung nicht mehr passen (siehe Game.open) */
+  version: 2,
+
   defaults: {
     maxDice: 0,          // höchstens so viele Würfel im Programm, 0 = keine Grenze
     startEnergy: 0,      // Energie zu Beginn der Mission, 0 = nach Zahl der Roboter (siehe unten)

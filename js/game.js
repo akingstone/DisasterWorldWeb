@@ -41,10 +41,16 @@ const Game = {
   /* Spielstand öffnen. Ein laufender Zug wird dabei zu Ende gerechnet. */
   open(key) {
     try {
-      const { game } = this.runs[key];
-      this.state = Engine.replay(game.options, game.events);
+      const { game, status, results } = this.runs[key];
+      const isOld = game.options.version !== Rules.version;
       this.key = String(key);
       this.selected = -1;
+      if (isOld && status === "playing") {      // Die Regeln sind neu: Die laufende Mission beginnt von vorn
+        this.startMission();
+        return true;
+      }
+      this.state = Engine.replay(game.options, game.events);
+      if (isOld) this.state.status = results[results.length - 1].status;
       this.settle();
       return true;
     } catch {
@@ -78,6 +84,7 @@ const Game = {
       seed: 1 + Math.floor(Math.random() * 1e9),
       rules: run.rules,
       clock: run.clock,
+      version: Rules.version,
     };
     run.game = { options, events: [], programs: run.heroes.map(() => []), active: 0 };
     this.state = Engine.createState(options);

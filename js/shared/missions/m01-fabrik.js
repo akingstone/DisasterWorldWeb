@@ -15,14 +15,14 @@ const MissionFabrik = {
     { id: "1.2", groups: [1, 2, 3], text: (n) => `Holt ${n - 1} Baumaterial vom Bauhof (G6) und bringt es zur Fabrik (F6).`,
       hint: "Am Bauhof „Sammeln“ und „Material“, an der Fabrik „Abladen“ und „Material“.",
       done: (s) => MissionTools.delivered(s, "F6", "baumaterial") >= s.robots.length - 1 },
-    { id: "1.3", groups: [1, 4], text: "Repariert die Fabrik (F6) mit dem Baumaterial.",
+    { id: "1.3", groups: [1, 4], text: "Repariert die Fabrik (F6) mit dem Baumaterial.", hint: "Der Roboter repariert, was direkt vor ihm liegt. Stellt ihn neben F6 und dreht ihn zur Fabrik.",
       done: (s) => MissionTools.built(s, "fabrik") > 0 },
   ],
   plan(s) {
-    const { isFree, delivered, repeat, carry, act, clear } = MissionTools;
+    const { isFree, delivered, repeat, carry, face, clear } = MissionTools;
     if (!isFree(s, "F6")) return [clear("F6")];
     const open = s.robots.length - 1 - delivered(s, "F6", "baumaterial");
-    return open > 0 ? repeat(open, carry("G6", "F6", "material")) : [act("F6", "reparieren")];
+    return open > 0 ? repeat(open, carry("G6", "F6", "material")) : [face("F6", "reparieren")];
   },
   fact: "SDG 8 heißt „Menschenwürdige Arbeit und Wirtschaftswachstum“. Dazu gehören sichere Arbeitsplätze und faire Löhne.",
 };

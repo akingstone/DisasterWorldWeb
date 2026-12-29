@@ -32,7 +32,7 @@ const MissionPlanet = {
     { id: "17.1", groups: [], text: (n) => `Wählt mindestens ${n + 1} zerstörte Felder aus und begründet eure Wahl (ohne Würfel).`, done: (s) => MissionPlanet.chosen(s).length > s.robots.length },
     { id: "17.2", groups: [1, 2, 3], text: "Räumt diese Felder frei.", hint: "Mit „Bergen“ und „Material“.",
       done: (s) => MissionPlanet.chosen(s).length > 0 && MissionPlanet.chosen(s).every((at) => MissionTools.isFree(s, at)) },
-    { id: "17.3", groups: [1, 2, 3, 4], text: "Renaturiert jedes gewählte Feld mit 1 Baumaterial und 1 Bauwürfel.", hint: "Baumaterial gibt es am Bauhof (G6) und in der neuen Basis (K7). Jede Bau-Seite zählt.",
+    { id: "17.3", groups: [1, 2, 3, 4], text: "Renaturiert jedes gewählte Feld mit 1 Baumaterial und 1 Bauwürfel.", hint: "Baumaterial gibt es am Bauhof (G6) und in der neuen Basis (K7). Jede Bau-Seite zählt. Der Roboter steht neben dem Feld und schaut hin.",
       done: (s) => MissionPlanet.chosen(s).length > 0 && MissionPlanet.chosen(s).every((at) => MissionTools.builtAt(s, "natur", at)) },
     { id: "17.4", groups: [1], text: "Jeder Roboter im Spiel steuert mindestens 1 Befehl bei. Mit eingeschalteten Fähigkeiten nutzt außerdem jede Figur ihre Fähigkeit.",
       done: (s) => s.robots.every((r) => r.commands > 0 && (!s.rules.abilities || r.usedAbility)) },
@@ -46,7 +46,7 @@ const MissionPlanet = {
     if (s.rules.abilities && !robot.usedAbility && hero.enters === "FM") jobs.push({ steps: [["J9"], ["K9"]] });   // Thabo surft über den Fluss
     for (const at of this.chosen(s).filter((field) => !builtAt(s, "natur", field))) {
       if (!isFree(s, at)) jobs.push({ steps: [[`>${at}`, "bergen material"]] });
-      else for (const from of ["K7", "G6"]) jobs.push({ steps: [[from, "sammeln material"], [at, buildCode]] });
+      else for (const from of ["K7", "G6"]) jobs.push({ steps: [[from, "sammeln material"], [`>${at}`, buildCode]] });
     }
     if (robot.commands === 0) jobs.push({ steps: [[robot.at, "links"]], last: true });
     return jobs;

@@ -1,6 +1,6 @@
 # Regelstand
 
-Die Regeln folgen dem Konzept vom 22.12.2026 und den Änderungen nach der Testrunde vom 28.12.2026.
+Die Regeln folgen dem Konzept vom 22.12.2026 und den Änderungen vom 28. und 29.12.2026.
 Wo etwas offen war, brauchte der Code eine Annahme. Sie ist hier mit „Annahme“ markiert, damit man sie prüfen und ändern kann.
 
 ## Code-Würfel
@@ -21,13 +21,57 @@ Sechs Würfel mit je 6 Seiten. Die Belegung steht nur in `js/shared/commands.js`
 
 | Annahme | So ist es gebaut |
 | --- | --- |
-| Prüfen | dreht den Marker auf dem Feld des Roboters um (im Meer: vom Ufer aus) |
+| Prüfen | dreht den Marker um, der direkt vor dem Roboter liegt (Feld oder Leitung) |
 | Scannen | sucht die Umgebung ab, der 12-seitige Würfel legt fest, wo der Fund liegt |
+| Bauen, Reparieren | wirken auf das Feld oder die Leitung direkt vor dem Roboter. Passt beides, zählt die Leitung zuerst. |
+| Funksignal | geht vor dem Ort und auf dem Ort selbst |
 | Bergen | räumt das Hindernis direkt vor dem Roboter. Geröll und Trümmer sind weg, Müll wird zur Ladung. |
 | Sammeln, Retten | nehmen etwas vom Feld des Roboters auf, Retten gilt für Menschen und Tiere |
 | Pflanze | Saatgut, Nahrung, Heilpflanze, Setzling, Medizin |
 | Material | Baumaterial, Rohrstück, Plastik, Müll, Recyclingmaterial, Trümmer, Geröll |
 | Technik | Technik, Solarmodul, Elektroschrott, Störungen |
+
+## Karte: Cluster, Leitungen, Blickrichtung
+
+Alles dazu steht in `js/shared/map.js`.
+
+- **Cluster:** Je 2 × 2 Felder gehören zusammen, die Karte hat 6 × 6 Cluster. A1, B1, A2 und B2 sind das erste.
+- **Gemeinsam besser:** Die 4 Felder eines Clusters ändern ihren Zustand immer zusammen: zerstört, im Aufbau, aufgeblüht.
+  Welche Missionen ein Cluster verbessern, steht dort bei `missions` (Annahme, Tabelle unten). Sichtbar wird es, sobald die Mission geschafft ist.
+- **Leitungen:** Zwischen allen Feldern ist ein Abstand von einem Viertel der Feldbreite (2 cm und 0,5 cm auf dem Brett).
+  Dort liegen Wasser (blau) und Strom (gelb). Ein Stück heißt nach seinen beiden Feldern, zum Beispiel `E4|F4`. Gestrichelt heißt außer Betrieb.
+  Roboter fahren über Leitungen hinweg. Wo sie auf der Karte verlaufen, ist eine Annahme.
+- **Blickrichtung:** Prüfen, Bergen und Bauen wirken nach vorn. Sammeln, Retten, Abladen und Scannen gehören zu dem Feld, auf dem der Roboter steht.
+- **Hindernisse:** Auf oder neben einem verschütteten Feld lässt sich nichts prüfen oder bauen, erst muss es geräumt sein.
+- **Material für eine Leitung** liegt auf einem der beiden Felder daneben.
+
+| Cluster | besser nach Mission |
+| --- | --- |
+| Bergquelle | 16 |
+| Schutzgebiet | 9 |
+| Forst und Wasserleitung | 2, 7 |
+| Brücke | 7 |
+| Bergstation | 7 |
+| Rebellen | 15, 16 |
+| Forschung | 6 |
+| Fabrik und Gärten | 1, 4 |
+| Arbeiter und Bauhof | 1, 4 |
+| Container-Kolonie | 11, 13 |
+| Schule | 6 |
+| Krankenhaus | 11 |
+| Solar und Vorräte | 3 |
+| Flüchtlinge und Brunnen | 2, 5 |
+| Hafen der neuen Stadt | 10 |
+| Neue Basis und Markt | 12, 13 |
+| Sendemast und Kläranlage | 6, 8 |
+| Recycling | 8 |
+| Ödland | 17 |
+| Handelshafen | 10 |
+| Ruinen | 17 |
+| Wüste und Alte Stadt | 14, 17 |
+| Meer | 8 |
+
+Bauernhof, Alte Basis, Wasserkraft und die übrigen Berge verändern sich nicht.
 
 ## Energie
 
@@ -71,6 +115,11 @@ T1 braucht keine eigene Regel, dort hat jeder Roboter ein eigenes Ziel.
 | Aufgabe | So ist es gebaut |
 | --- | --- |
 | 1.3, 6.2, 10.2 | Das Bauwerk braucht alles Material der Mission, also mehr bei mehr Robotern. |
+| 2.2, 2.4 | Die Lecks liegen in der Leitung zwischen E4 und F4 und zwischen E5 und F5. |
+| 4.3 | Die Bewässerung liegt zwischen F4 und F5. |
+| 10.3 | Stromleitung zwischen G9 und G10 und zwischen H9 und H10 |
+| 13.3 | Wasserleitung zwischen J6 und J7 und zwischen K6 und K7 |
+| 15.3 | Stromleitung zwischen K5 und L5 und zwischen K4 und L4 |
 | 2.3, 3.3, 6.1, 9.2 | „Holt“ ist erfüllt, wenn das Material am Ziel ist. |
 | 4.4 | Ernten geht erst mit Saatgut, Gewächshaus und Bewässerung. |
 | 6.3, 7.3, 15.1 | Es gibt 1 oder 2 Treffer, die Lage ist zufällig. |
@@ -88,4 +137,4 @@ T1 braucht keine eigene Regel, dort hat jeder Roboter ein eigenes Ziel.
 
 ## Noch nicht gebaut
 
-Katastrophen auf der Karte, Cluster aus 4 Feldern mit Leitungen dazwischen, Technologien, persönliche Missionen, Mehrspieler, 3D-Karte.
+Katastrophen auf der Karte, drehbare Cluster, Technologien, persönliche Missionen, Mehrspieler, 3D-Karte.

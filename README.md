@@ -18,7 +18,8 @@ Online über den Link oben oder ohne Internet: `index.html` doppelklicken. Es br
 ## Testen in Runden
 
 - Unter **Kapitel** ein Kapitel und die Zahl der Roboter wählen. Jedes Kapitel hat einen eigenen Spielstand und endet mit einer Statistik.
-- Oben stehen Karte und Mission, darunter Programmierraster und Code-Würfel.
+- Oben stehen Karte und Mission, darunter Programmierraster und Code-Würfel. Roboter-Status und Protokoll stehen unter der Karte.
+- Die Blickrichtung zählt: Prüfen, Bergen und Bauen wirken auf das Feld oder die Leitung direkt vor dem Roboter (auf der Karte gelb).
 - Code-Würfel von rechts ins Programmierraster ziehen oder antippen.
 - Züge lassen sich nicht zurücknehmen, damit die Katastrophen-Uhr zählt.
 - **Lösungsvorschlag** legt ein mögliches Programm für den gewählten Roboter ins Raster und kostet ihn Energie.
@@ -32,7 +33,7 @@ Online über den Link oben oder ohne Internet: `index.html` doppelklicken. Es br
 | `index.html` | Seitengerüst: Programmierraster, Karte, Würfel, Dialoge |
 | `css/` | Gestaltung |
 | **`js/shared/`** | **Das Spiel: Daten und Regeln, ohne Oberfläche** |
-| `js/shared/map.js` | Karte: Gelände, Ausschnitte, Orte, bleibende Hindernisse |
+| `js/shared/map.js` | Karte: Gelände, Cluster, Leitungen, Ausschnitte, Orte, bleibende Hindernisse |
 | `js/shared/heroes.js` | Die sechs Held:innen mit ihren Fähigkeiten |
 | `js/shared/things.js` | Was man tragen und finden kann, mit dem passenden Was-Würfel |
 | `js/shared/rules.js` | Regelwerte: Energie, Traglast, Uhr |

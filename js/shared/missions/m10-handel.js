@@ -10,7 +10,7 @@ const MissionHandel = {
       obstacles: this.ruins.slice(0, n - 1).map((at) => ({ at, kind: "truemmer", gives: "baumaterial" })),
       builds: [
         { id: "hafen", at: ["H10"], sides: ["gebaeude"], cost: { baumaterial: n - 1 }, max: 1, team: true, text: "Der Hafen steht" },
-        { id: "strom", at: ["G9", "H9"], sides: ["leitung"], oncePerField: true, text: "Ein Stück Stromleitung liegt" },
+        { id: "strom", at: ["G9|G10", "H9|H10"], line: "strom", sides: ["leitung"], oncePerField: true, text: "Ein Stück Stromleitung liegt" },
         { id: "zusage", at: ["G9", "H10"], sides: ["funk"], max: 1, text: "Die Zusage ist gesendet" },
       ],
       limits: [{ type: "take", what: "baumaterial", max: 1 }],
@@ -50,16 +50,16 @@ const MissionHandel = {
       hint: "Mit „Bergen“ und „Material“ vor dem Feld. Das Baumaterial ist dann eure Ladung.",
       done: (s) => MissionHandel.ruins.slice(0, s.robots.length - 1).every((at) => MissionTools.isFree(s, at)) },
     { id: "10.2", groups: [1, 4], text: (n) => `Baut den Hafen (H10) mit ${n - 1} Baumaterial.`, hint: "„Abladen“ und „Material“, danach „Gebäude“.", done: (s) => MissionTools.built(s, "hafen") > 0 },
-    { id: "10.3", groups: [1, 4], text: "Verlegt die Stromleitung zum Hafen (G9 und H9).", done: (s) => MissionTools.built(s, "strom") >= 2 },
+    { id: "10.3", groups: [1, 4], text: "Verlegt die letzten 2 Stücke der Stromleitung zum Hafen: im Abstand zwischen G9 und G10 und zwischen H9 und H10.", hint: "„Leitung bauen“ mit Blick auf den Abstand, zum Beispiel auf G9 und H9 nach Süden. Neben der Leitung dürfen keine Trümmer liegen.", done: (s) => MissionTools.built(s, "strom") >= 2 },
     { id: "10.4", groups: [1, 4], text: "An der Ödland-Station (G9) und am Hafen (H10) liegt je ein Angebot. Lest beide, prüft die Quelle und entscheidet, welches echt ist. Fahrt dorthin und sendet eine Zusage (Funksignal).",
       hint: "Ihr habt nur einen Versuch.", done: (s) => MissionTools.builtAt(s, "zusage", MissionHandel.offer(s).real) },
     { id: "10.5", groups: [1, 2, 3], text: "Liefert 1 Technik aus der Fabrik (F6) an den Hafen (H10).", done: (s) => MissionTools.delivered(s, "H10", "technik") > 0 },
   ],
   plan(s) {
-    const { delivered, built, builtAt, carry, act } = MissionTools;
+    const { delivered, built, builtAt, carry, act, face } = MissionTools;
     const jobs = s.obstacles.filter((o) => o.gives).map((o) => ({ steps: [[`>${o.at}`, "bergen material"], ["H10", "abladen material"]] }));
-    if (jobs.length === 0 && !built(s, "hafen")) jobs.push(act("H10", "gebaeude"));
-    for (const at of ["G9", "H9"]) if (!builtAt(s, "strom", at)) jobs.push(act(at, "leitung"));
+    if (jobs.length === 0 && !built(s, "hafen")) jobs.push(face("H10", "gebaeude"));
+    for (const at of ["G9|G10", "H9|H10"]) if (!builtAt(s, "strom", at)) jobs.push(face(at, "leitung"));
     if (!built(s, "zusage")) jobs.push(act(this.offer(s).real, "funk"));
     if (!delivered(s, "H10", "technik")) jobs.push(carry("F6", "H10", "technik"));
     return jobs;

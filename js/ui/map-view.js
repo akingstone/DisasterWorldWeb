@@ -3,8 +3,9 @@
    drawMap(), drawState(), showFocus() und hideFocus(). */
 const MapView = {
 
-  margin: 34,   // Rand für die Beschriftung
-  cell: 60,     // Kantenlänge eines Feldes
+  margin: 28,   // Rand für die Beschriftung
+  cell: 60,     // Kantenlänge eines Feldes (auf dem Brett 2 cm)
+  gap: 15,      // Abstand zwischen den Feldern für Leitungen (auf dem Brett 0,5 cm)
   angles: [],   // aktuelle Drehung je Roboter
 
   terrainStyle: {
@@ -21,20 +22,36 @@ const MapView = {
   shortNames: {
     "Reparatur-Station": "Reparatur", "Forschungszentrum": "Forschung", "Pflanzen-Labor": "Labor", "Krankenhaus": "Klinik",
     "Recyclinganlage": "Recycling", "Arbeiter-Lager": "Arbeiter", "Arbeiter-Siedlung": "Arbeiter", "Arbeiter-Dorf": "Arbeiter",
-    "Flüchtlings-Lager": "Flüchtlinge", "Flüchtlings-Siedlung": "Flüchtlinge", "Wasserleitung": "Leitung", "Mess-Station": "Messstation",
+    "Flüchtlings-Lager": "Flüchtlinge", "Flüchtlings-Siedlung": "Flüchtlinge", "Mess-Station": "Messstation",
+    "Solarfläche": "Solar", "Solaranlage": "Solar", "Rationslager": "Rationen",
     "Wasserkraftwerk": "Wasserkraft", "Ödland-Station": "Ödland-St.", "Alte-Stadt-Überreste": "Ruinen", "Container-Kolonie": "Kolonie",
     "Kolonie-Siedlung": "Kolonie", "Kolonie-Dorf": "Kolonie", "Drittes Lager": "3. Lager", "Trümmerfeld": "Trümmer",
     "Wüsten-Station": "Wüsten-St.", "Rebellen-Lager": "Rebellen", "Rebellen-Siedlung": "Rebellen", "Schutzgebiet": "Schutzgeb.",
   },
 
   /* ---------- Umrechnen: Feld → Bildpunkte ---------- */
-  left(x) { return this.margin + (x - this.start.x) * this.cell; },
-  top(y) { return this.margin + (y - this.start.y) * this.cell; },
+  left(x) { return this.margin + (x - this.start.x) * (this.cell + this.gap); },
+  top(y) { return this.margin + (y - this.start.y) * (this.cell + this.gap); },
 
-  /* Mittelpunkt eines Feldes, optional verschoben */
-  spot(field, dx = 0, dy = 0) {
-    const { x, y } = GameMap.toPosition(field);
-    return { x: this.left(x) + this.cell / 2 + dx, y: this.top(y) + this.cell / 2 + dy };
+  /* Mittelpunkt eines Feldes ("G6") oder einer Leitung ("E4|F4"), optional verschoben */
+  spot(site, dx = 0, dy = 0) {
+    const fields = GameMap.fieldsOf(site).map((field) => GameMap.toPosition(field));
+    const middle = (numbers) => numbers.reduce((sum, number) => sum + number, 0) / numbers.length + this.cell / 2;
+    return { x: middle(fields.map(({ x }) => this.left(x))) + dx, y: middle(fields.map(({ y }) => this.top(y))) + dy };
+  },
+
+  /* Rechteck um ein Feld oder um den Abstand zwischen zwei Feldern. inset = so viel kleiner */
+  box(site, inset = 0) {
+    const { x, y } = this.spot(site);
+    const [width, height] = this.isUpright(site) ? [this.gap + 10, this.cell]
+      : GameMap.isLine(site) ? [this.cell, this.gap + 10] : [this.cell - 2 * inset, this.cell - 2 * inset];
+    return { x: x - width / 2, y: y - height / 2, width, height };
+  },
+
+  /* Verläuft die Leitung von Norden nach Süden? Dann liegen ihre Felder nebeneinander. */
+  isUpright(site) {
+    const [a, b] = GameMap.fieldsOf(site);
+    return Boolean(b) && a[0] !== b[0];
   },
 
   /* ---------- Feste Teile, einmal je Mission gezeichnet ---------- */
@@ -43,25 +60,69 @@ const MapView = {
     const { from, to } = GameMap.areas[Game.mission().area];
     this.start = GameMap.toPosition(from);
     this.end = GameMap.toPosition(to);
-    const width = this.left(this.end.x + 1) + 8;
-    const height = this.top(this.end.y + 1) + 8;
+    const width = this.left(this.end.x) + this.cell + 8;
+    const height = this.top(this.end.y) + this.cell + 8;
     map.innerHTML = "";
     map.setAttribute("viewBox", `0 0 ${width} ${height}`);
-    this.drawTerrain(map);
-    this.drawPlaces(map);
+    this.worldLayer = createElement("g", {}, map);
+    this.worldIsBetter = null;
     this.changingLayer = createElement("g", {}, map);
-    this.focus = createElement("rect", { width: this.cell, height: this.cell, class: "focus", visibility: "hidden" }, map);
+    this.focus = createElement("rect", { class: "focus", visibility: "hidden" }, map);
     this.robotLayer = createElement("g", {}, map);
     this.angles = [];
     this.robots = Game.state.robots.map((robot) => this.createRobot(robot));
   },
 
+  /* Cluster, Gelände, Orte und Leitungen. Ist die Mission geschafft, sieht man sofort die verbesserte Welt,
+     also die Karte, wie sie zu Beginn der nächsten Mission aussieht. */
+  drawWorld(state) {
+    const mission = Game.mission();
+    const isBetter = state.status === "won" && mission.nr > 0;
+    if (this.worldIsBetter === isBetter) return;
+    this.worldIsBetter = isBetter;
+    this.world = isBetter ? { ...mission, nr: mission.nr + 1 } : mission;
+    this.worldLayer.innerHTML = "";
+    this.drawClusters(this.worldLayer);
+    this.drawTerrain(this.worldLayer);
+    this.drawPlaces(this.worldLayer);
+    for (const { at, kind, works } of GameMap.linesFor(this.world)) this.drawLine(at, kind, works, this.worldLayer);
+  },
+
+  /* Je 2 × 2 Felder liegen auf einer gemeinsamen Platte */
+  drawClusters(map) {
+    const size = GameMap.clusterSize;
+    const edge = 5;
+    for (let x = this.start.x - this.start.x % size; x <= this.end.x; x += size) {
+      for (let y = this.start.y - this.start.y % size; y <= this.end.y; y += size) {
+        const [x1, y1] = [Math.max(x, this.start.x), Math.max(y, this.start.y)];
+        const [x2, y2] = [Math.min(x + size - 1, this.end.x), Math.min(y + size - 1, this.end.y)];
+        createElement("rect", {
+          x: this.left(x1) - edge, y: this.top(y1) - edge, rx: 9,
+          class: `cluster ${GameMap.clusterState(GameMap.clusterOf(GameMap.toField(x, y)), this.world)}`,
+          width: this.left(x2) - this.left(x1) + this.cell + 2 * edge, height: this.top(y2) - this.top(y1) + this.cell + 2 * edge,
+        }, map);
+      }
+    }
+  },
+
+  /* Ein Stück Leitung im Abstand zwischen zwei Feldern. works = false: trocken oder ohne Strom */
+  drawLine(site, kind, works, parent) {
+    const { x, y } = this.spot(site);
+    const half = (this.cell + this.gap) / 2;
+    const [dx, dy] = this.isUpright(site) ? [0, half] : [half, 0];
+    const ends = { x1: x - dx, y1: y - dy, x2: x + dx, y2: y + dy };
+    const group = createElement("g", { class: `line ${kind}${works ? "" : " off"}` }, parent);
+    createElement("line", { ...ends, class: "line-edge" }, group);
+    createElement("line", { ...ends, class: "line-core" }, group);
+    createElement("title", { text: `${GameMap.lineNames[kind]} zwischen ${GameMap.fieldsOf(site).join(" und ")}${works ? "" : " (außer Betrieb)"}` }, group);
+  },
+
   drawTerrain(map) {
     for (let x = this.start.x; x <= this.end.x; x++) {
-      createElement("text", { x: this.left(x) + this.cell / 2, y: this.margin - 10, class: "axis", text: GameMap.columns[x] }, map);
+      createElement("text", { x: this.left(x) + this.cell / 2, y: this.margin - 11, class: "axis", text: GameMap.columns[x] }, map);
     }
     for (let y = this.start.y; y <= this.end.y; y++) {
-      createElement("text", { x: this.margin - 16, y: this.top(y) + this.cell / 2 + 5, class: "axis", text: y + 1 }, map);
+      createElement("text", { x: this.margin - 15, y: this.top(y) + this.cell / 2 + 5, class: "axis", text: y + 1 }, map);
       for (let x = this.start.x; x <= this.end.x; x++) this.drawTile(map, x, y);
     }
   },
@@ -70,25 +131,27 @@ const MapView = {
     const terrain = GameMap.terrainAt(x, y);
     const style = this.terrainStyle[terrain];
     const field = GameMap.toField(x, y);
+    const cluster = GameMap.clusterOf(field);
+    const look = GameMap.clusterState(cluster, this.world);      // alle 4 Felder eines Clusters sehen gleich aus
     const tile = createElement("g", {}, map);
     createElement("rect", {
       x: this.left(x), y: this.top(y), width: this.cell, height: this.cell,
-      fill: style.fill, stroke: "#ffffff", "stroke-width": 1.5,
+      rx: 4, fill: style.fill, class: `tile ${look}`,
     }, tile);
     createElement("text", { x: this.left(x) + this.cell - 9, y: this.top(y) + 14, class: "glyph", fill: style.glyphColor, text: style.glyph }, tile);
-    createElement("title", { text: `${field} · ${GameMap.terrainNames[terrain]}` }, tile);
+    createElement("title", { text: `${field} · ${GameMap.terrainNames[terrain]} · Cluster „${cluster.name}“${look ? ` (${GameMap.clusterStates[look]})` : ""}` }, tile);
     if (Game.settings.grid) createElement("text", { x: this.left(x) + 3, y: this.top(y) + 11, class: "cellname", text: field }, tile);
   },
 
   drawPlaces(map) {
     const { bases } = GameMap.areas[Game.mission().area];
-    for (const place of GameMap.placesFor(Game.mission())) {
+    for (const place of GameMap.placesFor(this.world)) {
       const { x, y } = GameMap.toPosition(place.at);
       if (!GameMap.isInArea(x, y, Game.mission().area)) continue;
       const center = this.spot(place.at);
       const group = createElement("g", {}, map);
       if (bases.includes(place.at)) this.drawFrame(place.at, "base-frame", group);
-      createElement("text", { x: center.x, y: center.y + 6, class: "st-icon", text: place.icon }, group);
+      createElement("text", { x: center.x, y: center.y + 7, class: "st-icon", text: place.icon }, group);
       createElement("text", { x: center.x, y: this.top(y) + this.cell - 4, class: "st-label", text: this.shortNames[place.name] || place.name }, group);
       createElement("title", { text: `${place.at} · ${place.name}` }, group);
     }
@@ -108,13 +171,28 @@ const MapView = {
 
   /* ---------- Teile, die sich im Spiel ändern ---------- */
   drawState(state, animate = true) {
+    this.drawWorld(state);
     this.changingLayer.innerHTML = "";
+    this.drawGaze(state, Game.robot());
     this.drawBuilds(state);
     for (const obstacle of state.obstacles) this.drawObstacle(obstacle);
     for (const marker of state.markers) this.drawMarker(marker);
     this.drawPiles(state);
     this.drawTrail(Game.robot());
     state.robots.forEach((robot) => this.placeRobot(robot, animate));
+  },
+
+  /* Blickrichtung des gewählten Roboters: Das Feld vor ihm ist gelb, der Pfeil zeigt über den Abstand dorthin. */
+  drawGaze(state, robot) {
+    const front = Engine.fieldInFront(robot);
+    if (!front || state.status !== "playing") return;
+    const { x, y } = GameMap.toPosition(front);
+    if (!GameMap.isInArea(x, y, Game.mission().area)) return;
+    const [dx, dy] = Engine.offsets[robot.facing];
+    const middle = this.spot(GameMap.between(robot.at, front));
+    createElement("rect", { ...this.box(front), class: "gaze" }, this.changingLayer);
+    const points = [[8, 0], [-6, 9], [-6, -9]].map(([ahead, side]) => `${middle.x + ahead * dx - side * dy},${middle.y + ahead * dy + side * dx}`);
+    createElement("polygon", { points: points.join(" "), class: "gaze-arrow" }, this.changingLayer);
   },
 
   /* Baustellen: gestrichelt = noch zu tun, grün = fertig */
@@ -129,6 +207,8 @@ const MapView = {
       }
     }
     for (const { id, at } of state.built) {
+      const { line } = state.builds.find((option) => option.id === id);
+      if (line) this.drawLine(at, line, true, this.changingLayer);
       if (id === "baum" || id === "extrabaum" || id === "natur") this.drawBadge(at, 0, -4, id === "natur" ? "🌿" : "🌳");
       if (id === "deich") this.drawBadge(at, 0, -4, "🧱");
     }
@@ -149,7 +229,8 @@ const MapView = {
     let icon = Findings[marker.kind].icon;
     if (!marker.open || needsScan) icon = "?";
     else if (marker.kind !== "koralle" && isDone) icon = "✓";
-    this.drawBadge(marker.at, ["wasser", "mensch"].includes(marker.what) ? 18 : -18, 6, icon, marker.amount > 1 && marker.open ? marker.amount : "", "marker");
+    const side = GameMap.isLine(marker.at) ? 0 : ["wasser", "mensch"].includes(marker.what) ? 18 : -18;
+    this.drawBadge(marker.at, side, side && 6, icon, marker.amount > 1 && marker.open ? marker.amount : "", "marker");
   },
 
   /* Gefundene und abgeladene Dinge */
@@ -177,8 +258,7 @@ const MapView = {
   },
 
   drawFrame(field, className, parent) {
-    const { x, y } = GameMap.toPosition(field);
-    createElement("rect", { x: this.left(x) + 3, y: this.top(y) + 3, width: this.cell - 6, height: this.cell - 6, rx: 8, class: className }, parent);
+    createElement("rect", { ...this.box(field, 3), rx: 8, class: className }, parent);
   },
 
   drawTrail(robot) {
@@ -216,12 +296,10 @@ const MapView = {
     group.classList.toggle("moved", robot.moved);
   },
 
-  /* Gelber Rahmen um das Feld, auf dem der Befehl wirkt */
-  showFocus(robot) {
-    const { x, y } = GameMap.toPosition(robot.at);
+  /* Gelber Rahmen um das Feld oder die Leitung, wo der Befehl wirkt */
+  showFocus(site) {
+    for (const [key, value] of Object.entries(this.box(site))) this.focus.setAttribute(key, value);
     this.focus.setAttribute("visibility", "visible");
-    this.focus.setAttribute("x", this.left(x));
-    this.focus.setAttribute("y", this.top(y));
   },
 
   hideFocus() {

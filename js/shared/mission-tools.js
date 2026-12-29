@@ -41,11 +41,14 @@ const MissionTools = {
   /* Dasselbe mit 2 Dingen auf einmal (ab Kapitel 4) */
   carryTwo: (from, to, what) => ({ steps: [[from, `sammeln ${what}`, `sammeln ${what}`], [to, `abladen ${what}`, `abladen ${what}`]] }),
 
-  /* Etwas auf dem Feld "at" tun: act("F6", "reparieren") */
+  /* Auf dem Feld "at" stehen und etwas tun: act("F7", "scannen technik") */
   act: (at, ...commands) => ({ steps: [[at, ...commands]] }),
 
+  /* Vor dem Feld oder der Leitung "at" stehen, hinschauen und etwas tun: face("F6", "reparieren"), face("E4|F4", "leitung") */
+  face: (at, ...commands) => ({ steps: [[`>${at}`, ...commands]] }),
+
   /* Prüfen und nur bei einem Fund etwas tun */
-  checkAndDo: (at, what, command) => ({ steps: [[at, `pruefen ${what}`, "wenn gefunden dann", command, "ende"]] }),
+  checkAndDo: (at, what, command) => ({ steps: [[`>${at}`, `pruefen ${what}`, "wenn gefunden dann", command, "ende"]] }),
 
   /* Das Hindernis auf dem Feld "at" räumen, der Roboter steht davor */
   clear: (at) => ({ steps: [[`>${at}`, "bergen material"]] }),

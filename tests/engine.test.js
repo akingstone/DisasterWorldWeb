@@ -1,7 +1,7 @@
 /* Prüft die Spielregeln ohne Browser. Aufruf im Projektordner: node --test tests/ */
 const test = require("node:test");
 const assert = require("node:assert");
-const { GameMap, Commands, Rules, Engine, Missions } = require("./load-game.js");
+const { GameMap, Commands, Rules, Engine, Missions, Actions } = require("./load-game.js");
 
 function newGame(missionId, options = {}) {
   return Engine.createState({ missionId, robots: [0, 1], seed: 1, ...options });
@@ -37,8 +37,8 @@ test("Im Tutorial kommt mit jeder Mission eine Würfelgruppe dazu", () => {
 test("Die Karte hat 12 × 12 Felder, der Ausschnitt ist der Rand", () => {
   assert.equal(GameMap.terrain.length, 144);
   const state = newGame("t1");
-  assert.equal(run(state, 0, "vor2 vor vor")[2].ok, false);
-  assert.equal(state.robots[0].at, "G6");
+  assert.equal(run(state, 0, "vor2 vor2 vor")[2].ok, false);
+  assert.equal(state.robots[0].at, "H6");
 });
 
 test("Mehr Roboter: weniger Startenergie, größere Mengen", () => {
@@ -134,10 +134,10 @@ test("Teamregel: Wer etwas entdeckt, holt es nicht selbst", () => {
 
 test("Teamregel: Wer Material bringt, baut nicht selbst damit", () => {
   const state = newGame("m01");
-  const results = run(state, 0, "vor bergen material vor2 sammeln material um vor abladen material reparieren");
+  const results = run(state, 0, "vor bergen material vor2 sammeln material um vor abladen material vor um reparieren");
   assert.equal(results.at(-1).ok, false);
   assert.match(results.at(-1).msg, /Ein anderer/);
-  assert.equal(run(state, 1, "vor2 reparieren")[1].ok, true);
+  assert.equal(run(state, 1, "vor reparieren")[1].ok, true);
   assert.equal(state.status, "won");
 });
 
@@ -151,10 +151,75 @@ test("Schleife und Bedingung: Elektroschrott in Mission 12 finden", () => {
   for (let seed = 1; seed <= 6; seed++) {
     const state = newGame("m12", { seed });
     state.obstacles = [];                                    // hier geht es nur um das Programm
-    run(state, 0, "vor rechts mal3 vor pruefen technik wenn gefunden dann sammeln technik ende schleifenende");
+    run(state, 0, "vor rechts mal3 pruefen technik vor wenn gefunden dann sammeln technik ende schleifenende");
     assert.deepEqual([...state.robots[0].load], ["elektroschrott"]);
     assert.equal(state.robots[0].energy, 10 - 3 - 1);        // 3× prüfen, 1× sammeln
   }
+});
+
+test("Blickrichtung: Der Roboter baut nur, was direkt vor ihm liegt", () => {
+  const state = newGame("t4");
+  assert.match(run(state, 0, "vor2 baum")[1].msg, /vor dem Roboter/);       // F6 schaut nach Osten, E7 liegt nicht davor
+  assert.equal(run(state, 1, "rechts vor links baum")[3].ok, true);         // D7 schaut nach Osten auf E7
+  const onSite = newGame("t4");
+  assert.match(run(onSite, 0, "vor rechts vor baum")[3].msg, /davor stehen/); // steht selbst auf E7
+});
+
+test("Blickrichtung: Prüfen wirkt auf das Feld vor dem Roboter", () => {
+  const state = newGame("t5");
+  assert.equal(run(state, 0, "vor2 pruefen technik")[1].ok, false);          // steht auf F6
+  assert.equal(run(state, 1, "vor pruefen technik")[1].ok, true);            // E6 schaut auf F6
+});
+
+test("Leitungen liegen zwischen den Feldern und sind von beiden Seiten erreichbar", () => {
+  assert.equal(GameMap.between("F5", "E5"), "E5|F5");
+  assert.equal(GameMap.between("F5", "F4"), "F4|F5");
+  for (const [at, facing] of [["E5", "E"], ["F5", "W"]]) {
+    const state = newGame("m02");
+    Object.assign(state.robots[0], { at, facing });
+    assert.equal(run(state, 0, "pruefen wasser")[0].ok, true);
+  }
+  const away = newGame("m02");
+  Object.assign(away.robots[0], { at: "E5", facing: "N" });
+  assert.equal(run(away, 0, "pruefen wasser")[0].ok, false);
+  Object.assign(away.robots[1], { at: "F4", facing: "W" });                  // auf E4 liegt noch Geröll
+  assert.match(run(away, 1, "pruefen wasser")[0].msg, /Erst bergen/);
+});
+
+test("Alle Bauorte, Marker und Leitungen liegen auf der Karte zwischen echten Nachbarn", () => {
+  for (const mission of Missions.list) {
+    const state = newGame(mission.id, { robots: [0, 1, 2, 3, 4, 5] });
+    const sites = [...state.markers.map((m) => m.at), ...state.builds.flatMap((b) => (b.at === "frei" ? [] : b.at)), ...GameMap.linesFor(mission).map((l) => l.at)];
+    for (const site of sites) {
+      const fields = GameMap.fieldsOf(site);
+      for (const field of fields) {
+        const { x, y } = GameMap.toPosition(field);
+        assert.ok(GameMap.isInArea(x, y, mission.area), `${mission.id} ${site}`);
+      }
+      if (fields.length === 2) {
+        const [a, b] = fields.map((field) => GameMap.toPosition(field));
+        assert.equal(Math.abs(a.x - b.x) + Math.abs(a.y - b.y), 1, site);
+        assert.equal(GameMap.between(...fields), site);
+      }
+    }
+  }
+});
+
+test("Die 4 Felder eines Clusters verändern sich gemeinsam", () => {
+  assert.equal(GameMap.clusters.length, 36);
+  const cluster = GameMap.clusterOf("E5");
+  for (const field of ["F5", "E6", "F6"]) assert.equal(GameMap.clusterOf(field), cluster);
+  assert.notEqual(GameMap.clusterOf("G5"), cluster);
+  const look = (nr) => GameMap.clusterState(cluster, { nr });
+  assert.deepEqual([look(1), look(2), look(5)], ["ruined", "growing", "thriving"]);
+  for (const mission of Missions.list.filter((m) => m.nr)) assert.ok(GameMap.improvedBy(mission).length > 0, `Mission ${mission.nr} verbessert kein Cluster`);
+});
+
+test("Anzeige: Das Ziel eines Bau-Würfels ist die Leitung oder das Feld vor dem Roboter", () => {
+  const state = newGame("m02");
+  Object.assign(state.robots[0], { at: "E5", facing: "E" });
+  assert.equal(Actions.targetOf(state, state.robots[0], "reparieren"), "E5|F5");
+  assert.equal(Actions.targetOf(state, state.robots[0], "sammeln"), "E5");
 });
 
 test("Mission 10: Eine Zusage an das falsche Angebot lässt die Aufgabe offen", () => {

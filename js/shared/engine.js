@@ -387,6 +387,16 @@ const Engine = {
     return GameMap.toField(x + dx, y + dy);
   },
 
+  /* Die Leitung (oder der leere Abstand) zwischen dem Roboter und dem Feld vor ihm */
+  lineInFront(robot) {
+    return GameMap.between(robot.at, this.fieldInFront(robot));
+  },
+
+  /* Schaut der Roboter direkt auf dieses Feld oder diese Leitung? */
+  isFacing(robot, site) {
+    return site === this.fieldInFront(robot) || site === this.lineInFront(robot);
+  },
+
   obstacleAt(state, field) {
     return state.obstacles.find((obstacle) => obstacle.at === field);
   },

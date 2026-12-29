@@ -1,11 +1,33 @@
 /* Weltkarte (SVG) */
 
+/* ---------- Cluster und Leitungen ---------- */
+.cluster { fill: #fbf8f1; stroke: #a99c86; stroke-width: 1.5; }
+/* Alle 4 Felder eines Clusters wechseln ihr Aussehen gemeinsam */
+.cluster.ruined { fill: #cfc6b8; stroke: #6d6253; stroke-dasharray: 5 4; }
+.cluster.growing { fill: #f7efc9; stroke: #a99c5a; }
+.cluster.thriving { fill: #d3f0d2; stroke: #2e8b57; stroke-width: 2.5; }
+.tile.ruined { filter: saturate(.3) brightness(.86); }
+.tile.growing { filter: saturate(.75) brightness(.97); }
+.tile.thriving { filter: saturate(1.35) brightness(1.06); }
+.line-edge { stroke: #1f2a33; stroke-width: 8; stroke-linecap: round; }
+.line-core { stroke-width: 5; stroke-linecap: round; }
+.wasser .line-core { stroke: #35a7f0; }
+.strom .line-core { stroke: #ffc933; }
+.line.off .line-edge { stroke: #fff; }
+.line.off .line-core { stroke-width: 4; stroke-dasharray: 7 7; stroke-linecap: butt; }
+.wasser.off .line-core { stroke: #2f7fb5; }
+.strom.off .line-core { stroke: #a87900; }
+
+/* ---------- Blickrichtung ---------- */
+.gaze { fill: rgba(255,212,0,.35); stroke: #c79a00; stroke-width: 2.5; rx: 4; }
+.gaze-arrow { fill: #ffd400; stroke: #1f2a33; stroke-width: 1.5; stroke-linejoin: round; }
+
 /* ---------- Karte (SVG) ---------- */
-.axis { font-size: 15px; font-weight: 700; fill: #6b6257; text-anchor: middle; }
+.axis { font-size: 17px; font-weight: 700; fill: #6b6257; text-anchor: middle; }
 .glyph { font-size: 12px; text-anchor: middle; pointer-events: none; }
-.cellname { font-size: 8.5px; fill: rgba(0,0,0,.45); pointer-events: none; }
-.st-icon { font-size: 22px; text-anchor: middle; pointer-events: none; }
-.st-label { font-size: 9.5px; font-weight: 700; text-anchor: middle; fill: #1f2a33; paint-order: stroke; stroke: rgba(255,255,255,.85); stroke-width: 2.5px; pointer-events: none; }
+.cellname { font-size: 11px; font-weight: 600; fill: rgba(0,0,0,.6); pointer-events: none; }
+.st-icon { font-size: 24px; text-anchor: middle; pointer-events: none; }
+.st-label { font-size: 11.5px; font-weight: 700; text-anchor: middle; fill: #1f2a33; paint-order: stroke; stroke: rgba(255,255,255,.85); stroke-width: 2.5px; pointer-events: none; }
 .base-frame { fill: #bfe3cd; stroke: #2e8b57; stroke-width: 3; }
 .site-open { fill: none; stroke: var(--err); stroke-width: 2.5; stroke-dasharray: 6 4; }
 .site-done { fill: none; stroke: var(--ok); stroke-width: 3; }

@@ -42,7 +42,7 @@ const MissionFruehwarnsystem = {
     { id: "7.1", groups: [1, 2, 3, 4], text: "Repariert die marode Brücke (G3) mit 1 Baumaterial (G6).", done: (s) => MissionTools.built(s, "bruecke") > 0 },
     { id: "7.2", groups: [1, 4], text: "Baut die Mess-Station auf dem Weg zur Bergstation (I3).", hint: "Mit „Gebäude“.", done: (s) => MissionTools.built(s, "messstation") > 0 },
     { id: "7.3", groups: [1, 2, 3, 4, 5], text: "Prüft Forst (E3) und Flussufer (H5): Wenn der Scanner Gefahr meldet, sendet ein Funksignal, sonst fahrt weiter.",
-      hint: "Im Forst „Prüfen“ und „Pflanze“, am Ufer „Prüfen“ und „Wasser“.", done: (s) => MissionTools.isHandled(s, "gefahr") },
+      hint: "Im Forst „Prüfen“ und „Pflanze“, am Ufer „Prüfen“ und „Wasser“. Der Roboter steht davor und schaut hin.", done: (s) => MissionTools.isHandled(s, "gefahr") },
     { id: "7.4", groups: [1, 2, 3], text: (n) => `Feuer bei der Arbeiter-Siedlung (H4) und Hochwasser bei der Flüchtlings-Siedlung (H8) kommen gleichzeitig. Entscheidet, wo ihr zuerst helft, begründet es und bringt dorthin ${n - 1} Wasser (Feuer) oder ${n - 1} Baumaterial (Hochwasser).`,
       hint: "Wasser gibt es am Brunnen (G7), Baumaterial am Bauhof (G6). Es reicht, am Ziel abzuladen.",
       done: (s) => MissionFruehwarnsystem.missing(s) === 0 },
@@ -54,14 +54,14 @@ const MissionFruehwarnsystem = {
     return Math.max(0, s.robots.length - 1 - MissionTools.delivered(s, at, at === "H4" ? "wasser" : "baumaterial"));
   },
   plan(s) {
-    const { built, delivered, repeat, carry, act, checkAndDo } = MissionTools;
+    const { built, delivered, repeat, carry, face, checkAndDo } = MissionTools;
     const jobs = [];
     if (!delivered(s, "G3", "baumaterial")) jobs.push(carry("G6", "G3", "material"));
-    else if (!built(s, "bruecke")) jobs.push(act("G3", "reparieren"));
-    if (!built(s, "messstation")) jobs.push(act("I3", "gebaeude"));
+    else if (!built(s, "bruecke")) jobs.push(face("G3", "reparieren"));
+    if (!built(s, "messstation")) jobs.push(face("I3", "gebaeude"));
     for (const m of s.markers) {
       if (!m.open) jobs.push(checkAndDo(m.at, m.what, "funk"));
-      else if (m.hit && m.amount > 0) jobs.push(act(m.at, "funk"));
+      else if (m.hit && m.amount > 0) jobs.push(face(m.at, "funk"));
     }
     if (s.decisions.triage) {
       const fire = s.decisions.triage.value === "H4";

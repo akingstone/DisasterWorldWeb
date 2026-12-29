@@ -3,7 +3,7 @@
 
    Jede Mission nennt in plan() die Aufträge, die gerade noch offen sind, zum Beispiel
      { steps: [["G6", "sammeln material"], ["F6", "abladen material"]] }
-   ">F6" heißt: stell dich neben F6 und schau dorthin. Was ein Roboter wegen der Teamregeln
+   ">F6" heißt: stell dich neben F6 und schau dorthin. Das geht auch mit einer Leitung: ">E4|F4". Was ein Roboter wegen der Teamregeln
    nicht darf, meldet die Engine, dann probiert der Planer den nächsten Auftrag.
    Der Planer sucht den kürzesten Weg, macht daraus Code-Würfel und lässt sie von der Engine ausführen. */
 const Planner = {
@@ -15,7 +15,7 @@ const Planner = {
   route(state, robot, target) {
     const isLookingAt = target[0] === ">";
     const field = isLookingAt ? target.slice(1) : target;
-    const reached = (r) => (isLookingAt ? Engine.fieldInFront(r) === field : r.at === field);
+    const reached = (r) => (isLookingAt ? Engine.isFacing(r, field) : r.at === field);
     const queue = [{ at: robot.at, facing: robot.facing, hero: robot.hero, path: [] }];
     const seen = new Set([robot.at + robot.facing]);
 

@@ -112,8 +112,8 @@
 .secondary { min-height: 48px; padding: 10px 16px; border-radius: 12px; border: 2px solid var(--accent); background: #fff; color: var(--accent); font-weight: 700; }
 
 /* ---------- Protokoll ---------- */
-.log { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto; display: grid; gap: 4px; font-size: 14px; }
-.log li { display: flex; gap: 8px; padding: 6px 8px; border-radius: 8px; background: #f6f3ee; line-height: 1.35; }
+.log { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto; display: grid; gap: 4px; font-size: 13px; }
+.log li { display: flex; gap: 8px; padding: 4px 8px; border-radius: 8px; background: #f6f3ee; line-height: 1.35; }
 .log li.ok { background: #eaf5ec; }
 .log li.err { background: #fbe9e7; }
 .log li.err::before { content: "⚠"; color: var(--err); font-weight: 900; }
@@ -126,6 +126,13 @@
   .robot-tab { border-left-width: 6px; padding: 5px 4px; column-gap: 0; font-size: 13px; }
   .robot-energy { font-size: 12px; letter-spacing: -.5px; }
   .program .die, .program .empty { height: 50px; }
+  .robots { margin-bottom: 6px; }
+  .program { margin: 4px 0; }
+  /* alle Knöpfe in einer Reihe */
+  .run-bar { display: flex; gap: 5px; }
+  .run-bar .run-row { flex-wrap: nowrap; gap: 5px; margin-top: 2px; }
+  .run-bar .run-row:first-child { flex: 1; }
+  .run-bar button { font-size: 13px; padding: 4px 8px; white-space: nowrap; }
   .dice { gap: 5px; }
   .dice-group { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 6px; }
   .dice-group .group-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }

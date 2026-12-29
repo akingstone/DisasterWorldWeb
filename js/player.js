@@ -88,7 +88,8 @@ const Player = {
 
   doStep() {
     const { state } = Game;
-    MapView.showFocus(Game.robot());
+    const code = state.turn.program[state.turn.next];
+    MapView.showFocus(Actions.targetOf(state, Game.robot(), Commands.key(code)));
     const result = Engine.stepTurn(state);
     this.results[result.index] = result;
 

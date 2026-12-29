@@ -24,18 +24,18 @@ const MissionInternet = {
       done: (s) => MissionTools.delivered(s, "A9", "technik") >= s.robots.length },
     { id: "6.2", groups: [1, 4], text: "Repariert den Sendemast (A9).", done: (s) => MissionTools.built(s, "sendemast") > 0 },
     { id: "6.3", groups: [1, 2, 3, 4, 5], text: "Prüft Server (Forschungszentrum B6), Schule (A8) und Arbeiter-Siedlung (G5): Wenn dort eine Störung liegt, repariert sie, sonst fahrt weiter.",
-      hint: "Mit „Prüfen“ und „Technik“.", done: (s) => MissionTools.isHandled(s, "stoerung") },
+      hint: "Mit „Prüfen“ und „Technik“. Der Roboter steht vor dem Ort und schaut hin.", done: (s) => MissionTools.isHandled(s, "stoerung") },
     { id: "6.4", groups: [1, 4], text: "Sendet von der Schule (A8) eine Testnachricht (Funksignal).", done: (s) => MissionTools.built(s, "testnachricht") > 0 },
   ],
   plan(s) {
-    const { delivered, built, repeat, carry, act, checkAndDo } = MissionTools;
+    const { delivered, built, repeat, carry, act, face, checkAndDo } = MissionTools;
     const jobs = [];
     const missing = s.robots.length - delivered(s, "A9", "technik");
     jobs.push(...repeat(missing, carry("F6", "A9", "technik")));
-    if (missing <= 0 && !built(s, "sendemast")) jobs.push(act("A9", "reparieren"));
+    if (missing <= 0 && !built(s, "sendemast")) jobs.push(face("A9", "reparieren"));
     for (const m of s.markers) {
       if (!m.open) jobs.push(checkAndDo(m.at, "technik", "reparieren"));
-      else if (m.hit && m.amount > 0) jobs.push(act(m.at, "reparieren"));
+      else if (m.hit && m.amount > 0) jobs.push(face(m.at, "reparieren"));
     }
     if (built(s, "sendemast") && !built(s, "testnachricht")) jobs.push(act("A8", "funk"));
     return jobs;

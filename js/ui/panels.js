@@ -78,13 +78,17 @@ const Panels = {
     speak(`${mission.title}. ${mission.story} Aufgaben: ${mission.tasks.map((task) => this.taskText(task)).join(" ")}`);
   },
 
-  /* ---------- Neben der Karte ---------- */
+  /* ---------- Unter der Karte ---------- */
   drawStatus() {
     const robot = Game.robot();
-    const place = GameMap.placeAt(robot.at, Game.mission());
+    const withName = (field) => {
+      const place = GameMap.placeAt(field, Game.mission());
+      return `${field}${place ? ` (${place.name})` : ""}`;
+    };
+    const front = Engine.fieldInFront(robot);
     const load = robot.load.map((kind) => Things[kind].name).join(", ") || "nichts";
-    $("robotStatus").textContent = `${Game.hero().name}: Feld ${robot.at}${place ? ` (${place.name})` : ""}, ` +
-      `Blick nach ${Engine.directionNames[robot.facing]}. Trägt: ${load}.`;
+    $("robotStatus").textContent = `${Game.hero().name} steht auf ${withName(robot.at)} und schaut nach ` +
+      `${Engine.directionNames[robot.facing]}${front ? ` auf ${withName(front)}` : ""}. Trägt: ${load}.`;
     const stock = Object.entries(Game.state.stock).filter(([, amount]) => amount > 0);
     $("stock").textContent = stock.length ? `Gruppenvorrat: ${stock.map(([kind, amount]) => `${amount} ${Things[kind].name}`).join(", ")}` : "";
   },
@@ -117,9 +121,12 @@ const Panels = {
     };
     const actions = state.robots.map((robot) => `${Heroes[robot.hero].name} ${robot.stats.actions}`).join(", ");
 
+    const better = state.status === "won" ? GameMap.improvedBy(mission) : [];
+    const betterText = better.length ? `<p class="gain">🌱 Die Welt wird besser: ${better.map((name) => `„${name}“`).join(", ")}. Seht es euch auf der Karte an.</p>` : "";
+
     $("resultBody").innerHTML =
       `<h2>${titles[state.status]}</h2>
-       ${state.status === "won" ? `<p>${mission.reward}</p>` : openList}
+       ${state.status === "won" ? `<p>${mission.reward}</p>${betterText}` : openList}
        <p class="gain">+${result.solved} Gruppenpunkte. ${Game.isTest() ? "Testmissionen zählen nicht für ein Kapitel." : `Stand im Kapitel: <strong>${points}</strong> = ${this.binaryText(points)}`}</p>
        <p class="muted">Tage: ${state.day}. Aktionen: ${actions}.</p>
        <div class="fact"><strong>Wusstest du?</strong> ${mission.fact}</div>`;

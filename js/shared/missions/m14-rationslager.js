@@ -31,16 +31,16 @@ const MissionRationslager = {
     answer: "In den alten Arbeitslisten standen nur Männer. Das KI-System hat Frauen und Mädchen nicht mitgezählt. Der Plan sah gleich aus, war aber ungerecht.",
   }],
   tasks: [
-    { id: "14.1", groups: [1, 2, 3], text: "Prüft die 3 Rationslager der neuen Stadt (K6, L8, K9). „Prüfen“ und „Mensch“ dreht dort die Lagerkarte um. Zählt, wer dort lebt.", done: (s) => MissionTools.isScanned(s, "menschen") },
+    { id: "14.1", groups: [1, 2, 3], text: "Prüft die 3 Rationslager der neuen Stadt (K6, L8, K9). „Prüfen“ und „Mensch“ dreht dort die Lagerkarte um. Zählt, wer dort lebt.", hint: "Der Roboter steht vor dem Lager und schaut hin.", done: (s) => MissionTools.isScanned(s, "menschen") },
     { id: "14.2", groups: [], text: "Vergleicht den Plan des KI-Systems mit euren Lagerkarten und ergänzt die fehlende Nahrung (ohne Würfel).", done: (s) => Boolean(s.decisions.plan) },
     { id: "14.3", groups: [1, 2, 3, 6], text: "Bringt vom Hafen (J8) je 2 Nahrung in die Lager der Kolonie (K6) und am Stadtrand (L8).", hint: "Die Roboter tragen jetzt 2 Ressourcen. Nahrung gehört zu „Pflanze“.",
       done: (s) => MissionTools.delivered(s, "K6", "nahrung") >= 2 && MissionTools.delivered(s, "L8", "nahrung") >= 2 },
     { id: "14.4", groups: [1, 2, 3, 6], text: "Bringt so viel Nahrung in das dritte Lager (K9), wie dort Personen leben.", done: (s) => MissionTools.delivered(s, "K9", "nahrung") >= s.extra.needed.K9 },
   ],
   plan(s) {
-    const { delivered, carry, carryTwo, act } = MissionTools;
+    const { delivered, carry, carryTwo, face } = MissionTools;
     return [
-      ...s.markers.filter((m) => !m.scanned).map((m) => act(m.at, "pruefen mensch")),
+      ...s.markers.filter((m) => !m.scanned).map((m) => face(m.at, "pruefen mensch")),
       ...["K6", "L8", "K9"].flatMap((at) => {
         const missing = s.extra.needed[at] - delivered(s, at, "nahrung");
         return [...(missing > 1 ? [carryTwo("J8", at, "pflanze")] : []), ...(missing > 0 ? [carry("J8", at, "pflanze")] : [])];

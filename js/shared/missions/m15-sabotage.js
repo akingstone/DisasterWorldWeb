@@ -16,28 +16,28 @@ const MissionSabotage = {
       ],
       builds: [
         { id: "meldung", at: pipe, sides: ["funk"], marker: "spur", text: "Die Spur ist gemeldet" },
-        { id: "leitung", at: ["L5", "L4"], sides: ["reparieren", "leitung"], oncePerField: true, notChecker: "spur", text: "Die Leitung ist hier repariert" },
+        { id: "leitung", at: ["K5|L5", "K4|L4"], line: "strom", sides: ["reparieren", "leitung"], oncePerField: true, notChecker: "spur", text: "Die Leitung ist hier repariert" },
       ],
       limits: [{ type: "clear", what: "geroell", max: 1 }],
     };
   },
   tasks: [
-    { id: "15.1", groups: [1, 2, 3, 4, 5, 6], text: "Sucht entlang der Leitung (L6, L5, L4) nach Spuren (3× wiederholen: vor, prüfen). Wenn ihr eine Spur findet, sendet ein Funksignal.",
+    { id: "15.1", groups: [1, 2, 3, 4, 5, 6], text: "Sucht entlang der Leitung (L6, L5, L4) nach Spuren (3× wiederholen: prüfen, vor). Wenn ihr eine Spur findet, sendet ein Funksignal.",
       hint: "Mit „Prüfen“ und „Material“.", done: (s) => MissionTools.isHandled(s, "spur") },
     { id: "15.2", groups: [1, 2, 3], text: (n) => `Räumt das Geröll auf dem Weg zum Rebellen-Lager weg (${MissionSabotage.rubble.slice(0, n - 1).join(", ")}).`,
       done: (s) => MissionSabotage.rubble.slice(0, s.robots.length - 1).every((at) => MissionTools.isFree(s, at)) },
-    { id: "15.3", groups: [1, 4], text: "Repariert die Leitung an 2 Stellen (L5 und L4).", hint: "„Reparieren“ oder „Leitung bauen“.", done: (s) => MissionTools.built(s, "leitung") >= 2 },
+    { id: "15.3", groups: [1, 4], text: "Repariert die Stromleitung an 2 Stellen: im Abstand zwischen K5 und L5 und zwischen K4 und L4.", hint: "„Reparieren“ oder „Leitung bauen“, auf L5 und L4 mit Blick nach Westen.", done: (s) => MissionTools.built(s, "leitung") >= 2 },
     { id: "15.4", groups: [1, 2, 3], text: "Fragt im Rebellen-Lager (L3) nach, was den Menschen dort fehlt (mit „Prüfen“ und „Mensch“).", done: (s) => MissionTools.isScanned(s, "menschen") },
   ],
   plan(s) {
-    const { builtAt, isScanned, act, clear, checkAndDo } = MissionTools;
+    const { builtAt, isScanned, face, clear, checkAndDo } = MissionTools;
     const jobs = [];
     for (const m of s.markers.filter((marker) => marker.set === "spur")) {
       if (!m.open) jobs.push(checkAndDo(m.at, "material", "funk"));
-      else if (m.hit && m.amount > 0) jobs.push(act(m.at, "funk"));
+      else if (m.hit && m.amount > 0) jobs.push(face(m.at, "funk"));
     }
-    for (const at of ["L5", "L4"]) if (!builtAt(s, "leitung", at)) jobs.push(act(at, "reparieren"));
-    if (!isScanned(s, "menschen")) jobs.push(act("L3", "pruefen mensch"));
+    for (const at of ["K5|L5", "K4|L4"]) if (!builtAt(s, "leitung", at)) jobs.push(face(at, "reparieren"));
+    if (!isScanned(s, "menschen")) jobs.push(face("L3", "pruefen mensch"));
     jobs.push(...s.obstacles.filter((o) => o.kind === "geroell").map((o) => clear(o.at)));
     return jobs;
   },

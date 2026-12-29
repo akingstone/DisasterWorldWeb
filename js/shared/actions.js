@@ -1,10 +1,14 @@
 /* Was die blauen Aktions-Würfel und die Bau-Würfel tun. Was wo möglich ist, legt jede Mission in setup() fest:
 
+   Die Blickrichtung zählt: Prüfen, Bergen und Bauen wirken auf das, was direkt VOR dem Roboter liegt,
+   also auf das nächste Feld oder die Leitung dazwischen. Sammeln, Retten, Abladen und Scannen
+   gehören zu dem Feld, auf dem der Roboter steht. Ein Funksignal geht in beide.
+
    sources   Hier gibt es etwas:            { at, kind, needs }
    targets   Hierher wird etwas gebracht:   { at, kind, amount, needs, gives }
    markers   Marker zum Prüfen:             { at, set, what, kind, hit, amount }   set = gehören zusammen
    searches  Scannen mit 12-seitigem Würfel: { at, what, kind }
-   builds    Hier wird gebaut:              { id, at: [Felder], sides, cost, max, needs, marker, gives, … }
+   builds    Hier wird gebaut:              { id, at: [Felder oder Leitungen wie "E4|F4"], line: "wasser"/"strom", sides, cost, max, needs, marker, gives, … }
    limits    So viel darf jeder Roboter:    { type, what, max }
 
    needs nennt, was vorher fertig sein muss: der Name eines Bauwerks oder "Feld:Ding".
@@ -18,16 +22,20 @@
      - Jeder Roboter darf etwas nur so oft: holen (take), prüfen (check), räumen (clear), bauen (build).  (limits) */
 const Actions = {
 
-  /* ---------- Prüfen: dreht einen festen Marker um ---------- */
+  /* ---------- Prüfen: dreht den Marker vor dem Roboter um ---------- */
   pruefen(state, robot, what) {
     if (this.isInTheAir(state, robot)) return Engine.fail("Hier kann die Figur nicht landen, also auch nicht prüfen.");
     const label = `Prüfen ${Commands.label(what)}`;
-    const markers = state.markers.filter((m) => this.isInReach(m, robot) && m.what === what);
+    const markers = state.markers.filter((m) => Engine.isFacing(robot, m.at) && m.what === what);
     state.turn.found = false;
     if (markers.length === 0) {
       const search = state.searches.some((s) => s.at === robot.at && s.what === what && !s.done);
-      return Engine.fail(`${label}: Auf ${robot.at} gibt es dazu nichts zu prüfen.${search ? " Hier müsst ihr die Umgebung scannen." : ""}`);
+      const isOnIt = state.markers.some((m) => GameMap.fieldsOf(m.at).includes(robot.at) && m.what === what);
+      return Engine.fail(`${label}: Direkt vor dem Roboter gibt es dazu nichts zu prüfen.` +
+        `${search ? " Hier müsst ihr die Umgebung scannen." : isOnIt ? ` ${this.turnHint}` : ""}`);
     }
+    const buried = this.buriedText(state, markers[0].at);
+    if (buried) return Engine.fail(`${label}: ${buried}`);
     const isNew = markers.some((m) => !m.scanned);
     const tooMuch = isNew && this.overLimit(state, robot, "check", markers[0].set);
     if (tooMuch) return Engine.fail(`${label}: ${tooMuch}`);
@@ -41,9 +49,17 @@ const Actions = {
     state.turn.found = hits.length > 0;
     if (hits.length > 0) {
       const text = hits.map((m) => m.text || Findings[m.kind].name + (m.amount > 1 ? ` (${m.amount}×)` : "")).join(", ");
-      return Engine.success(`${label} auf ${robot.at}: gefunden: ${text}.`);
+      return Engine.success(`${label} (${GameMap.siteName(markers[0].at)}): gefunden: ${text}.`);
     }
-    return Engine.success(`${label} auf ${robot.at}: ${Findings[markers[0].kind].name}. Hier ist nichts zu tun.`);
+    return Engine.success(`${label} (${GameMap.siteName(markers[0].at)}): ${Findings[markers[0].kind].name}. Hier ist nichts zu tun.`);
+  },
+
+  turnHint: "Der Roboter muss davor stehen und hinschauen.",
+
+  /* Liegt auf dem Feld (oder neben der Leitung) noch ein Hindernis? */
+  buriedText(state, site) {
+    const obstacle = GameMap.fieldsOf(site).map((field) => Engine.obstacleAt(state, field)).find(Boolean);
+    return obstacle ? `Auf ${obstacle.at} liegt noch ${GameMap.obstacleNames[obstacle.kind]}. Erst bergen!` : null;
   },
 
   /* ---------- Scannen: der 12-seitige Würfel legt fest, wo in der Umgebung etwas liegt ---------- */
@@ -52,8 +68,8 @@ const Actions = {
     state.turn.found = false;
     const search = state.searches.find((s) => s.at === robot.at && s.what === what && !s.done);
     if (!search) {
-      const marker = state.markers.some((m) => this.isInReach(m, robot) && m.what === what);
-      return Engine.fail(`Scannen ${Commands.label(what)}: In der Umgebung von ${robot.at} ist nichts zu entdecken.${marker ? " Dieses Feld müsst ihr prüfen." : ""}`);
+      const marker = state.markers.some((m) => Engine.isFacing(robot, m.at) && m.what === what);
+      return Engine.fail(`Scannen ${Commands.label(what)}: In der Umgebung von ${robot.at} ist nichts zu entdecken.${marker ? " Das Feld vor dem Roboter müsst ihr prüfen." : ""}`);
     }
     const { at, roll } = this.rollField(state, robot);
     search.done = true;
@@ -96,7 +112,7 @@ const Actions = {
     return seen;
   },
 
-  /* Ein Marker im Wasser ist auch vom Ufer (shore) aus erreichbar. */
+  /* Aufsammeln: Was im Wasser schwimmt, erreicht man vom Ufer (shore) aus. */
   isInReach(marker, robot) {
     return marker.at === robot.at || marker.shore === robot.at;
   },
@@ -215,54 +231,72 @@ const Actions = {
   build(state, robot, side) {
     const label = Commands.label(side);
     if (this.isInTheAir(state, robot)) return Engine.fail("Hier kann die Figur nicht landen, also auch nicht bauen.");
-    const options = state.builds.filter((b) => b.sides.includes(side) && this.fitsHere(state, b, robot.at));
-    if (options.length === 0) return Engine.fail(`${label}: Auf ${robot.at} gibt es damit nichts zu tun.`);
+    const options = state.builds.filter((b) => b.sides.includes(side))
+      .flatMap((option) => this.sitesFor(state, robot, option, side).map((site) => ({ option, site })));
+    if (options.length === 0) {
+      const isOnIt = state.builds.some((b) => b.sides.includes(side) && b.at !== "frei" && b.at.some((site) => GameMap.fieldsOf(site).includes(robot.at)));
+      return Engine.fail(`${label}: Direkt vor dem Roboter gibt es damit nichts zu tun.${isOnIt ? ` ${this.turnHint}` : ""}`);
+    }
 
-    const problems = options.map((option) => this.whyNotBuild(state, robot, option));
+    const problems = options.map(({ option, site }) => this.whyNotBuild(state, robot, option, site));
     const index = problems.indexOf(null);
     if (index < 0) return Engine.fail(`${label}: ${problems[0]}`);
 
-    const option = options[index];
+    const { option, site } = options[index];
     for (const [kind, amount] of Object.entries(option.cost || {})) {
-      for (let i = 0; i < amount; i++) this.useThing(state, robot, option, kind);
+      for (let i = 0; i < amount; i++) this.useThing(state, robot, option, kind, site);
     }
-    if (option.marker) this.markerFor(state, option, robot.at).amount--;
-    if (option.gives) state.items.push({ at: robot.at, kind: option.gives });
+    if (option.marker) this.markerFor(state, option, site).amount--;
+    if (option.gives) state.items.push({ at: site, kind: option.gives });
     this.count(robot, "build", option.id);
-    state.built.push({ id: option.id, at: robot.at });
-    return Engine.success(`${option.text} (${robot.at}).`);
+    state.built.push({ id: option.id, at: site });
+    return Engine.success(`${option.text} (${GameMap.siteName(site)}).`);
   },
 
-  fitsHere(state, option, field) {
-    if (option.at !== "frei") return option.at.includes(field);
-    return !GameMap.placeAt(field, Engine.mission(state));      // „frei“ = kein Ort auf diesem Feld
+  /* Worauf wirkt der Bau-Würfel? Auf die Leitung oder das Feld vor dem Roboter, soweit das Bauwerk dorthin gehört.
+     Ein Funksignal kann man auch von dem Ort selbst senden. */
+  sitesFor(state, robot, option, side) {
+    const front = Engine.fieldInFront(robot);
+    if (option.at === "frei") return front && !this.whyNotFree(state, front) ? [front] : [];
+    const sites = [Engine.lineInFront(robot), front, ...(side === "funk" ? [robot.at] : [])];
+    return sites.filter((site) => site && option.at.includes(site));
   },
 
-  whyNotBuild(state, robot, option) {
+  /* „frei“ = Land ohne Ort und ohne Hindernis */
+  whyNotFree(state, field) {
+    const { x, y } = GameMap.toPosition(field);
+    const mission = Engine.mission(state);
+    return !GameMap.isInArea(x, y, mission.area) || Engine.needsAbility(state, field) || Boolean(GameMap.placeAt(field, mission));
+  },
+
+  whyNotBuild(state, robot, option, site) {
+    const buried = this.buriedText(state, site);
+    if (buried) return buried;
+    const name = GameMap.siteName(site);
     const done = state.built.filter((b) => b.id === option.id);
     if (option.marker) {
-      const marker = this.markerFor(state, option, robot.at);
+      const marker = this.markerFor(state, option, site);
       if (marker && !marker.open) return "Hier liegt ein verdeckter Marker. Erst prüfen!";
-      if (!marker || !marker.hit || marker.amount === 0) return `Auf ${robot.at} ist nichts zu tun.`;
+      if (!marker || !marker.hit || marker.amount === 0) return `${name}: Hier ist nichts zu tun.`;
     } else {
       if (option.max && done.length >= option.max) return "Das ist schon fertig.";
-      if (option.oncePerField && done.some((b) => b.at === robot.at)) return `Auf ${robot.at} ist das schon erledigt.`;
+      if (option.oncePerField && done.some((b) => b.at === site)) return `${name}: Das ist hier schon erledigt.`;
     }
     if (!this.isReady(state, option.needs)) return option.needsText || "Dafür fehlt noch ein Schritt davor.";
     const tooMuch = this.overLimit(state, robot, "build", option.id);
     if (tooMuch) return tooMuch;
     if (option.notChecker) {
-      const marker = state.markers.find((m) => m.at === robot.at && m.set === option.notChecker);
-      if (!marker.scanned) return "Diese Stelle muss erst ein anderer Roboter prüfen.";
-      if (marker.scannedBy === robot.id) return "Diese Stelle hat der Roboter selbst geprüft. Ein anderer muss hier bauen.";
+      const marker = state.markers.find((m) => GameMap.fieldsOf(site).includes(m.at) && m.set === option.notChecker);
+      if (!marker.scanned) return `Das Feld ${marker.at} neben der Leitung muss erst ein anderer Roboter prüfen.`;
+      if (marker.scannedBy === robot.id) return `Das Feld ${marker.at} hat der Roboter selbst geprüft. Ein anderer muss hier bauen.`;
     }
-    if (option.notClearer && state.cleared[robot.at] === robot.id) return "Dieses Feld hat der Roboter selbst geräumt. Ein anderer muss hier bauen.";
-    return this.whyMaterialMissing(state, robot, option);
+    if (option.notClearer && state.cleared[site] === robot.id) return "Dieses Feld hat der Roboter selbst geräumt. Ein anderer muss hier bauen.";
+    return this.whyMaterialMissing(state, robot, option, site);
   },
 
-  whyMaterialMissing(state, robot, option) {
+  whyMaterialMissing(state, robot, option, site) {
     const costs = Object.entries(option.cost || {});
-    const placed = (kind) => state.placed[this.pileKey(option, kind, robot.at)] || [];
+    const placed = (kind) => this.pileFields(option, site).flatMap((field) => state.placed[`${field}:${kind}`] || []);
     for (const [kind, amount] of costs) {
       const available = robot.load.filter((k) => k === kind).length + placed(kind).length + (state.stock[kind] || 0);
       if (available < amount) return `Es fehlt ${Things[kind].name} (gebraucht: ${amount}, da: ${available}).`;
@@ -272,27 +306,32 @@ const Actions = {
     return null;
   },
 
-  markerFor(state, option, field) {
-    return state.markers.find((m) => m.at === field && m.set === option.marker);
+  markerFor(state, option, site) {
+    return state.markers.find((m) => m.at === site && m.set === option.marker);
   },
 
-  /* Wo liegt das Material? Normalerweise auf dem Baufeld, bei den Setzlingen auf dem Platz (pile). */
-  pileKey(option, kind, field) {
-    return `${option.pile || field}:${kind}`;
+  /* Wo liegt das Material? Auf dem Baufeld, bei einer Leitung auf einem der beiden Felder daneben,
+     bei den Setzlingen auf dem Platz (pile). */
+  pileFields(option, site) {
+    return option.pile ? [option.pile] : GameMap.fieldsOf(site);
   },
 
   /* Verbraucht erst abgeladenes Material von anderen, dann die eigene Ladung, dann eigenes
      abgeladenes Material, dann den Gruppenvorrat. Direkt verbaute Ladung zählt als hierher gebracht. */
-  useThing(state, robot, option, kind) {
-    const key = this.pileKey(option, kind, robot.at);
-    const placed = state.placed[key] || [];
-    const fromOther = placed.findIndex((id) => id !== robot.id);
-    if (fromOther >= 0) placed.splice(fromOther, 1);
-    else if (robot.load.includes(kind)) {
+  useThing(state, robot, option, kind, site) {
+    const keys = this.pileFields(option, site).map((field) => `${field}:${kind}`);
+    const take = (matches) => {
+      for (const key of keys) {
+        const index = (state.placed[key] || []).findIndex(matches);
+        if (index >= 0) return state.placed[key].splice(index, 1).length > 0;
+      }
+      return false;
+    };
+    if (take((id) => id !== robot.id)) return;
+    if (robot.load.includes(kind)) {
       this.removeFromLoad(robot, kind);
-      this.add(state.delivered, key, 1);
-    } else if (placed.length > 0) placed.pop();
-    else state.stock[kind]--;
+      this.add(state.delivered, keys[0], 1);
+    } else if (!take(() => true)) state.stock[kind]--;
   },
 
   /* ---------- Teamregeln: Wie oft darf ein Roboter etwas tun? ---------- what "*" = alles zusammen */
@@ -305,6 +344,17 @@ const Actions = {
     const limit = state.limits.find((l) => l.type === type && (l.what === what || l.what === "*"));
     if (!limit || (robot.counts[`${type}:${limit.what}`] || 0) < limit.max) return null;
     return `Dieser Roboter hat seinen Anteil schon geschafft (höchstens ${limit.max}×). Jetzt ist ein anderer dran.`;
+  },
+
+  /* ---------- Für die Anzeige: Wo wirkt dieser Befehl? ---------- Ergebnis: Feld oder Leitung */
+  targetOf(state, robot, key) {
+    const front = Engine.fieldInFront(robot) || robot.at;
+    const facing = (things) => things.map((thing) => thing.at).find((site) => Engine.isFacing(robot, site));
+    if (key === "bergen") return front;
+    if (key === "pruefen") return facing(state.markers) || front;
+    if (Commands.type(Commands.codes(key)[0]) !== "build") return robot.at;
+    const option = state.builds.find((b) => b.sides.includes(key) && this.sitesFor(state, robot, b, key).length > 0);
+    return option ? this.sitesFor(state, robot, option, key)[0] : front;
   },
 
   /* ---------- Hilfen ---------- */

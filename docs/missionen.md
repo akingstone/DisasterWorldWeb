@@ -1,6 +1,6 @@
 # Missionsplan
 
-Stand 28.12.2026. Ein Kapitel pro Klassenstufe, jedes Kapitel ist ein eigenes, abgeschlossenes Spiel mit Statistik am Ende.
+Stand 29.12.2026. Ein Kapitel pro Klassenstufe, jedes Kapitel ist ein eigenes, abgeschlossenes Spiel mit Statistik am Ende.
 Grundlage ist die Tabelle „Kapitel, Missionen, Aufgaben“. Reihenfolge und Nummern der Missionen sind geblieben,
 nur die Grenzen der Kapitel haben sich verschoben (vorher 5, 5, 4 und 3 Missionen, jetzt 4, 4, 5 und 4).
 Alle Missionen sind im Web spielbar, je eine Datei in `js/shared/missions/`.
@@ -35,3 +35,5 @@ Alle Missionen sind im Web spielbar, je eine Datei in `js/shared/missions/`.
 | 15 | Rebellen stoppen: Sabotage aufklären | 10 | |
 | 16 | Friedensverhandlungen | 16 | |
 | 17 | Den Planeten retten | 17 | |
+
+Gebaut, repariert und geprüft wird immer in Blickrichtung. Jede Mission verbessert ganze Cluster aus 4 Feldern, siehe [regeln.md](regeln.md).

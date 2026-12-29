@@ -9,7 +9,7 @@ function $(id) {
    createElement("li", { class: "ok", text: "Fertig" }, liste)
    text = reiner Text, html = Text mit HTML, alles andere wird ein Attribut. */
 function createElement(tag, attributes = {}, parent) {
-  const svgTags = ["g", "rect", "text", "circle", "polyline", "polygon", "title"];
+  const svgTags = ["g", "rect", "text", "circle", "polyline", "polygon", "title", "line"];
   const element = svgTags.includes(tag)
     ? document.createElementNS("http://www.w3.org/2000/svg", tag)
     : document.createElement(tag);
