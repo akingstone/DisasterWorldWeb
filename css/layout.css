@@ -32,32 +32,51 @@
 }
 
 /* ---------- Layout ----------
-   Breit: links Programmierraster, Mitte Karte und Mission, rechts Würfel. Jede Spalte scrollt für sich.
-   Schmal (iPad hochkant, Handy): Karte oben, darunter Raster links und Würfel rechts. */
+   Karte oben links, Mission oben rechts, Programmierraster unter der Karte, Würfel daneben.
+   Laptop und iPad: alles passt auf den Bildschirm, jeder Bereich scrollt für sich.
+   Niedriges Fenster: gleiche Anordnung, die ganze Seite scrollt.
+   Handy: Karte und Mission untereinander, darunter Raster und Würfel nebeneinander. */
 .layout {
-  display: grid; grid-template-columns: minmax(290px, 340px) minmax(0, 1fr) minmax(290px, 340px);
-  grid-template-areas: "program map dice"; gap: 12px; padding: 12px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: "map mission" "program dice"; gap: 12px; padding: 12px;
 }
+.map-area { grid-area: map; }
+.mission-area { grid-area: mission; display: flex; flex-direction: column; gap: 12px; }
 .program-area { grid-area: program; }
-.map-area { grid-area: map; display: flex; flex-direction: column; gap: 12px; }
 .dice-area { grid-area: dice; }
-@media (min-width: 1051px) {
+#map { width: 100%; height: auto; display: block; }
+@media (min-width: 651px) and (min-height: 600px) {
   body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
-  .layout { flex: 1; min-height: 0; }
-  .program-area, .map-area, .dice-area { overflow-y: auto; min-height: 0; }
+  .layout { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr) minmax(0, 1.04fr); }
+  .mission-area, .program-area, .dice-area { overflow-y: auto; min-height: 0; }
+  .map-area { display: flex; flex-direction: column; min-height: 0; }
+  #map { flex: 0 1 auto; min-height: 0; }
+  .map-side { flex: 1 0 96px; min-height: 0; display: flex; flex-direction: column; }
+  .map-side h3 { display: none; }
+  .map-side .log { flex: 1; min-height: 0; max-height: none; align-content: start; margin-top: 6px; }
+  /* Nur das Raster scrollt: Roboter und Knöpfe bleiben immer sichtbar */
+  .program-area { display: flex; flex-direction: column; }
+  .program-area > * { flex: none; }
+  .program-area .program { flex: 1 1 0; min-height: 72px; overflow-y: auto; }
 }
-@media (max-width: 1050px) {
-  .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "map map" "program dice"; align-items: start; }
+/* Breit: Protokoll neben der Karte statt darunter */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .map-area { flex-direction: row; gap: 10px; }
+  #map { flex: 1; width: 0; height: 100%; }
+  .map-side { flex: none; width: 210px; }
+  .map-side h3 { display: block; }
 }
-@media (max-width: 600px) {
-  .layout { gap: 8px; padding: 8px; }
+@media (max-width: 999px) and (min-height: 600px) and (min-width: 651px) {
+  .layout { grid-template-rows: minmax(0, .8fr) minmax(0, 1fr); }
+}
+@media (max-width: 650px) {
+  .layout { gap: 8px; padding: 8px; grid-template-areas: "map map" "mission mission" "program dice"; align-items: start; }
   .layout > .card { padding: 10px 8px; }
 }
-.map-wrap { background: var(--card); border-radius: var(--radius); padding: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
-#map { width: 100%; height: auto; max-height: 52vh; display: block; }
 .robot-status { margin: 4px 4px 0; font-size: 14px; color: var(--muted); }
 .robot-status:empty { display: none; }
 .card { background: var(--card); border-radius: var(--radius); padding: 12px 14px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+.map-area.card { padding: 8px; }
 .card h2 { font-size: 17px; margin-bottom: 8px; }
 .card h3 { font-size: 13px; margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
 .hint { font-weight: 400; font-size: 13px; color: var(--muted); }

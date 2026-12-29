@@ -63,7 +63,7 @@ const ProgramView = {
   drawDice() {
     $("dice").innerHTML = "";
     for (const group of Missions.diceGroups(Game.mission())) {
-      const box = createElement("div", { style: `--g:${group.color}` }, $("dice"));
+      const box = createElement("div", { class: "dice-group", style: `--g:${group.color}` }, $("dice"));
       createElement("div", {
         class: "group-head",
         html: `<span class="g-shape">${group.shape}</span> ${group.name}
@@ -105,9 +105,17 @@ const ProgramView = {
 
     const { maxDice } = Game.state.rules;
     const cost = Game.programCost();
-    $("progInfo").textContent = `${program.length}${maxDice ? ` / ${maxDice}` : ""} Würfel · höchstens ${cost} Energie`;
+    $("progInfo").textContent = `${program.length}${maxDice ? ` / ${maxDice}` : ""} Würfel · max. ${cost} Energie`;
     $("progInfo").classList.toggle("warn", !Game.robot().moved && !Game.state.turn && cost > Game.robot().energy);
     $("progError").textContent = error || "";
+    const current = $("program").querySelector(".current");
+    if (current) this.scrollTo(current.parentElement);
+  },
+
+  /* Holt einen Platz in den sichtbaren Teil, wenn das Raster für sich scrollt (Laptop, iPad) */
+  scrollTo(slot) {
+    const area = $("program");
+    if (area.scrollHeight > area.clientHeight) slot.scrollIntoView({ block: "nearest" });
   },
 
   /* depth = so tief steckt der Würfel in Schleifen und Bedingungen
@@ -184,6 +192,7 @@ const ProgramView = {
     }
     Game.program().splice(index, 0, code);
     this.changed();
+    this.scrollTo($("program").children[index + 1]);   // Platz für den nächsten Würfel
     return true;
   },
 
@@ -211,6 +220,7 @@ const ProgramView = {
     Game.programs[Game.active] = program.slice();
     Game.selected = -1;
     this.changed();
+    $("program").scrollTop = 0;
   },
 
   changed() {

@@ -3,6 +3,8 @@
 Web-Version des Informatik-Lernspiels **DisasterWorld**: Code-Würfel ins Raster legen, Programm ausführen,
 und der Roboter fährt Schritt für Schritt über die Weltkarte. Jede Mission gehört zu einem der 17 UN-Nachhaltigkeitsziele.
 
+**Online spielen:** [akingstone.github.io/DisasterWorldWeb](https://akingstone.github.io/DisasterWorldWeb/)
+
 Die iPad-Version zum Brettspiel liegt im Repository `DisasterWorldAR`.
 
 **Stand:** Kapitel 0 (6 Tutorials) und alle 17 Missionen in 4 Kapiteln sind in 2D spielbar, mit 2 bis 6 Robotern, die eine Person nacheinander steuert.
@@ -11,11 +13,12 @@ Regeln und Annahmen im Code: [docs/regeln.md](docs/regeln.md).
 
 ## Starten
 
-`index.html` doppelklicken. Es braucht keine Installation und kein Internet.
+Online über den Link oben oder ohne Internet: `index.html` doppelklicken. Es braucht keine Installation.
 
 ## Testen in Runden
 
 - Unter **Kapitel** ein Kapitel und die Zahl der Roboter wählen. Jedes Kapitel hat einen eigenen Spielstand und endet mit einer Statistik.
+- Oben stehen Karte und Mission, darunter Programmierraster und Code-Würfel.
 - Code-Würfel von rechts ins Programmierraster ziehen oder antippen.
 - Züge lassen sich nicht zurücknehmen, damit die Katastrophen-Uhr zählt.
 - **Lösungsvorschlag** legt ein mögliches Programm für den gewählten Roboter ins Raster und kostet ihn Energie.

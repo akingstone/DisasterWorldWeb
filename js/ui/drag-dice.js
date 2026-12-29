@@ -47,6 +47,8 @@ const DragDice = {
   placeAt(x, y) {
     const area = $("programArea").getBoundingClientRect();
     if (x < area.left || x > area.right || y < area.top || y > area.bottom) return -1;
+    const raster = $("program").getBoundingClientRect();
+    y = Math.min(Math.max(y, raster.top + 1), raster.bottom - 1);   // daneben zählt der nächste sichtbare Platz
     const slots = [...$("program").children];           // der letzte Platz ist leer
     const index = slots.findIndex((slot) => {
       const box = slot.getBoundingClientRect();

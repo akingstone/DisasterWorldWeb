@@ -78,7 +78,7 @@ const Panels = {
     speak(`${mission.title}. ${mission.story} Aufgaben: ${mission.tasks.map((task) => this.taskText(task)).join(" ")}`);
   },
 
-  /* ---------- Unter der Karte ---------- */
+  /* ---------- Neben der Karte ---------- */
   drawStatus() {
     const robot = Game.robot();
     const place = GameMap.placeAt(robot.at, Game.mission());

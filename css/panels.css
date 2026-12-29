@@ -37,13 +37,13 @@
 
 /* ---------- Roboter-Auswahl ---------- */
 .robots { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; margin-bottom: 10px; }
-.robot-tab { text-align: left; border: 2px solid var(--line); border-left: 10px solid var(--c); border-radius: 10px; background: #fff; padding: 5px 8px; color: var(--ink); }
+.robot-tab { text-align: left; border: 2px solid var(--line); border-left: 10px solid var(--c); border-radius: 10px; background: #fff; padding: 5px 8px; color: var(--ink); display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 6px; }
 .robot-tab.active { border-color: var(--c); background: #fdf8e6; }
 .robot-tab.moved { opacity: .7; }
-.robot-name { display: block; font-weight: 800; }
-.robot-energy { font-size: 13px; font-weight: 700; }
-.stones { display: flex; gap: 2px; margin: 4px 0; }
-.stone { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--c); }
+.robot-name { font-weight: 800; }
+.robot-energy { white-space: nowrap; font-size: 13px; font-weight: 700; }
+.stones { display: flex; gap: 2px; margin: 4px 0 2px; grid-row: 2; grid-column: 1 / -1; }
+.stone { flex: 0 1 9px; aspect-ratio: 1; min-width: 0; border-radius: 50%; border: 1.5px solid var(--c); }
 .stone.full { background: var(--c); }
 .base-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
 .base-pick:empty { display: none; }
@@ -64,7 +64,8 @@
 .g-shape { display: inline-block; width: 1.1em; }
 .g-cost { font-weight: 600; font-size: 12px; color: var(--muted); }
 .new { background: var(--g); color: #fff; border-radius: 999px; padding: 1px 7px; font-size: 11px; }
-.group-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 5px; }
+.group-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+@media (max-width: 650px) { .group-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---------- Ziehen ---------- im Vorrat scrollt senkrechtes Wischen, seitwärts zieht den Würfel */
 .dice .die { height: 50px; touch-action: pan-y; cursor: grab; }
@@ -77,6 +78,8 @@
 /* ---------- Programm ---------- */
 .program-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 8px; flex-wrap: wrap; }
 .program-head h2 { margin: 0; }
+.edit-row { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.edit-row .small-btn { min-height: 34px; padding: 4px 8px; font-size: 13px; }
 .prog-info { font-size: 13px; color: var(--muted); font-weight: 600; }
 .prog-info.warn { color: var(--err); }
 .program {
@@ -85,6 +88,7 @@
 }
 .slot { position: relative; display: grid; gap: 2px; }
 .slot .die { width: 100%; }
+.slot { scroll-margin: 8px 0; }
 /* Würfel, die zusammen einen Befehl bilden, hängen aneinander */
 .slot.joined::after { content: ""; position: absolute; left: -8px; top: 22px; width: 10px; height: 12px; background: #1d3b4a; border-radius: 3px; }
 .slot-nr { position: absolute; top: 1px; right: 5px; font-size: 10px; color: #fff; font-weight: 700; pointer-events: none; }
@@ -102,6 +106,8 @@
 .run-row .primary { flex: 1; }
 .small-btn { min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: #faf7f2; }
 .small-btn:disabled, .secondary:disabled, .primary:disabled { opacity: .45; cursor: default; }
+.run-bar .run-row { margin-top: 6px; }
+.run-bar .primary, .run-bar .secondary { min-height: 42px; padding-top: 6px; padding-bottom: 6px; }
 .primary { min-height: 48px; padding: 10px 20px; border-radius: 12px; border: 0; background: var(--accent); color: #fff; font-weight: 800; font-size: 16px; }
 .secondary { min-height: 48px; padding: 10px 16px; border-radius: 12px; border: 2px solid var(--accent); background: #fff; color: var(--accent); font-weight: 700; }
 
@@ -112,3 +118,17 @@
 .log li.err { background: #fbe9e7; }
 .log li.err::before { content: "⚠"; color: var(--err); font-weight: 900; }
 .log-nr { flex: none; min-width: 22px; height: 22px; border-radius: 6px; background: #1d3b4a; color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+
+/* ---------- Laptop und iPad quer ---------- */
+/* Je Würfel eine Zeile mit allen 6 Seiten, der Name steht davor. Alles etwas flacher, damit das Raster Platz hat. */
+@media (min-width: 1000px) {
+  .robots { grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 5px; }
+  .robot-tab { border-left-width: 6px; padding: 5px 4px; column-gap: 0; font-size: 13px; }
+  .robot-energy { font-size: 12px; letter-spacing: -.5px; }
+  .program .die, .program .empty { height: 50px; }
+  .dice { gap: 5px; }
+  .dice-group { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 6px; }
+  .dice-group .group-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .dice-group .g-cost { display: block; line-height: 1.15; }
+  .dice .dice-group .die { height: 45px; }
+}

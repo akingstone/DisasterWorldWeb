@@ -40,45 +40,19 @@
   </header>
 
   <main class="layout">
-    <!-- links: Roboter und Programmierraster -->
-    <section id="programArea" class="program-area card" aria-labelledby="progTitle">
-      <div id="robots" class="robots" role="group" aria-label="Roboter auswählen"></div>
-      <div id="basePick" class="base-pick"></div>
-      <div class="program-head">
-        <h2 id="progTitle"></h2>
-        <span id="progInfo" class="prog-info"></span>
-      </div>
-      <ol id="program" class="program" aria-label="Programm"></ol>
-      <p id="progError" class="prog-error" aria-live="polite"></p>
-      <div class="run-row">
-        <button id="btnRun" class="primary">▶ Ausführen</button>
-        <button id="btnStep" class="secondary" aria-label="Einzelschritt" title="Einzelschritt">⏭</button>
-        <button id="btnPause" class="secondary" aria-label="Pause" title="Pause">⏸</button>
-      </div>
-      <div class="run-row">
-        <button id="btnNight" class="small-btn">🌙 Tag beenden</button>
-        <button id="btnFinish" class="small-btn">🏁 Mission beenden</button>
-        <button id="btnResult" class="small-btn call" hidden>Weiter</button>
-        <button id="btnSuggest" class="small-btn"></button>
-      </div>
-      <div class="run-row">
-        <button id="btnLeft" class="small-btn" aria-label="Würfel nach vorn" title="Würfel nach vorn">◀</button>
-        <button id="btnRight" class="small-btn" aria-label="Würfel nach hinten" title="Würfel nach hinten">▶</button>
-        <button id="btnDelete" class="small-btn">✕ Würfel</button>
-        <button id="btnClear" class="small-btn">Raster leeren</button>
-      </div>
-      <h3>Protokoll</h3>
-      <ol id="log" class="log" aria-live="polite"></ol>
-    </section>
-
-    <!-- Mitte: Karte und Mission -->
-    <section class="map-area" aria-label="Karte und Mission">
-      <div class="map-wrap">
-        <svg id="map" role="img" aria-label="Weltkarte"></svg>
+    <!-- oben links: Karte, daneben Roboter-Status und Protokoll -->
+    <section class="map-area card" aria-label="Karte">
+      <svg id="map" role="img" aria-label="Weltkarte"></svg>
+      <div class="map-side">
         <p id="robotStatus" class="robot-status" aria-live="polite"></p>
         <p id="stock" class="robot-status"></p>
+        <h3>Protokoll</h3>
+        <ol id="log" class="log" aria-live="polite"></ol>
       </div>
-      <div id="decisions" class="decisions"></div>
+    </section>
+
+    <!-- oben rechts: Mission und Entscheidungen -->
+    <section class="mission-area" aria-label="Mission">
       <article class="mission card" aria-labelledby="missionTitle">
         <div class="mission-head">
           <span id="missionBadge" class="badge"></span>
@@ -95,9 +69,41 @@
         <p class="reward">Belohnung: <span id="reward"></span></p>
         <button id="btnRead" class="text-btn">🔊 Vorlesen</button>
       </article>
+      <div id="decisions" class="decisions"></div>
     </section>
 
-    <!-- rechts: Würfelvorrat -->
+    <!-- unten links: Roboter und Programmierraster -->
+    <section id="programArea" class="program-area card" aria-labelledby="progTitle">
+      <div id="robots" class="robots" role="group" aria-label="Roboter auswählen"></div>
+      <div id="basePick" class="base-pick"></div>
+      <div class="program-head">
+        <h2 id="progTitle"></h2>
+        <span id="progInfo" class="prog-info"></span>
+        <div class="edit-row">
+          <button id="btnLeft" class="small-btn" aria-label="Würfel nach vorn" title="Würfel nach vorn">◀</button>
+          <button id="btnRight" class="small-btn" aria-label="Würfel nach hinten" title="Würfel nach hinten">▶</button>
+          <button id="btnDelete" class="small-btn">✕ Würfel</button>
+          <button id="btnClear" class="small-btn" title="Raster leeren">Leeren</button>
+        </div>
+      </div>
+      <ol id="program" class="program" aria-label="Programm"></ol>
+      <p id="progError" class="prog-error" aria-live="polite"></p>
+      <div class="run-bar">
+        <div class="run-row">
+          <button id="btnRun" class="primary">▶ Ausführen</button>
+          <button id="btnStep" class="secondary" aria-label="Einzelschritt" title="Einzelschritt">⏭</button>
+          <button id="btnPause" class="secondary" aria-label="Pause" title="Pause">⏸</button>
+        </div>
+        <div class="run-row">
+          <button id="btnNight" class="small-btn">🌙 Tag beenden</button>
+          <button id="btnFinish" class="small-btn">🏁 Mission beenden</button>
+          <button id="btnResult" class="small-btn call" hidden>Weiter</button>
+          <button id="btnSuggest" class="small-btn"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- unten rechts: Würfelvorrat -->
     <section class="dice-area card" aria-labelledby="diceTitle">
       <h2 id="diceTitle">Code-Würfel <span class="hint">ziehen oder antippen</span></h2>
       <div id="dice" class="dice"></div>
@@ -133,7 +139,7 @@
   <dialog id="helpDialog" class="dialog">
     <h2>So geht's</h2>
     <ol class="help-list">
-      <li><strong>Planen:</strong> Wählt links einen Roboter. Zieht Code-Würfel von rechts in sein Programmierraster oder tippt sie an. Im Raster könnt ihr sie verschieben, hinausgezogene Würfel sind weg.</li>
+      <li><strong>Planen:</strong> Wählt unter der Karte einen Roboter. Zieht Code-Würfel von rechts in sein Programmierraster oder tippt sie an. Im Raster könnt ihr sie verschieben, hinausgezogene Würfel sind weg.</li>
       <li><strong>Ausführen:</strong> Der Roboter führt sein Programm Schritt für Schritt aus. Danach ist der nächste dran. Jeder Roboter fährt einmal pro Tag, die Reihenfolge bestimmt ihr. Ein Zug lässt sich nicht zurücknehmen, prüft das Programm also vorher.</li>
       <li><strong>Nacht:</strong> Sind noch Aufgaben offen, beendet ihr den Tag. Jeder Roboter bekommt 2 Energie und bleibt stehen, wo er ist. Die Katastrophen-Uhr rückt vor, normalerweise 1 Stunde für jede offene Aufgabe. Um 12 Uhr ist das Kapitel verloren.</li>
     </ol>
