@@ -7,7 +7,7 @@ const MissionPlanet = {
     return {
       sources: [{ at: "G6", kind: "baumaterial" }, { at: "K7", kind: "baumaterial" }],
       obstacles: this.destroyed.map((at) => ({ at, kind: "truemmer" })),
-      builds: [{ id: "natur", at: this.destroyed, sides: ["reparieren", "baum", "leitung", "gebaeude", "energie", "funk"], cost: { baumaterial: 1 },
+      builds: [{ id: "natur", at: this.destroyed, sides: ["reparieren", "baum", "leitung", "gebaeude", "herstellen", "funk"], cost: { baumaterial: 1 },
         oncePerField: true, notClearer: true, text: "Dieses Feld ist renaturiert" }],
     };
   },
@@ -40,10 +40,9 @@ const MissionPlanet = {
   ],
   plan(s, robot) {
     const { isFree, builtAt } = MissionTools;
-    const hero = Heroes[robot.hero];
-    const buildCode = s.rules.abilities && ["energie", "reparieren", "baum"].includes(hero.free) ? hero.free : "gebaeude";
+    const buildCode = s.rules.abilities ? Heroes[robot.hero].free[1] : "gebaeude";      // der kostenlose Bau-Würfel
     const jobs = [];
-    if (s.rules.abilities && !robot.usedAbility && hero.enters === "FM") jobs.push({ steps: [["J9"], ["K9"]] });   // Thabo surft über den Fluss
+    if (s.rules.abilities && !robot.usedAbility && Heroes[robot.hero].enters === "FM") jobs.push({ steps: [["J9"], ["K9"]] });   // Thabo surft über den Fluss
     for (const at of this.chosen(s).filter((field) => !builtAt(s, "natur", field))) {
       if (!isFree(s, at)) jobs.push({ steps: [[`>${at}`, "bergen material"]] });
       else for (const from of ["K7", "G6"]) jobs.push({ steps: [[from, "sammeln material"], [`>${at}`, buildCode]] });

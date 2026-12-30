@@ -32,6 +32,14 @@ function speak(text) {
   window.speechSynthesis.speak(utterance);
 }
 
+function stopSpeaking() {
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+}
+
+function isSpeaking() {
+  return "speechSynthesis" in window && window.speechSynthesis.speaking;
+}
+
 /* Speicher im Browser: Spielstand und Einstellungen bleiben auf dem Gerät. */
 const SaveGame = {
   load(key, fallback) {

@@ -1,13 +1,13 @@
 /* Liste aller Missionen, geordnet nach Kapiteln. Jede Mission hat eine eigene Datei im Ordner missions/. */
 const Missions = {
 
-  /* Ein Kapitel je Klassenstufe. Jedes Kapitel ist ein eigenes, abgeschlossenes Spiel. */
+  /* Ein Kapitel je Klassenstufe. Jedes Kapitel ist ein eigenes, abgeschlossenes Spiel.
+     tutorials = diese Übungen werden vor dem Kapitel angeboten. Die Übungen selbst haben chapter: 0. */
   chapters: [
-    { nr: 0, title: "Tutorial", grade: "Einstieg: Jede Mission stellt neue Würfel vor" },
-    { nr: 1, title: "Eigene Stadt und Umland aufbauen", grade: "Klasse 5" },
-    { nr: 2, title: "Katastrophenschutz", grade: "Klasse 6" },
-    { nr: 3, title: "Neue Stadt und Umland aufbauen", grade: "Klasse 7" },
-    { nr: 4, title: "Frieden mit den Rebellen schließen", grade: "Klasse 8" },
+    { nr: 1, title: "Eigene Stadt und Umland aufbauen", grade: "Klasse 5", tutorials: ["t1", "t2", "t3", "t4"] },
+    { nr: 2, title: "Katastrophenschutz", grade: "Klasse 6", tutorials: ["t5"] },
+    { nr: 3, title: "Neue Stadt und Umland aufbauen", grade: "Klasse 7", tutorials: ["t6"] },
+    { nr: 4, title: "Frieden mit den Rebellen schließen", grade: "Klasse 8", tutorials: ["t5", "t6"] },     // nichts Neues, nur zum Auffrischen
   ],
 
   list: [
@@ -20,6 +20,10 @@ const Missions = {
 
   byId(id) {
     return this.list.find((mission) => mission.id === id);
+  },
+
+  chapter(chapterNr) {
+    return this.chapters.find((chapter) => chapter.nr === chapterNr);
   },
 
   inChapter(chapterNr) {
@@ -61,6 +65,7 @@ const Missions = {
     }
     if (state.builds.some((b) => b.notChecker)) rules.push("Wer eine Stelle prüft, repariert sie nicht.");
     if (state.builds.some((b) => b.notClearer)) rules.push("Wer ein Feld räumt, baut dort nicht.");
+    if (rules.length > 0) rules.push("Am nächsten Tag beginnen diese Regeln von vorn: Dann darf jeder Roboter weitermachen.");
     return [...new Set(rules)];
   },
 };

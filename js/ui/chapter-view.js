@@ -4,6 +4,8 @@ const ChapterView = {
   /* ---------- Übersicht ---------- */
   show() {
     Player.stopTimer();
+    stopSpeaking();
+    $("tutorialDialog").close();
     $("statisticsDialog").close();
     this.draw();
     if (!$("chapterDialog").open) $("chapterDialog").showModal();
@@ -11,21 +13,31 @@ const ChapterView = {
   },
 
   draw() {
+    this.drawRobotCount();
     $("chapters").innerHTML = "";
     for (const chapter of Missions.chapters) this.drawChapter(chapter);
+  },
+
+  /* Einmal wählen, gilt für alle Kapitel */
+  drawRobotCount() {
+    const select = $("robotCount");
+    select.innerHTML = "";
+    for (let n = Rules.minRobots; n <= Rules.maxRobots; n++) createElement("option", { value: n, text: n }, select);
+    select.value = String(Game.settings.robotCount);
+    select.onchange = () => Game.setRobotCount(Number(select.value));
   },
 
   statusText(run) {
     if (!run) return "Noch nicht begonnen";
     if (run.status === "done") return `🏆 Abgeschlossen, ${Game.points(run)} Punkte`;
     if (run.status === "lost") return "🕛 Mitternacht erreicht, das Kapitel beginnt von vorn";
-    return `Läuft: Mission ${run.results.length + 1} von ${run.missions.length}${run.rules.clockOn ? `, Uhr auf ${run.clock}` : ""}`;
+    return `Läuft: Mission ${run.results.length + 1} von ${run.missions.length}${run.rules.clockOn ? `, Uhr auf ${run.clock}` : ""}, ${run.heroes.length} Roboter`;
   },
 
   drawChapter(chapter) {
     const run = Game.runs[chapter.nr];
     const card = createElement("article", { class: "chapter" }, $("chapters"));
-    createElement("h3", { text: chapter.nr ? `Kapitel ${chapter.nr}: ${chapter.title}` : `Kapitel 0: ${chapter.title}` }, card);
+    createElement("h3", { text: `Kapitel ${chapter.nr}: ${chapter.title}` }, card);
     createElement("p", { class: "muted", text: `${chapter.grade} · ${this.statusText(run)}` }, card);
     const list = createElement("ol", { class: "chapter-missions" }, card);
     Missions.inChapter(chapter.nr).forEach((mission, index) => {
@@ -43,10 +55,12 @@ const ChapterView = {
     if (run && run.status !== "playing") {
       createElement("button", { class: "secondary", text: "Statistik" }, row).addEventListener("click", () => this.showStatistics(chapter.nr));
     }
-    const label = createElement("label", { class: "robot-count", text: "Roboter " }, row);
-    const select = createElement("select", {}, label);
-    for (let n = Rules.minRobots; n <= Rules.maxRobots; n++) createElement("option", { value: n, text: n }, select);
-    if (run) select.value = String(run.heroes.length);
+    const { tutorial } = Game.runs;
+    if (tutorial && tutorial.next === chapter.nr && tutorial.status === "playing") {
+      createElement("button", { class: "primary", text: `Tutorial fortsetzen (${tutorial.results.length + 1} von ${tutorial.missions.length})` }, row).addEventListener("click", () => {
+        if (Game.open("tutorial")) this.enter();
+      });
+    }
 
     // Ein begonnenes Kapitel neu zu starten löscht alles darin, deshalb zweimal drücken
     const start = createElement("button", { class: run ? "small-btn" : "primary", text: run ? "Von vorn beginnen" : "Starten" }, row);
@@ -57,14 +71,31 @@ const ChapterView = {
         start.textContent = "Wirklich? Der Fortschritt in diesem Kapitel geht verloren";
         return;
       }
-      Game.startChapter(chapter.nr, Number(select.value));
-      this.enter();
+      this.offerTutorial(chapter);
     });
   },
 
-  enter() {
+  /* ---------- Vor dem Kapitel: Tutorial, ja oder nein? ---------- */
+  offerTutorial(chapter) {
+    const missions = chapter.tutorials.map((id) => Missions.byId(id));
+    $("tutorialTitle").textContent = `Vor Kapitel ${chapter.nr}: Möchtet ihr üben?`;
+    $("tutorialText").textContent = `Das Tutorial zeigt die Würfel, die ihr in diesem Kapitel braucht. Dort ist alles kostenlos und die Katastrophen-Uhr steht still.`;
+    $("tutorialList").innerHTML = missions.map((mission) => `<li>${mission.title}</li>`).join("");
+    const begin = (start) => () => {
+      $("tutorialDialog").close();
+      start();
+      this.enter(true);
+    };
+    $("btnTutorial").onclick = begin(() => Game.startTutorial(chapter.nr));
+    $("btnNoTutorial").onclick = begin(() => Game.startChapter(chapter.nr));
+    $("tutorialDialog").showModal();
+  },
+
+  /* isNew = die Mission beginnt gerade und wird vorgelesen */
+  enter(isNew = false) {
     $("chapterDialog").close();
-    App.showMission();
+    if (isNew) App.beginMission();
+    else App.showMission();
     Player.showEndIfOver();
     if (!SaveGame.load("seenHelp3", false)) {
       $("helpDialog").showModal();
@@ -75,7 +106,7 @@ const ChapterView = {
   /* ---------- Statistik ---------- */
   showStatistics(chapterNr) {
     const run = Game.runs[chapterNr];
-    const chapter = Missions.chapters[chapterNr];
+    const chapter = Missions.chapter(Number(chapterNr));
     const sum = (name) => run.results.reduce((total, result) => total + result[name], 0);
     const open = sum("tasks") - sum("solved");
     const isDone = run.status === "done";

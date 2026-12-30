@@ -48,21 +48,21 @@
 #map { width: 100%; height: auto; display: block; }
 
 /* Unter der Karte: links der Roboter, rechts das Protokoll, beide scrollen für sich */
-.map-side { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; height: 62px; margin-top: 6px; }
+.map-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; height: 74px; margin-top: 6px; }
 .status-box { overflow-y: auto; }
 .map-side .log { max-height: none; align-content: start; }
 
 @media (min-width: 651px) {
-  body { --page: 830px; height: max(100vh, var(--page)); height: max(100dvh, var(--page)); display: flex; flex-direction: column; }
+  body { --page: 640px; --program: clamp(262px, 34vh, 340px); height: max(100vh, var(--page)); height: max(100dvh, var(--page)); display: flex; flex-direction: column; }
   .layout {
     flex: 1; min-height: 0; grid-template-areas: "map mission" "map dice" "program dice";
-    grid-template-rows: minmax(0, 1fr) 100px 232px;
+    grid-template-rows: minmax(0, 1fr) 100px var(--program);
   }
   .mission-area, .program-area, .dice-area { overflow-y: auto; min-height: 0; }
   .map-area { display: flex; flex-direction: column; min-height: 0; }
   #map { flex: 1; min-height: 0; }
   .map-side { flex: none; }
-  /* Nur das Raster scrollt: Roboter und Knöpfe bleiben immer sichtbar */
+  /* Roboter, Raster und Knöpfe sind immer sichtbar. Die Würfel im Raster werden kleiner, wenn es viele sind (ProgramView.fitProgram) */
   .program-area { display: flex; flex-direction: column; }
   .program-area > * { flex: none; }
   .program-area .program { flex: 1 1 0; min-height: 64px; overflow-y: auto; }

@@ -46,6 +46,7 @@
       <div class="map-side">
         <div class="status-box">
           <p id="robotStatus" class="robot-status" aria-live="polite"></p>
+          <p id="ability" class="robot-status"></p>
           <p id="stock" class="robot-status"></p>
         </div>
         <ol id="log" class="log" aria-label="Protokoll" aria-live="polite" tabindex="0"></ol>
@@ -76,14 +77,14 @@
     <!-- unten links: Roboter und Programmierraster -->
     <section id="programArea" class="program-area card" aria-labelledby="progTitle">
       <div id="robots" class="robots" role="group" aria-label="Roboter auswählen"></div>
-      <div id="basePick" class="base-pick"></div>
       <div class="program-head">
         <h2 id="progTitle"></h2>
         <span id="progInfo" class="prog-info"></span>
+        <div id="basePick" class="base-pick"></div>
         <div class="edit-row">
           <button id="btnLeft" class="small-btn" aria-label="Würfel nach vorn" title="Würfel nach vorn">◀</button>
           <button id="btnRight" class="small-btn" aria-label="Würfel nach hinten" title="Würfel nach hinten">▶</button>
-          <button id="btnDelete" class="small-btn">✕ Würfel</button>
+          <button id="btnDelete" class="small-btn" aria-label="Würfel entfernen" title="Würfel entfernen">✕</button>
           <button id="btnClear" class="small-btn" title="Raster leeren">Leeren</button>
         </div>
       </div>
@@ -97,7 +98,7 @@
         </div>
         <div class="run-row">
           <button id="btnNight" class="small-btn">🌙 Tag beenden</button>
-          <button id="btnFinish" class="small-btn">🏁 Mission beenden</button>
+          <button id="btnFinish" class="small-btn">🏁 <span class="long">Mission </span>beenden</button>
           <button id="btnResult" class="small-btn call" hidden>Weiter</button>
           <button id="btnSuggest" class="small-btn"></button>
         </div>
@@ -115,8 +116,26 @@
   <dialog id="chapterDialog" class="dialog wide">
     <h2>Kapitel</h2>
     <p class="muted">Jedes Kapitel ist ein eigenes Spiel. Die Missionen kommen der Reihe nach, und die Katastrophen-Uhr läuft bis zum Ende des Kapitels.</p>
+    <label class="robot-count">Roboter: <select id="robotCount"></select> <span class="muted">gilt für alle Kapitel, die ihr neu beginnt</span></label>
     <div id="chapters" class="chapters"></div>
     <div class="dialog-actions"><button class="secondary" data-close>Schließen</button></div>
+  </dialog>
+
+  <!-- Frage vor jedem Kapitel -->
+  <dialog id="tutorialDialog" class="dialog" aria-labelledby="tutorialTitle">
+    <h2 id="tutorialTitle"></h2>
+    <p id="tutorialText"></p>
+    <ul id="tutorialList" class="help-list"></ul>
+    <div class="dialog-actions">
+      <button id="btnNoTutorial" class="secondary">Gleich ins Kapitel</button>
+      <button id="btnTutorial" class="primary">Tutorial spielen</button>
+    </div>
+  </dialog>
+
+  <!-- Während der Lösungsvorschlag gesucht wird -->
+  <dialog id="waitDialog" class="dialog wait" aria-label="Bitte warten">
+    <div class="spinner" aria-hidden="true"></div>
+    <p>Der Lösungsvorschlag wird gesucht …</p>
   </dialog>
 
   <!-- Statistik am Ende eines Kapitels -->
@@ -154,13 +173,13 @@
       <li><strong>Schleife:</strong> 3× wiederholen … Ende Schleife.</li>
     </ul>
     <h3>Energie</h3>
-    <p>Aktionen kosten 1, Bauen kostet 2. Fahren, Abladen, Bedingungen und Schleifen kosten nichts, „Zur Basis“ kostet 1. Ein Lösungsvorschlag kostet auch Energie. Reicht sie nicht, gibt es einen Stromausfall: Das Programm bricht ab und die Uhr rückt 1 Stunde vor.</p>
+    <p>Aktionen kosten 1, Bauen kostet 2. Fahren, Abladen, Bedingungen und Schleifen kosten nichts, „Zur Basis“ kostet 1. Ein Lösungsvorschlag kostet auch Energie, und jeder weitere in derselben Mission kostet mehr. Jede Figur hat eine Aktion und einen Bau-Würfel kostenlos, das steht unter der Karte. Reicht sie nicht, gibt es einen Stromausfall: Das Programm bricht ab und die Uhr rückt 1 Stunde vor.</p>
     <h3>Gut zu wissen</h3>
     <ul class="help-list">
       <li>Je 4 Felder gehören als Cluster zusammen und verändern sich gemeinsam: grau und gestrichelt umrandet heißt zerstört, gelb im Aufbau, grün umrandet aufgeblüht. In den Abständen zwischen den Feldern liegen Leitungen: blau für Wasser, gelb für Strom, gestrichelt heißt außer Betrieb.</li>
       <li>Berge, Fluss und Meer kann ein Roboter nicht befahren. Trümmer, Geröll und Müll blockieren den Weg.</li>
       <li>Ein Roboter trägt 1 Ressource, in Kapitel 4 sind es 2.</li>
-      <li>Allein schafft es kein Roboter: Die Teamregeln stehen bei jeder Mission.</li>
+      <li>Allein schafft es kein Roboter: Die Teamregeln stehen bei jeder Mission. Sie gelten für einen Tag, am nächsten darf jeder Roboter weitermachen.</li>
     </ul>
     <div class="dialog-actions"><button class="primary" data-close>Los geht's</button></div>
   </dialog>
@@ -187,8 +206,11 @@
     <label class="setting">Energie fürs Prüfen und Scannen
       <select id="setScanCost"><option value="1">1</option><option value="0">0</option></select>
     </label>
-    <label class="setting">Energie für einen Lösungsvorschlag
+    <label class="setting">Energie für den ersten Lösungsvorschlag
       <select id="setHintCost"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+    </label>
+    <label class="setting">Jeder weitere kostet 1 mehr, höchstens
+      <select id="setHintMax"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select>
     </label>
     <label class="setting">Max. Würfel im Programm
       <select id="setMaxDice">
@@ -208,7 +230,7 @@
     <label class="setting">Tempo beim Ausführen
       <input id="setSpeed" type="range" min="150" max="1600" step="50">
     </label>
-    <label class="setting check"><input id="setSpeak" type="checkbox"> Protokoll automatisch vorlesen</label>
+    <label class="setting check"><input id="setReadMissions" type="checkbox"> Neue Missionen automatisch vorlesen</label>
     <label class="setting check"><input id="setGrid" type="checkbox"> Feldnamen auf der Karte zeigen</label>
     <div class="dialog-actions"><button class="primary" data-close>Fertig</button></div>
   </dialog>

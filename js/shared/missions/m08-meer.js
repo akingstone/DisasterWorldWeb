@@ -23,7 +23,7 @@ const MissionMeer = {
         }),
         { at: "B11", set: "messwert", what: "wasser", kind: "messwert", hit: true, text: "die Wasserwerte sind gemessen" },
       ],
-      builds: [{ id: "filter", at: ["A10"], sides: ["reparieren", "gebaeude"], cost: { technik: 1 }, max: 1, team: true, text: "Der Filter ist eingebaut" }],
+      builds: [{ id: "filter", at: ["A10"], sides: ["herstellen", "gebaeude"], cost: { technik: 1 }, max: 1, team: true, text: "Der Filter ist eingebaut" }],
       limits: [{ type: "take", what: "plastik", max: MissionTools.fair(n, n - 1) }],
     };
   },
@@ -32,7 +32,7 @@ const MissionMeer = {
       hint: "Mit Blick aufs Meer (Süden): „Prüfen“ und „Material“, danach „Sammeln“ und „Material“.", done: (s) => MissionTools.isHandled(s, "fundstelle") },
     { id: "8.2", groups: [1, 2, 3], text: (n) => `Bringt das Plastik (${n}) zur Recyclinganlage (C9).`,
       done: (s) => MissionTools.delivered(s, "C9", "plastik") >= s.robots.length },
-    { id: "8.3", groups: [1, 2, 3, 4], text: "Holt 1 Technik aus der Fabrik (F6) und baut einen Filter in die Kläranlage (A10).", hint: "„Reparieren“ oder „Gebäude“.",
+    { id: "8.3", groups: [1, 2, 3, 4], text: "Holt 1 Technik aus der Fabrik (F6) und baut einen Filter in die Kläranlage (A10).", hint: "„Herstellen“ oder „Gebäude“.",
       done: (s) => MissionTools.built(s, "filter") > 0 },
     { id: "8.4", groups: [1, 2, 3], text: "Messt am Ufer (B10), ob das Wasser sauber ist (Wasser prüfen).", hint: "Auch hier mit Blick nach Süden.", done: (s) => MissionTools.isScanned(s, "messwert") },
   ],
@@ -44,7 +44,7 @@ const MissionMeer = {
       else if (m.hit) jobs.push(...repeat(m.amount, carry(m.shore, "C9", "material")));
     }
     if (!delivered(s, "A10", "technik")) jobs.push(carry("F6", "A10", "technik"));
-    else if (!built(s, "filter")) jobs.push(face("A10", "reparieren"));
+    else if (!built(s, "filter")) jobs.push(face("A10", "herstellen"));
     if (!isScanned(s, "messwert")) jobs.push(face("B11", "pruefen wasser"));
     return jobs;
   },

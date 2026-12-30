@@ -53,7 +53,7 @@ const Commands = {
         { key: "baum", label: "Baum pflanzen", icon: "🌳" },
         { key: "leitung", label: "Leitung bauen", icon: "〰" },
         { key: "gebaeude", label: "Gebäude", icon: "🏠" },
-        { key: "energie", label: "Energie einspeisen", icon: "🔋" },
+        { key: "herstellen", label: "Herstellen", icon: "🧪" },
         { key: "funk", label: "Funksignal", icon: "📶" },
       ],
     },

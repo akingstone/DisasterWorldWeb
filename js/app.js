@@ -4,6 +4,7 @@ const App = {
   start() {
     const isKnown = Game.load();
     SettingsView.init();
+    window.addEventListener("resize", () => ProgramView.fitProgram());
     DragDice.init();
     this.connectButtons();
     this.showMission();
@@ -22,13 +23,22 @@ const App = {
     this.redraw(false);
   },
 
-  /* Weiter nach dem Ergebnis: nächste Mission oder Abschluss des Kapitels */
+  /* Eine Mission beginnt: zeichnen und vorlesen */
+  beginMission() {
+    this.showMission();
+    if (Game.settings.readMissions) Panels.readMission();
+  },
+
+  /* Weiter nach dem Ergebnis: nächste Mission, nach dem Tutorial das Kapitel, sonst Abschluss des Kapitels */
   goOn() {
     $("resultDialog").close();
     if (Game.isTest()) ChapterView.show();
     else if (Game.run.status === "playing") {
       Game.startMission();
-      this.showMission();
+      this.beginMission();
+    } else if (Game.isTutorial()) {
+      Game.startChapter(Game.run.next);
+      this.beginMission();
     } else ChapterView.showStatistics(Game.key);
   },
 
@@ -49,18 +59,21 @@ const App = {
     onClick("btnNight", () => Player.endDay());
     onClick("btnFinish", () => Player.finish());
     onClick("btnResult", () => Player.showEndIfOver());
-    onClick("btnSuggest", () => Player.suggest());
+    onClick("btnSuggest", () => Player.suggestAndWait());
 
     onClick("btnLeft", () => ProgramView.moveSelected(-1));
     onClick("btnRight", () => ProgramView.moveSelected(1));
     onClick("btnDelete", () => ProgramView.removeAt(Game.selected));
     onClick("btnClear", () => ProgramView.replace([]));
 
-    onClick("btnRead", () => Panels.readMission());
+    onClick("btnRead", () => (isSpeaking() ? stopSpeaking() : Panels.readMission()));
     onClick("btnChapters", () => ChapterView.show());
     onClick("btnHelp", () => $("helpDialog").showModal());
     onClick("btnSettings", () => $("settingsDialog").showModal());
     onClick("btnNext", () => this.goOn());
+
+    // Das Wartefenster darf man nicht mit Esc schließen
+    $("waitDialog").addEventListener("cancel", (event) => event.preventDefault());
 
     // Knöpfe mit data-close schließen das Fenster, in dem sie stehen
     document.querySelectorAll("[data-close]").forEach((button) => {

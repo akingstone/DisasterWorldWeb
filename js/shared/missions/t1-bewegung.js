@@ -1,5 +1,5 @@
-/* Kapitel 0 führt mit jeder Mission eine Würfelgruppe ein. dice = diese Gruppen liegen bereit,
-   newDice = diese Gruppe ist neu. */
+/* Tutorial (chapter: 0): Jede Mission führt eine Würfelgruppe ein. Vor welchem Kapitel sie angeboten wird, steht in missions.js.
+   dice = diese Gruppen liegen bereit, newDice = diese Gruppe ist neu. */
 const TutorialBewegung = {
   id: "t1", nr: 0, label: "T1", chapter: 0, area: 0, dice: [1], newDice: 1, title: "Losfahren: der Bewegungs-Würfel", sdg: null,
   goals: ["G5", "G8", "A8", "C8", "A10", "G6"],

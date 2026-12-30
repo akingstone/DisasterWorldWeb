@@ -7,7 +7,7 @@ und der Roboter fährt Schritt für Schritt über die Weltkarte. Jede Mission ge
 
 Die iPad-Version zum Brettspiel liegt im Repository `DisasterWorldAR`.
 
-**Stand:** Kapitel 0 (6 Tutorials) und alle 17 Missionen in 4 Kapiteln sind in 2D spielbar, mit 2 bis 6 Robotern, die eine Person nacheinander steuert.
+**Stand:** Alle 17 Missionen in 4 Kapiteln und 6 Tutorials sind in 2D spielbar, mit 2 bis 6 Robotern, die eine Person nacheinander steuert.
 Später kommen Mehrspieler mit Lobby, 3D-Karte und AR dazu. Missionsplan: [docs/missionen.md](docs/missionen.md),
 Regeln und Annahmen im Code: [docs/regeln.md](docs/regeln.md).
 
@@ -18,11 +18,15 @@ Online über den Link oben oder ohne Internet: `index.html` doppelklicken. Es br
 ## Testen in Runden
 
 - Unter **Kapitel** ein Kapitel und die Zahl der Roboter wählen. Jedes Kapitel hat einen eigenen Spielstand und endet mit einer Statistik.
+  Die Zahl der Roboter bleibt für alle Kapitel gespeichert.
+- Vor jedem Kapitel fragt das Spiel, ob ihr das passende **Tutorial** spielen möchtet.
 - Oben stehen Karte und Mission, darunter Programmierraster und Code-Würfel. Roboter-Status und Protokoll stehen unter der Karte.
 - Die Blickrichtung zählt: Prüfen, Bergen und Bauen wirken auf das Feld oder die Leitung direkt vor dem Roboter (auf der Karte gelb).
 - Code-Würfel von rechts ins Programmierraster ziehen oder antippen.
 - Züge lassen sich nicht zurücknehmen, damit die Katastrophen-Uhr zählt.
 - **Lösungsvorschlag** legt ein mögliches Programm für den gewählten Roboter ins Raster und kostet ihn Energie.
+  Jeder weitere Vorschlag in derselben Mission wird teurer, bis zu einer Obergrenze.
+- Neue Missionen werden vorgelesen. Das lässt sich unter **Einstellungen** abschalten.
 - Unter **Einstellungen** lässt sich jede Mission einzeln testen, ohne dass es für ein Kapitel zählt. Dort stehen auch die Regeln
   zum Umstellen. Sie gelten, sobald ein Kapitel neu beginnt.
 

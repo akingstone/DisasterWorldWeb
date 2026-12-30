@@ -4,9 +4,9 @@
    speichern oder verschicken. Verändert wird er nur durch Ereignisse:
 
      { type: "turn",   robot: 0, program: ["1.1", "4.1"] }     ein Roboter führt sein Programm aus
-     { type: "base",   robot: 0, at: "D6" }                    Startfeld wählen (Kapitel 4)
-     { type: "decide", id: "triage", value: "H4", reason: "…" } Entscheidung ohne Würfel
-     { type: "hint",   robot: 0 }                              Lösungsvorschlag bezahlen
+     { type: "base",   robot: 0, at: "C4" }                    Startfeld wählen (Kapitel 4)
+     { type: "decide", id: "triage", value: "B2", reason: "…" } Entscheidung ohne Würfel
+     { type: "hint",   robot: 0 }                              Lösungsvorschlag bezahlen (wird jedes Mal teurer)
      { type: "endDay" }                                        Nacht: Uhr und Energie
      { type: "finish" }                                        Mission mit offenen Aufgaben beenden
 
@@ -26,6 +26,7 @@ const Engine = {
   createState(options) {
     const mission = Missions.byId(options.missionId);
     const rules = { ...Rules.defaults, ...options.rules };
+    if (rules.maxDice === Rules.diceByMission) rules.maxDice = mission.maxDice || 0;
     const count = options.robots.length;
     const base = GameMap.areas[mission.area].bases[0];
     const state = {
@@ -47,10 +48,10 @@ const Engine = {
         trail: [base],
       })),
       obstacles: this.lastingObstacles(mission),
-      cleared: {},                      // geräumte Felder: "F6" → Nummer des Roboters
+      cleared: {},                      // geräumte Felder: "A2" → Nummer des Roboters
       items: [],                        // gefundene Dinge, die auf der Karte liegen
-      delivered: {},                    // "F6:rohr" → wie viele wurden hierher gebracht
-      placed: {},                       // "F6:rohr" → [Nummern der Roboter, die das gebracht haben], noch nicht verbaut
+      delivered: {},                    // "C2:rohr" → wie viele wurden hierher gebracht
+      placed: {},                       // "C2:rohr" → [Nummern der Roboter, die das gebracht haben], noch nicht verbaut
       stock: {},                        // Gruppenvorrat
       built: [],                        // { id, at }
       decisions: {},
@@ -145,6 +146,7 @@ const Engine = {
     const problem = decision.check ? decision.check(state, value) : null;
     if (problem) return problem;
     state.decisions[id] = { value, reason: reason || "" };
+    if (decision.apply) decision.apply(state, value);      // manche Entscheidungen verändern die Mission
     this.checkTasks(state);
     return null;
   },
@@ -153,14 +155,14 @@ const Engine = {
   payHint(state, robotId) {
     const robot = state.robots[robotId];
     if (!robot || robot.moved) return "Dieser Roboter war heute schon dran.";
-    const cost = state.rules.hintCost;
+    const cost = Rules.hintPrice(state);
     if (robot.energy < cost) return `Ein Lösungsvorschlag kostet ${cost} Energie. So viel hat der Roboter nicht mehr.`;
     this.spend(robot, cost);
     state.stats.hints++;
     return null;
   },
 
-  /* Nacht: Offene Aufgaben stellen die Uhr vor, danach gibt es neue Energie. */
+  /* Nacht: Offene Aufgaben stellen die Uhr vor, danach gibt es neue Energie, und die Teamregeln beginnen von vorn. */
   endDay(state) {
     this.advanceClock(state, this.nightHours(state));
     if (state.status === "lost") return null;
@@ -170,6 +172,7 @@ const Engine = {
       robot.energy = Math.min(Rules.maxEnergy, robot.energy + Rules.energyPerDay);
       robot.trail = [robot.at];
     }
+    Actions.forgetTeamwork(state);
     return null;
   },
 
@@ -380,8 +383,13 @@ const Engine = {
       `${this.directionNames[robot.facing]} auf ${robot.at}${place ? ` (${place.name})` : ""}.`);
   },
 
-  /* Feldname vor dem Roboter, "" außerhalb der Karte */
+  /* Feldname vor dem Roboter, "" am Rand der Karte und vor der Stadtmauer */
   fieldInFront(robot) {
+    const front = this.nextField(robot);
+    return front && !GameMap.hasWall(robot.at, front) ? front : "";
+  },
+
+  nextField(robot) {
     const { x, y } = GameMap.toPosition(robot.at);
     const [dx, dy] = this.offsets[robot.facing];
     return GameMap.toField(x + dx, y + dy);
@@ -403,21 +411,29 @@ const Engine = {
 
   /* Grund, warum dieser Roboter ein Feld nicht betreten darf, oder null */
   whyBlocked(state, robot, field) {
-    if (!field) return "der Rand der Karte";
+    if (!field) return this.nextField(robot) ? "die Stadtmauer. Hinein und hinaus geht es nur durch die Tore" : "der Rand der Karte";
     const { x, y } = GameMap.toPosition(field);
     if (!GameMap.isInArea(x, y, this.mission(state).area)) return "der Rand der Karte";
     const hero = state.rules.abilities ? Heroes[robot.hero] : {};
     if (hero.flies) return null;
     const terrain = GameMap.terrainAt(x, y);
-    if ("BFM".includes(terrain) && !(hero.enters || "").includes(terrain)) return `${GameMap.terrainNames[terrain]} auf ${field}`;
+    if (!this.isDrivable(state, field) && !(hero.enters || "").includes(terrain)) return `${GameMap.terrainNames[terrain]} auf ${field}`;
     const obstacle = this.obstacleAt(state, field);
     return obstacle ? `${GameMap.obstacleNames[obstacle.kind]} auf ${field}` : null;
   },
 
+  /* Festes Land oder ein fertiger Weg über Berg oder Fluss (siehe GameMap.paths) */
+  isDrivable(state, field) {
+    const { x, y } = GameMap.toPosition(field);
+    if (!"BFM".includes(GameMap.terrainAt(x, y))) return true;
+    const path = GameMap.paths.find(({ at }) => at === field);
+    if (!path) return false;
+    return !path.after || path.after < this.mission(state).nr || state.built.some(({ id }) => id === path.build);
+  },
+
   /* Kann man dieses Feld nur mit einer Fähigkeit betreten? */
   needsAbility(state, field) {
-    const { x, y } = GameMap.toPosition(field);
-    return "BFM".includes(GameMap.terrainAt(x, y)) || Boolean(this.obstacleAt(state, field));
+    return !this.isDrivable(state, field) || Boolean(this.obstacleAt(state, field));
   },
 
   /* Kim landet nur auf freien Feldern: sonst zurück zum letzten freien Feld. */

@@ -18,7 +18,7 @@ const MissionDeiche = {
         ? { at, set: "schaden", what: "material", kind: "schaden", hit: true, amount: 1, mayBeOpen: true }
         : { at, set: "schaden", what: "material", kind: "nichts", hit: false, mayBeOpen: true })),
       builds: [
-        { id: "deich", at: bank, sides: ["reparieren", "gebaeude"], cost: { baumaterial: 1 }, marker: "schaden", text: "Der Deich steht" },
+        { id: "deich", at: bank, sides: ["gebaeude"], cost: { baumaterial: 1 }, marker: "schaden", text: "Der Deich steht" },
         { id: "baum", at: this.forest.slice(0, n), sides: ["baum"], oncePerField: true, text: "Ein Baum ist gepflanzt" },
       ],
       limits: [{ type: "build", what: "baum", name: "Baum", max: MissionTools.fair(n, n - 1) }],
@@ -30,7 +30,7 @@ const MissionDeiche = {
     { id: "9.2", groups: [1, 2, 3], text: "Holt 2 Baumaterial vom Bauhof (G6) und bringt es zu den beschädigten Abschnitten.",
       done: (s) => ["H6", "H7", "H8"].reduce((sum, at) => sum + MissionTools.delivered(s, at, "baumaterial"), 0) >= 2 },
     { id: "9.3", groups: [1, 2, 3, 4, 5], text: "Fahrt das Ufer ab (H6, H7, H8): Wenn ein Abschnitt beschädigt ist, baut dort einen Deich, sonst fahrt weiter.",
-      hint: "Mit „Prüfen“ und „Material“, der Roboter schaut zum Abschnitt. Ein Deich braucht 1 Baumaterial und „Gebäude“ oder „Reparieren“.", done: (s) => MissionTools.isHandled(s, "schaden") },
+      hint: "Mit „Prüfen“ und „Material“, der Roboter schaut zum Abschnitt. Ein Deich braucht 1 Baumaterial und „Gebäude“.", done: (s) => MissionTools.isHandled(s, "schaden") },
     { id: "9.4", groups: [1, 2, 3], text: "Sucht an der Küste (F10) nach einem Tier (Tiere scannen). Ein anderer Roboter bringt es ins Schutzgebiet (D4).",
       hint: "Der 12-seitige Würfel legt fest, wo das Tier ist. Danach „Retten“ und „Tier“.", done: (s) => MissionTools.delivered(s, "D4", "tier") > 0 },
     { id: "9.5", groups: [1, 4], text: (n) => `Pflanzt im Schutzgebiet ${n} Bäume: ${MissionDeiche.forest.slice(0, n).join(", ")}.`, hint: "Je Feld 1 Baum.",

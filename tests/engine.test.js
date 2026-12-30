@@ -1,10 +1,11 @@
 /* Prüft die Spielregeln ohne Browser. Aufruf im Projektordner: node --test tests/ */
 const test = require("node:test");
 const assert = require("node:assert");
-const { GameMap, Commands, Rules, Engine, Missions, Actions } = require("./load-game.js");
+const { GameMap, Commands, Rules, Engine, Missions, Actions, Heroes, Planner } = require("./load-game.js");
 
 function newGame(missionId, options = {}) {
-  return Engine.createState({ missionId, robots: [0, 1], seed: 1, ...options });
+  const { rules, ...others } = options;       // ohne Fähigkeiten, damit die Energie leicht nachzurechnen ist
+  return Engine.createState({ missionId, robots: [0, 1], seed: 1, rules: { abilities: false, ...rules }, ...others });
 }
 
 /* Führt ein Programm aus Namen aus, zum Beispiel "vor sammeln material", und sammelt die Ergebnisse */
@@ -24,14 +25,27 @@ test("Jeder Würfel hat genau 6 Seiten, jeder Name kommt nur einmal vor", () => 
   assert.equal(new Set(keys).size, 36);
 });
 
-test("Kapitel haben 4, 4, 5 und 4 Missionen, davor 6 Tutorials", () => {
-  assert.deepEqual(Missions.chapters.map(({ nr }) => Missions.inChapter(nr).length), [6, 4, 4, 5, 4]);
+test("Kapitel haben 4, 4, 5 und 4 Missionen, dazu gibt es 6 Tutorials", () => {
+  assert.deepEqual(Missions.chapters.map(({ nr }) => Missions.inChapter(nr).length), [4, 4, 5, 4]);
+  assert.equal(Missions.inChapter(0).length, 6);
   assert.deepEqual(Missions.list.filter((m) => m.nr).map((m) => m.nr), Array.from({ length: 17 }, (_, i) => i + 1));
 });
 
 test("Im Tutorial kommt mit jeder Mission eine Würfelgruppe dazu", () => {
   assert.deepEqual(Missions.inChapter(0).map((m) => m.newDice), [1, 2, 3, 4, 5, 6]);
   assert.match(Engine.startTurn(newGame("t1"), 0, Commands.codes("reparieren")), /noch nicht gibt/);
+});
+
+test("Vor jedem Kapitel übt das Tutorial genau die neuen Würfelgruppen", () => {
+  let known = [];
+  for (const { nr, tutorials } of Missions.chapters) {
+    const groups = Missions.diceGroups(Missions.inChapter(nr)[0]).map((group) => group.id);
+    const added = groups.filter((id) => !known.includes(id));
+    const trained = tutorials.map((id) => Missions.byId(id).newDice);
+    assert.ok(added.every((id) => trained.includes(id)), `Kapitel ${nr}`);
+    assert.ok(trained.every((id) => groups.includes(id)), `Kapitel ${nr}`);
+    known = groups;
+  }
 });
 
 test("Die Karte hat 12 × 12 Felder, der Ausschnitt ist der Rand", () => {
@@ -113,10 +127,14 @@ test("Stromausfall bricht das Programm ab und stellt die Uhr vor", () => {
   assert.equal(state.robots[0].at, "D6");
 });
 
-test("Ein Lösungsvorschlag kostet Energie", () => {
+test("Ein Lösungsvorschlag kostet Energie, und jeder weitere kostet mehr", () => {
   const state = newGame("m01");
   assert.equal(Engine.apply(state, { type: "hint", robot: 0 }), null);
   assert.equal(state.robots[0].energy, 10 - Rules.defaults.hintCost);
+  assert.equal(Rules.hintPrice(state), Rules.defaults.hintCost + Rules.defaults.hintStep);
+  assert.equal(Engine.apply(state, { type: "hint", robot: 1 }), null);        // der Preis steigt für die ganze Gruppe
+  assert.equal(state.robots[1].energy, 10 - Rules.defaults.hintCost - Rules.defaults.hintStep);
+  assert.equal(Rules.hintPrice(newGame("t1", { rules: { hintCost: 0 } })), 0);
   state.robots[1].energy = 0;
   assert.match(Engine.apply(state, { type: "hint", robot: 1 }), /kostet/);
 });
@@ -145,6 +163,63 @@ test("Teamregel: Jeder Roboter holt nur seinen Anteil", () => {
   const state = newGame("m01", { robots: [0, 1, 2] });
   const results = run(state, 0, "vor bergen material vor2 sammeln material um vor abladen material um vor sammeln material");
   assert.match(results.at(-1).msg, /Anteil/);
+});
+
+test("Am nächsten Tag gelten die Teamregeln neu: Wer Material gebracht hat, darf damit bauen", () => {
+  const state = newGame("m01");
+  run(state, 0, "vor bergen material vor2 sammeln material um vor abladen material vor um");
+  Engine.apply(state, { type: "endDay" });
+  assert.ok(run(state, 0, "reparieren")[0].ok);
+});
+
+test("Am nächsten Tag darf auch der Entdecker retten", () => {
+  const state = newGame("m05");
+  run(state, 0, "vor2 vor rechts vor2 scannen mensch");
+  Engine.apply(state, { type: "endDay" });
+  state.robots[0].at = state.items[0].at;
+  assert.ok(run(state, 0, "retten mensch")[0].ok);
+});
+
+test("Am nächsten Tag beginnt der Anteil je Roboter von vorn", () => {
+  const state = newGame("m01", { robots: [0, 1, 2] });
+  run(state, 0, "vor bergen material vor2 sammeln material um vor abladen material");
+  Engine.apply(state, { type: "endDay" });
+  assert.ok(run(state, 0, "um vor sammeln material")[2].ok);
+});
+
+test("Ladung von gestern in den Vorrat legen bringt die Teamregel nicht durcheinander", () => {
+  const state = newGame("m05");
+  run(state, 0, "vor2 vor sammeln material");
+  Engine.apply(state, { type: "endDay" });
+  state.robots[0].at = "B6";
+  assert.ok(run(state, 0, "abladen material")[0].ok);
+  assert.equal(state.stock.baumaterial, 1);
+  assert.ok(!state.robots[0].counts["take:baumaterial"]);
+});
+
+test("Medizin wird hergestellt, nicht repariert", () => {
+  const { sides } = newGame("m11").builds.find((b) => b.id === "medizin");
+  assert.deepEqual(sides, ["herstellen"]);
+});
+
+test("Planer: Wiederholungen werden zu Schleifen, das Programm tut dasselbe", () => {
+  const state = newGame("t6");
+  const program = Commands.codes("links links baum vor baum vor baum vor");
+  const short = Planner.shorten(state, program);
+  assert.deepEqual(short, Commands.codes("links links mal3 baum vor schleifenende"));
+  assert.deepEqual(Planner.shorten(newGame("m01"), program), program);           // in Kapitel 1 gibt es noch keine Schleifen
+});
+
+test("Lösungsvorschlag hält die Würfel-Grenze ein", () => {
+  for (const mission of Missions.list) {
+    for (const maxDice of [12, 20]) {
+      const state = newGame(mission.id, { rules: { maxDice } });
+      Planner.openDecisions(state).forEach((event) => Engine.apply(state, event));
+      const program = Planner.suggest(state, 0);
+      assert.ok(program.length <= maxDice, `${mission.id}, Grenze ${maxDice}: ${program.length} Würfel`);
+      if (program.length > 0) assert.equal(Engine.startTurn(state, 0, program), null);
+    }
+  }
 });
 
 test("Schleife und Bedingung: Elektroschrott in Mission 12 finden", () => {
@@ -238,6 +313,18 @@ test("Fähigkeiten wirken nur, wenn sie eingeschaltet sind", () => {
   assert.ok(run(on, 0, "links vor2 vor").every((r) => r.ok)); // Kim fliegt über den Berg …
   assert.equal(on.robots[0].at, "D4");                       // … darf dort aber nicht landen
   const [sammeln, wasser] = Commands.codes("sammeln wasser");
-  assert.equal(Rules.energyCost(sammeln, on.rules, { free: "sammeln wasser" }, wasser), 0);
-  assert.equal(Rules.energyCost(sammeln, off.rules, { free: "sammeln wasser" }, wasser), 1);
+  assert.equal(Rules.energyCost(sammeln, on.rules, { free: ["sammeln wasser"] }, wasser), 0);
+  assert.equal(Rules.energyCost(sammeln, off.rules, { free: ["sammeln wasser"] }, wasser), 1);
+});
+
+test("Jede Figur hat eine Aktion und einen Bau-Würfel kostenlos, jeder Bau-Würfel kommt einmal vor", () => {
+  const rules = { ...Rules.defaults, abilities: true };
+  for (const hero of Heroes) {
+    const [action, build] = hero.free.map((names) => Commands.codes(names));
+    assert.equal(Commands.type(action[0]), "action", hero.name);
+    assert.equal(Commands.type(build[0]), "build", hero.name);
+    assert.equal(Rules.energyCost(action[0], rules, hero, action[1]), 0);
+    assert.equal(Rules.energyCost(build[0], rules, hero), 0);
+  }
+  assert.equal(new Set(Heroes.map((hero) => hero.free[1])).size, 6);
 });

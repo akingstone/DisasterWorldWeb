@@ -1,13 +1,13 @@
 # Missionsplan
 
-Stand 29.12.2026. Ein Kapitel pro Klassenstufe, jedes Kapitel ist ein eigenes, abgeschlossenes Spiel mit Statistik am Ende.
+Stand 30.12.2026. Ein Kapitel pro Klassenstufe, jedes Kapitel ist ein eigenes, abgeschlossenes Spiel mit Statistik am Ende.
 Grundlage ist die Tabelle „Kapitel, Missionen, Aufgaben“. Reihenfolge und Nummern der Missionen sind geblieben,
 nur die Grenzen der Kapitel haben sich verschoben (vorher 5, 5, 4 und 3 Missionen, jetzt 4, 4, 5 und 4).
 Alle Missionen sind im Web spielbar, je eine Datei in `js/shared/missions/`.
 
 | Nr. | Mission | SDG | Bemerkung |
 | --- | --- | --- | --- |
-| | **Kapitel 0: Tutorial** | | eine Mission je Würfelgruppe |
+| | **Tutorial** | | eine Mission je Würfelgruppe, wird vor dem passenden Kapitel angeboten |
 | T1 | Losfahren | – | Bewegung |
 | T2 | Tiere retten | – | Aktion |
 | T3 | Vorräte holen | – | Was |

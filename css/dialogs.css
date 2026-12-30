@@ -1,5 +1,11 @@
 /* Dialogfenster: Ergebnis, Lösung, Hilfe, Einstellungen */
 
+/* ---------- Warten auf den Lösungsvorschlag ---------- */
+.wait { text-align: center; }
+.wait p { margin: 14px 0 0; font-weight: 700; }
+.spinner { width: 54px; height: 54px; margin: 0 auto; border-radius: 50%; border: 6px solid var(--line); border-top-color: var(--accent); animation: spin 1s linear infinite; will-change: transform; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
 /* ---------- Dialoge ---------- */
 .dialog { border: 0; border-radius: 18px; padding: 22px 24px; max-width: min(560px, 92vw); box-shadow: 0 20px 60px rgba(0,0,0,.3); color: var(--ink); }
 .dialog::backdrop { background: rgba(20, 30, 40, .45); }
@@ -15,6 +21,8 @@
 .chapter-missions li { background: #f3efe7; border-radius: 999px; padding: 3px 10px; }
 .chapter-missions li.done { background: #dff0e3; }
 .chapter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
+.robot-count { display: block; margin-bottom: 12px; font-weight: 700; }
+.robot-count .muted { font-weight: 400; }
 .robot-count select { min-height: 40px; border-radius: 8px; border: 1px solid var(--line); padding: 4px 8px; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0; }
 .facts div { background: #f3efe7; border-radius: 10px; padding: 8px 12px; }

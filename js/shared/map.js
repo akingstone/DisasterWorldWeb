@@ -1,192 +1,192 @@
-/* Weltkarte: Gelände, Cluster, Leitungen, Kartenausschnitte und Orte.
-   12 × 12 Felder, Spalten A–L, Zeilen 1–12, Norden ist oben.
-   Ein Feld heißt nach Spalte und Zeile, zum Beispiel "G6".
+/* Weltkarte: Gelände, Cluster, Stadtmauer, Leitungen, Kartenausschnitte und Orte.
+   10 × 6 Felder, Spalten A–J, Zeilen 1–6, Norden ist oben.
+   Ein Feld heißt nach Spalte und Zeile, zum Beispiel "C4".
    Je 2 × 2 Felder bilden ein Cluster. Zwischen allen Feldern ist ein schmaler Abstand für Leitungen.
-   Das Stück Abstand zwischen zwei Nachbarfeldern heißt nach beiden Feldern, zum Beispiel "E4|F4"
+   Das Stück Abstand zwischen zwei Nachbarfeldern heißt nach beiden Feldern, zum Beispiel "C2|D2"
      (das westliche oder nördliche Feld steht vorn). */
 const GameMap = {
 
-  size: 12,
-  columns: "ABCDEFGHIJKL",
+  columns: "ABCDEFGHIJ",
+  rows: 6,
 
   /* Die Karte wächst in Stufen. Jede Mission nennt ihre Stufe (area).
      from, to = linkes oberes und rechtes unteres Feld, bases = Startfelder */
   areas: [
-    { from: "A3", to: "H10", bases: ["D6"] },
-    { from: "A3", to: "H10", bases: ["D6"] },
-    { from: "A3", to: "J11", bases: ["D6"] },
-    { from: "A2", to: "L11", bases: ["K7"] },
-    { from: "A2", to: "L11", bases: ["K7", "D6"] },
+    { from: "A1", to: "F6", bases: ["C4"] },             // 0: Tutorial, Kapitel 1 und 2
+    { from: "A1", to: "H6", bases: ["C4"] },             // 1: Mission 9 und 10, die neue Stadt ist schon zu sehen
+    { from: "A1", to: "J6", bases: ["H4"] },             // 2: ab Mission 11, neue Stadt
+    { from: "A1", to: "J6", bases: ["H4", "C4"] },       // 3: Kapitel 4, beide Städte
   ],
 
   startFacing: "E",      // Blickrichtung am Start: N, E, S oder W
 
   /* Gelände, Zeile für Zeile:
-     B = Berg, W = Wald, E = Erde/Wüste, S = Stadt, F = Fluss/See, M = Meer */
+     B = Berg, W = Wald, G = Wiese, E = Erde/Wüste, S = Stadt, F = Fluss/See, M = Meer
+     Auf Berg, Fluss und Meer kann man nicht fahren, außer es gibt dort einen Weg (paths). */
   terrain: [
-    //A    B    C    D    E    F    G    H    I    J    K    L
-    "B", "B", "B", "B", "B", "B", "B", "B", "E", "B", "B", "B",   // 1
-    "B", "B", "B", "B", "B", "B", "B", "B", "E", "B", "B", "E",   // 2
-    "W", "W", "B", "B", "W", "W", "W", "W", "E", "E", "E", "E",   // 3
-    "W", "W", "W", "W", "W", "W", "W", "W", "F", "F", "F", "E",   // 4
-    "S", "W", "W", "W", "W", "W", "S", "E", "S", "F", "F", "E",   // 5
-    "S", "S", "S", "S", "S", "S", "E", "E", "F", "E", "S", "E",   // 6
-    "S", "S", "S", "S", "W", "E", "E", "S", "F", "F", "E", "E",   // 7
-    "S", "S", "S", "S", "W", "E", "E", "E", "F", "E", "S", "S",   // 8
-    "S", "S", "S", "E", "E", "E", "E", "E", "E", "F", "E", "E",   // 9
-    "S", "W", "W", "W", "E", "E", "E", "E", "E", "F", "E", "E",   // 10
-    "M", "M", "M", "M", "M", "M", "M", "M", "M", "M", "M", "M",   // 11
-    "M", "M", "M", "M", "M", "M", "M", "M", "M", "M", "M", "M",   // 12
+    //A    B    C    D    E    F    G    H    I    J
+    "G", "G", "G", "F", "B", "B", "G", "B", "B", "E",   // 1
+    "S", "S", "G", "W", "F", "G", "F", "F", "G", "E",   // 2
+    "G", "S", "S", "S", "G", "F", "F", "S", "G", "G",   // 3
+    "G", "S", "S", "S", "G", "S", "F", "S", "G", "G",   // 4
+    "G", "G", "S", "S", "E", "E", "F", "S", "E", "E",   // 5
+    "M", "M", "M", "M", "M", "M", "M", "M", "M", "M",   // 6
   ],
 
-  terrainNames: { B: "Berg", W: "Wald", E: "Erde", S: "Stadt", F: "Fluss", M: "Meer" },
+  terrainNames: { B: "Berg", W: "Wald", G: "Wiese", E: "Erde", S: "Stadt", F: "Fluss", M: "Meer" },
 
-  /* Die 6 × 6 Cluster, Zeile für Zeile von Nordwesten nach Südosten. Die 4 Felder eines Clusters
+  /* Wege über Berg oder Fluss. after = frei, sobald die Mission mit dieser Nummer gelöst ist,
+     build = oder sobald dieses Bauwerk in der laufenden Mission steht. Ohne after ist der Weg immer frei. */
+  paths: [
+    { at: "E1" },                                        // Mess- und Bergstation
+    { at: "F1" },
+    { at: "E2", after: 7, build: "bruecke" },            // Brücke
+    { at: "G4", after: 10 },                             // Bahn über das Wasserkraftwerk
+  ],
+
+  /* Die Mauer der sicheren Stadt läuft außen um diese Felder. Nur durch die Tore kommt ein Roboter hinein und hinaus.
+     Ein Tor heißt wie eine Leitung nach den beiden Feldern. Wer ein Tor versetzen will, ändert nur diese Zeile.
+     Durch die Mauer kann man auch nicht prüfen, bergen oder bauen, und wegen der Schutzkuppel nicht darüberfliegen. */
+  city: { fields: ["C3", "D3", "C4", "D4"], gates: ["B4|C4", "D4|E4"] },
+
+  /* Hier wird jede Ladung zum Gruppenvorrat: Forschungszentrum und neue Basis */
+  depots: ["D4", "H4"],
+
+  /* Die 5 × 3 Cluster, Zeile für Zeile von Nordwesten nach Südosten. Die 4 Felder eines Clusters
      gehören zusammen, auf dem Spielbrett sind sie später ein drehbares Kartenteil.
      missions = diese Missionen verbessern das Cluster. Alle 4 Felder verändern sich gemeinsam:
      erst zerstört, dann im Aufbau, nach der letzten Mission aufgeblüht. Ohne missions bleibt es, wie es ist. */
   clusterSize: 2,
   clusters: [
-    // Zeile 1–2, Spalten A–B, C–D, E–F, G–H, I–J, K–L
-    { name: "Westgipfel" },
-    { name: "Nordgipfel" },
-    { name: "Nordgipfel" },
-    { name: "Nordgipfel" },
-    { name: "Bergquelle", missions: [16] },
-    { name: "Ostgipfel" },
-    // Zeile 3–4
-    { name: "Bauernhof" },
-    { name: "Schutzgebiet", missions: [9] },
-    { name: "Forst und Wasserleitung", missions: [2, 7] },
-    { name: "Brücke", missions: [7] },
-    { name: "Bergstation", missions: [7] },
+    // Zeile 1–2, Spalten A–B, C–D, E–F, G–H, I–J
+    { name: "Fabrik und Arbeiter", missions: [1, 3] },
+    { name: "Quelle und Forst", missions: [2, 9] },
+    { name: "Brücke und Bergstation", missions: [7, 9] },
+    { name: "Stausee", missions: [9] },
     { name: "Rebellen", missions: [15, 16] },
+    // Zeile 3–4
+    { name: "Gärten und Schule", missions: [3, 5, 6] },
+    { name: "Sichere Stadt" },
+    { name: "Flüchtlinge", missions: [4, 14] },
+    { name: "Kolonie und neue Basis", missions: [11, 13] },
+    { name: "Platz und Lager", missions: [13, 14] },
     // Zeile 5–6
-    { name: "Forschung", missions: [6] },
-    { name: "Alte Basis" },
-    { name: "Fabrik und Gärten", missions: [1, 4] },
-    { name: "Arbeiter und Bauhof", missions: [1, 4] },
-    { name: "Wasserkraft" },
-    { name: "Container-Kolonie", missions: [11, 13] },
-    // Zeile 7–8
-    { name: "Schule", missions: [6] },
-    { name: "Krankenhaus", missions: [11] },
-    { name: "Solar und Vorräte", missions: [3] },
-    { name: "Flüchtlinge und Brunnen", missions: [2, 5] },
+    { name: "Solaranlage und Sendemast", missions: [5, 6, 8] },
+    { name: "Recycling und Kläranlage", missions: [5, 8] },
+    { name: "Ödland und Alte Stadt", missions: [9, 10, 17] },
     { name: "Hafen der neuen Stadt", missions: [10] },
-    { name: "Neue Basis und Markt", missions: [12, 13] },
-    // Zeile 9–10
-    { name: "Sendemast und Kläranlage", missions: [6, 8] },
-    { name: "Recycling", missions: [8] },
-    { name: "Ödland", missions: [17] },
-    { name: "Handelshafen", missions: [10] },
-    { name: "Ruinen", missions: [17] },
-    { name: "Wüste und Alte Stadt", missions: [14, 17] },
-    // Zeile 11–12
-    { name: "Meer", missions: [8] },
-    { name: "Meer", missions: [8] },
-    { name: "Meer", missions: [8] },
-    { name: "Meer", missions: [8] },
-    { name: "Meer", missions: [8] },
-    { name: "Meer", missions: [8] },
+    { name: "Wüste", missions: [12, 17] },
   ],
   clusterStates: { ruined: "zerstört", growing: "im Aufbau", thriving: "aufgeblüht" },
 
   /* Leitungen, die über mehrere Missionen auf der Karte liegen. area = ab dieser Stufe sichtbar,
      after = in Betrieb, sobald die Mission mit dieser Nummer gelöst ist, vorher trocken oder ohne Strom,
-     hidden = vorher noch gar nicht da. */
+     hidden = vorher noch gar nicht da, broken = in dieser Mission außer Betrieb. */
   lines: [
-    { kind: "wasser", area: 0, after: 2, at: ["E3|F3", "E4|F4", "E5|F5", "E6|F6", "F6|F7", "G6|G7"] },     // von den Bergen zum Brunnen
-    { kind: "wasser", area: 0, after: 4, hidden: true, at: ["F4|F5"] },                                      // Bewässerung der Gärten
-    { kind: "strom",  area: 0, after: 3, hidden: true, at: ["F7|G7", "F8|G8", "F9|G9"] },                    // Solaranlage und Flüchtlinge
-    { kind: "strom",  area: 2, after: 10, hidden: true, at: ["G9|G10", "H9|H10"] },                          // zum Hafen
-    { kind: "wasser", area: 3, after: 13, hidden: true, at: ["J6|J7", "K6|K7"] },                            // vom Fluss in die Kolonie
-    { kind: "strom",  area: 3, after: 0, at: ["K6|L6", "K5|L5", "K4|L4"] },                                  // von der Kolonie nach Norden
-    { kind: "strom",  area: 4, after: 16, hidden: true, at: ["K3|L3"] },                                     // zum Rebellen-Lager
+    { kind: "wasser", area: 0, after: 2, at: ["C1|D1", "C2|D2", "C1|C2", "B1|B2"] },             // von der Quelle zu den Arbeitern
+    { kind: "wasser", area: 0, after: 3, hidden: true, at: ["B1|C1"] },                          // Bewässerung des Gewächshauses
+    { kind: "strom",  area: 0, after: 5, at: ["A4|A5", "B4|B5"] },                               // von der Solaranlage zur Stadt
+    { kind: "strom",  area: 1, after: 10, hidden: true, at: ["E4|E5", "F4|F5"] },                // zum Hafen
+    { kind: "wasser", area: 2, after: 13, hidden: true, at: ["H3|H4", "I3|I4"] },                // vom Fluss in die Kolonie
+    { kind: "strom",  area: 2, after: 0, broken: 15, at: ["I5|J5", "I4|J4", "I3|J3"] },          // von der Wüste nach Norden
+    { kind: "strom",  area: 3, after: 16, hidden: true, at: ["J1|J2"] },                         // zum Rebellen-Lager
   ],
   lineNames: { wasser: "Wasserleitung", strom: "Stromleitung" },
 
   /* Orte. area = ab dieser Stufe auf der Karte.
      stages = der Ort verändert sich, sobald die Mission mit dieser Nummer gelöst ist. */
   places: [
-    { at: "D6",  name: "Basis", icon: "🏠", area: 0 },
-    { at: "E6",  name: "Reparatur-Station", icon: "🔧", area: 0 },
-    { at: "B6",  name: "Forschungszentrum", icon: "🔬", area: 0 },
-    { at: "A6",  name: "Pflanzen-Labor", icon: "🧪", area: 0 },
-    { at: "A8",  name: "Schule", icon: "🎓", area: 0 },
-    { at: "C8",  name: "Krankenhaus", icon: "🏥", area: 0 },
-    { at: "A9",  name: "Sendemast", icon: "🗼", area: 0 },
-    { at: "C9",  name: "Recyclinganlage", icon: "♻️", area: 0 },
-    { at: "A10", name: "Kläranlage", icon: "🚰", area: 0 },
-    { at: "G5",  name: "Arbeiter-Lager", icon: "⛺", area: 0,
-      stages: [{ after: 1, name: "Arbeiter-Siedlung", icon: "🏘️" }, { after: 4, name: "Arbeiter-Dorf", icon: "🏡" }] },
-    { at: "F5",  name: "Gärten", icon: "🥀", area: 0, stages: [{ after: 4, name: "Gärten", icon: "🥕" }] },
-    { at: "F6",  name: "Fabrik", icon: "🏚️", area: 0, stages: [{ after: 1, name: "Fabrik", icon: "🏭" }] },
-    { at: "G6",  name: "Bauhof", icon: "🧱", area: 0 },
-    { at: "G8",  name: "Flüchtlings-Lager", icon: "⛺", area: 0,
-      stages: [{ after: 5, name: "Flüchtlings-Siedlung", icon: "🏘️" }] },
-    { at: "G7",  name: "Brunnen", icon: "🪣", area: 0, stages: [{ after: 2, name: "Brunnen", icon: "⛲" }] },
-    { at: "F8",  name: "Rationslager", icon: "📦", area: 0 },
-    { at: "F7",  name: "Solarfläche", icon: "🏜️", area: 0, stages: [{ after: 3, name: "Solaranlage", icon: "☀️" }] },
-    { at: "E3",  name: "Forst", icon: "🌲", area: 2 },
-    { at: "G3",  name: "Brücke", icon: "🌉", area: 2 },
-    { at: "I3",  name: "Mess-Station", icon: "📍", area: 2, stages: [{ after: 7, name: "Mess-Station", icon: "🌡️" }] },
-    { at: "I5",  name: "Wasserkraftwerk", icon: "💧", area: 2 },
-    { at: "B3",  name: "Bauernhof", icon: "🚜", area: 2 },
-    { at: "G9",  name: "Ödland-Station", icon: "🛖", area: 2 },
-    { at: "I10", name: "Alte-Stadt-Überreste", icon: "🏚️", area: 2 },
-    { at: "H10", name: "Hafenplatz", icon: "📍", area: 2, stages: [{ after: 10, name: "Hafen", icon: "⚓" }] },
-    { at: "C4",  name: "Schutzgebiet", icon: "🏞️", area: 2 },
-    { at: "D4",  name: "Schutzgebiet", icon: "🏞️", area: 2 },
-    { at: "K7",  name: "Neue Basis", icon: "🏠", area: 3 },
-    { at: "K6",  name: "Container-Kolonie", icon: "🚛", area: 3,
-      stages: [{ after: 12, name: "Kolonie-Siedlung", icon: "🏘️" }, { after: 13, name: "Kolonie-Dorf", icon: "🏡" }] },
-    { at: "J8",  name: "Hafen", icon: "⚓", area: 3 },
-    { at: "K8",  name: "Platz", icon: "🌿", area: 3 },
-    { at: "L8",  name: "Stadtrand", icon: "📦", area: 3 },
-    { at: "K9",  name: "Drittes Lager", icon: "📦", area: 3 },
-    { at: "L7",  name: "Trümmerfeld", icon: "🏚️", area: 3, stages: [{ after: 12, name: "Recyclinganlage", icon: "♻️" }] },
-    { at: "L9",  name: "Wüsten-Station", icon: "🛖", area: 3 },
-    { at: "L3",  name: "Rebellen-Lager", icon: "⛺", area: 3, stages: [{ after: 16, name: "Rebellen-Siedlung", icon: "🏘️" }] },
-    { at: "I2",  name: "Quelle", icon: "⛲", area: 3 },
-    { at: "K10", name: "Alte Stadt", icon: "🏚️", area: 3 },
+    // in der sicheren Stadt
+    { at: "C4", name: "Basis", icon: "🏠", area: 0 },
+    { at: "D4", name: "Forschungszentrum", icon: "🔬", area: 0 },
+    { at: "C3", name: "Rationslager der Stadt", icon: "📦", area: 0 },
+    { at: "D3", name: "Pflanzen-Labor", icon: "🧪", area: 0 },
+    // rund um die Stadt
+    { at: "A1", name: "Bauernhof", icon: "🚜", area: 0 },
+    { at: "B1", name: "Acker", icon: "🥀", area: 0, stages: [{ after: 3, name: "Gewächshaus", icon: "🥬" }] },
+    { at: "D1", name: "Quelle", icon: "⛲", area: 0 },
+    { at: "E1", name: "Bergstation", icon: "📍", area: 0, stages: [{ after: 7, name: "Mess-Station", icon: "🌡️" }] },
+    { at: "F1", name: "Bergstation", icon: "⛰️", area: 0 },
+    { at: "A2", name: "Fabrik", icon: "🏚️", area: 0, stages: [{ after: 1, name: "Fabrik", icon: "🏭" }] },
+    { at: "B2", name: "Arbeiter-Lager", icon: "⛺", area: 0,
+      stages: [{ after: 1, name: "Arbeiter-Siedlung", icon: "🏘️" }, { after: 3, name: "Arbeiter-Dorf", icon: "🏡" }] },
+    { at: "C2", name: "Bauhof", icon: "🧱", area: 0 },
+    { at: "D2", name: "Forst", icon: "🌲", area: 0 },
+    { at: "E2", name: "Kaputte Brücke", icon: "🚧", area: 0, stages: [{ after: 7, name: "Brücke", icon: "🌉" }] },
+    { at: "A3", name: "Gärten", icon: "🥕", area: 0 },
+    { at: "B3", name: "Krankenhaus", icon: "🏥", area: 0 },
+    { at: "A4", name: "Kompostplatz", icon: "🍂", area: 0, stages: [{ after: 5, name: "Biogasanlage", icon: "♨️" }] },
+    { at: "B4", name: "Schule", icon: "🎓", area: 0 },
+    { at: "E4", name: "Rationslager", icon: "📦", area: 0 },
+    { at: "F4", name: "Flüchtlings-Lager", icon: "⛺", area: 0, stages: [{ after: 4, name: "Flüchtlings-Siedlung", icon: "🏘️" }] },
+    { at: "A5", name: "Solarfläche", icon: "🏜️", area: 0, stages: [{ after: 5, name: "Solaranlage", icon: "☀️" }] },
+    { at: "B5", name: "Sendemast", icon: "🗼", area: 0 },
+    { at: "C5", name: "Recyclinganlage", icon: "♻️", area: 0 },
+    { at: "D5", name: "Kläranlage", icon: "🚰", area: 0 },
+    { at: "E5", name: "Ödland-Station", icon: "🛖", area: 0 },
+    { at: "F5", name: "Alte Stadt", icon: "🏚️", area: 0, stages: [{ after: 10, name: "Hafen", icon: "⚓" }] },
+    // ab Mission 9
+    { at: "E3", name: "Schutzgebiet", icon: "🏞️", area: 1 },
+    { at: "C1", name: "Schutzgebiet", icon: "🏞️", area: 1 },
+    { at: "F2", name: "Schutzgebiet", icon: "🏞️", area: 1 },
+    { at: "G1", name: "Schutzgebiet", icon: "🏞️", area: 1 },
+    { at: "G4", name: "Wasserkraftwerk", icon: "💧", area: 1 },
+    { at: "H4", name: "Neue Basis", icon: "🏠", area: 1 },
+    { at: "H5", name: "Hafen der neuen Stadt", icon: "⚓", area: 1 },
+    { at: "H3", name: "Container-Kolonie", icon: "🚛", area: 1,
+      stages: [{ after: 11, name: "Kolonie-Siedlung", icon: "🏘️" }, { after: 13, name: "Kolonie-Dorf", icon: "🏡" }] },
+    // ab Mission 11
+    { at: "I3", name: "Platz", icon: "🌿", area: 2 },
+    { at: "J3", name: "Kräuterfeld", icon: "🌱", area: 2 },
+    { at: "I4", name: "Zweites Lager", icon: "📦", area: 2 },
+    { at: "J4", name: "Drittes Lager", icon: "📦", area: 2 },
+    { at: "I5", name: "Trümmerfeld", icon: "🏚️", area: 2, stages: [{ after: 12, name: "Neue Recyclinganlage", icon: "♻️" }] },
+    { at: "J5", name: "Wüsten-Station", icon: "🛖", area: 2 },
+    { at: "I2", name: "Wasserstelle", icon: "🪣", area: 2 },
+    { at: "J2", name: "Grenzland", icon: "🌾", area: 2 },
+    { at: "J1", name: "Rebellen-Lager", icon: "⛺", area: 2, stages: [{ after: 16, name: "Rebellen-Siedlung", icon: "🏘️" }] },
   ],
 
   /* Hindernisse, die über mehrere Missionen liegen bleiben.
      from = ab dieser Mission sichtbar, until = in dieser Mission werden sie geräumt. */
   lastingObstacles: [
-    { at: "F6",  kind: "truemmer", from: 1,  until: 1 },
-    { at: "E4",  kind: "geroell",  from: 1,  until: 2 },
-    { at: "H6",  kind: "muell",    from: 6,  until: 9 },
-    { at: "G10", kind: "truemmer", from: 6,  until: 10 },
-    { at: "L6",  kind: "muell",    from: 11, until: 12 },
-    { at: "L7",  kind: "truemmer", from: 11, until: 12 },
-    { at: "K3",  kind: "geroell",  from: 11, until: 15 },
-    { at: "I2",  kind: "truemmer", from: 11, until: 16 },
+    { at: "A2", kind: "truemmer", from: 1,  until: 1 },
+    { at: "D2", kind: "geroell",  from: 1,  until: 2 },
+    { at: "I5", kind: "truemmer", from: 11, until: 12 },
+    { at: "J2", kind: "geroell",  from: 11, until: 15 },
+    { at: "I2", kind: "truemmer", from: 11, until: 16 },
   ],
 
   obstacleNames: { truemmer: "Trümmer", geroell: "Geröll", muell: "Müll" },
 
   /* ---------- Umrechnen und Nachschlagen ---------- */
 
-  /* "G6" → { x: 6, y: 5 } */
+  /* "C4" → { x: 2, y: 3 } */
   toPosition(field) {
     return { x: this.columns.indexOf(field[0]), y: Number(field.slice(1)) - 1 };
   },
 
-  /* 6, 5 → "G6" (außerhalb der Karte: "") */
+  /* 2, 3 → "C4" (außerhalb der Karte: "") */
   toField(x, y) {
     return this.isInside(x, y) ? this.columns[x] + (y + 1) : "";
   },
 
   isInside(x, y) {
-    return x >= 0 && y >= 0 && x < this.size && y < this.size;
+    return x >= 0 && y >= 0 && x < this.columns.length && y < this.rows;
+  },
+
+  /* ---------- Stadtmauer ---------- */
+  isInCity(field) { return this.city.fields.includes(field); },
+
+  /* Steht zwischen diesen zwei Nachbarfeldern die Mauer? */
+  hasWall(a, b) {
+    return this.isInCity(a) !== this.isInCity(b) && !this.city.gates.includes(this.between(a, b));
   },
 
   /* Das Cluster, in dem ein Feld liegt */
   clusterOf(field) {
     const { x, y } = this.toPosition(field);
-    const perRow = this.size / this.clusterSize;
+    const perRow = this.columns.length / this.clusterSize;
     return this.clusters[Math.floor(y / this.clusterSize) * perRow + Math.floor(x / this.clusterSize)];
   },
 
@@ -201,8 +201,9 @@ const GameMap = {
   improvedBy(mission) {
     const names = this.clusters
       .filter((cluster, index) => {
-        const x = (index % (this.size / this.clusterSize)) * this.clusterSize;
-        const y = Math.floor(index / (this.size / this.clusterSize)) * this.clusterSize;
+        const perRow = this.columns.length / this.clusterSize;
+        const x = (index % perRow) * this.clusterSize;
+        const y = Math.floor(index / perRow) * this.clusterSize;
         const isVisible = [0, 1].some((dx) => [0, 1].some((dy) => this.isInArea(x + dx, y + dy, mission.area)));
         return isVisible && (cluster.missions || []).includes(mission.nr);
       })
@@ -210,7 +211,7 @@ const GameMap = {
     return [...new Set(names)];
   },
 
-  /* Der Abstand zwischen zwei Nachbarfeldern: "F4", "E4" → "E4|F4" ("" am Rand der Karte) */
+  /* Der Abstand zwischen zwei Nachbarfeldern: "D2", "C2" → "C2|D2" ("" am Rand der Karte) */
   between(a, b) {
     if (!a || !b) return "";
     const [p, q] = [this.toPosition(a), this.toPosition(b)];
@@ -219,10 +220,10 @@ const GameMap = {
 
   isLine(site) { return site.includes("|"); },
 
-  /* "E4|F4" → ["E4", "F4"], "F6" → ["F6"] */
+  /* "C2|D2" → ["C2", "D2"], "A2" → ["A2"] */
   fieldsOf(site) { return site.split("|"); },
 
-  /* Für Texte: "E4|F4" → "Leitung zwischen E4 und F4", "F6" → "F6" */
+  /* Für Texte: "C2|D2" → "Leitung zwischen C2 und D2", "A2" → "A2" */
   siteName(site) {
     return this.isLine(site) ? `Leitung zwischen ${this.fieldsOf(site).join(" und ")}` : site;
   },
@@ -230,13 +231,13 @@ const GameMap = {
   /* Leitungen zu Beginn dieser Mission: [{ at, kind, works }] */
   linesFor(mission) {
     return this.lines
-      .map((line) => ({ ...line, works: line.after < mission.nr || line.after === 0 }))
+      .map((line) => ({ ...line, works: (line.after < mission.nr || line.after === 0) && line.broken !== mission.nr }))
       .filter((line) => line.area <= mission.area && (line.works || !line.hidden))
       .flatMap(({ at, kind, works }) => at.map((site) => ({ at: site, kind, works })));
   },
 
   terrainAt(x, y) {
-    return this.terrain[y * this.size + x];
+    return this.terrain[y * this.columns.length + x];
   },
 
   /* Liegt das Feld auf dem Kartenausschnitt dieser Stufe? */

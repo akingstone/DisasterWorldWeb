@@ -45,7 +45,8 @@
 .stones { display: flex; gap: 2px; margin: 4px 0 2px; grid-row: 2; grid-column: 1 / -1; }
 .stone { flex: 0 1 9px; aspect-ratio: 1; min-width: 0; border-radius: 50%; border: 1.5px solid var(--c); }
 .stone.full { background: var(--c); }
-.base-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.base-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; }
+.base-pick .small-btn { min-height: 34px; padding: 4px 8px; }
 .base-pick:empty { display: none; }
 .small-btn.chosen { border: 2px solid var(--accent); font-weight: 700; }
 
@@ -89,10 +90,21 @@
 .slot { position: relative; display: grid; gap: 2px; }
 .slot .die { width: 100%; }
 .slot { scroll-margin: 8px 0; }
+.program .die, .slot .empty { height: var(--die, 50px); }
+/* viele Würfel: erst kleiner, dann nur noch das Zeichen */
+.program.small { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 4px; }
+.program.small .die-icon { font-size: 14px; }
+.program.small .die-label { font-size: 9.5px; }
+.program.small .die-shape { display: none; }
+.program.icons { grid-template-columns: repeat(auto-fill, minmax(calc(var(--die) + 6px), 1fr)); gap: 3px 4px; padding: 4px; }
+.program.icons .die { padding: 0; border-radius: 6px; }
+.program.icons .die-label, .program.icons .slot-nr, .program.icons .empty { font-size: 0; }
+.program.icons .slot-res { width: 14px; height: 14px; font-size: 9px; }
+.program.icons .slot.joined::after { top: 30%; left: -5px; width: 6px; height: 6px; }
 /* Würfel, die zusammen einen Befehl bilden, hängen aneinander */
 .slot.joined::after { content: ""; position: absolute; left: -8px; top: 22px; width: 10px; height: 12px; background: #1d3b4a; border-radius: 3px; }
 .slot-nr { position: absolute; top: 1px; right: 5px; font-size: 10px; color: #fff; font-weight: 700; pointer-events: none; }
-.slot .empty { display: grid; place-items: center; height: 56px; border: 2px dashed #cfc6b8; border-radius: 10px; font-size: 11px; color: var(--muted); text-align: center; }
+.slot .empty { display: grid; place-items: center; border: 2px dashed #cfc6b8; border-radius: 10px; font-size: 11px; color: var(--muted); text-align: center; }
 .slot-res { position: absolute; top: -5px; left: -5px; font-size: 12px; font-weight: 900; background: #fff; border-radius: 50%; width: 19px; height: 19px; display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.25); pointer-events: none; }
 .die.selected { outline: 4px solid #1d3b4a; outline-offset: 1px; }
 .die.current { outline: 4px solid #ffd400; outline-offset: 1px; }
@@ -119,13 +131,19 @@
 .log li.err::before { content: "⚠"; color: var(--err); font-weight: 900; }
 .log-nr { flex: none; min-width: 22px; height: 22px; border-radius: 6px; background: #1d3b4a; color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
 
+/* ---------- iPad hochkant ---------- */
+@media (min-width: 651px) and (max-width: 999px) {
+  .robots { grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); }
+  .robot-tab { border-left-width: 6px; font-size: 14px; }
+  .run-bar .small-btn { font-size: 13px; padding: 4px 8px; }
+}
+
 /* ---------- Laptop und iPad quer ---------- */
 /* Je Würfel eine Zeile mit allen 6 Seiten, der Name steht davor. Alles etwas flacher, damit das Raster Platz hat. */
 @media (min-width: 1000px) {
   .robots { grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 5px; }
   .robot-tab { border-left-width: 6px; padding: 5px 4px; column-gap: 0; font-size: 13px; }
   .robot-energy { font-size: 12px; letter-spacing: -.5px; }
-  .program .die, .program .empty { height: 50px; }
   .robots { margin-bottom: 6px; }
   .program { margin: 4px 0; }
   /* alle Knöpfe in einer Reihe */
@@ -138,4 +156,22 @@
   .dice-group .group-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .dice-group .g-cost { display: block; line-height: 1.15; }
   .dice .dice-group .die { height: 45px; }
+}
+/* Schmaler Laptop, iPad quer: Kopf und Knöpfe bleiben in einer Zeile */
+@media (min-width: 1000px) and (max-width: 1400px) {
+  .program-head { flex-wrap: nowrap; }
+  .program-head h2 { font-size: 15px; white-space: nowrap; }
+  .prog-info { font-size: 12px; white-space: nowrap; }
+  .base-pick { flex-wrap: nowrap; }
+  .base-pick span { display: none; }
+  .edit-row { flex-wrap: nowrap; gap: 4px; }
+  .edit-row .small-btn, .base-pick .small-btn { padding: 4px 6px; font-size: 12px; }
+  .run-bar button { font-size: 12px; padding: 4px 6px; }
+}
+@media (min-width: 1000px) and (max-width: 1250px) {
+  .long { display: none; }
+  .robots { grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 4px; }
+  .robot-tab { font-size: 12px; }
+  .program-head { gap: 4px; }
+  .program-head h2 { font-size: 13px; }
 }

@@ -3,18 +3,22 @@
 const Rules = {
 
   /* Hochzählen, wenn alte Programme nach einer Regeländerung nicht mehr passen (siehe Game.open) */
-  version: 2,
+  version: 4,
 
   defaults: {
-    maxDice: 0,          // höchstens so viele Würfel im Programm, 0 = keine Grenze
+    maxDice: -1,         // höchstens so viele Würfel im Programm: -1 = jede Mission hat ihre eigene Grenze, 0 = keine Grenze
     startEnergy: 0,      // Energie zu Beginn der Mission, 0 = nach Zahl der Roboter (siehe unten)
     scanCost: 1,         // Energie für einmal Prüfen oder Scannen
-    hintCost: 2,         // Energie für einen Lösungsvorschlag (im Tutorial kostenlos)
+    hintCost: 2,         // Energie für den ersten Lösungsvorschlag der Mission (im Tutorial kostenlos)
+    hintStep: 1,         // so viel teurer wird jeder weitere Vorschlag in derselben Mission,
+    hintMax: 4,          // aber nie teurer als das. Ohne Obergrenze kann eine große Gruppe ihn bald nicht mehr bezahlen
     clockOn: true,       // Katastrophen-Uhr läuft (im Tutorial nie)
     clockPerTask: true,  // Nacht: true = 1 Stunde je offener Aufgabe, false = immer nur 1 Stunde
     openMarkers: true,   // Kapitel 2: Marker liegen offen, eine Sequenz reicht
-    abilities: false,    // Fähigkeiten der Held:innen
+    abilities: true,     // Fähigkeiten der Held:innen
   },
+
+  diceByMission: -1,
 
   minRobots: 2,
   maxRobots: 6,
@@ -46,8 +50,13 @@ const Rules = {
     return this.specialCosts[key] ?? this.groupCosts[Commands.type(code)];
   },
 
-  /* hero.free nennt einen Würfel ("reparieren") oder ein Paar ("sammeln wasser") */
+  /* hero.free nennt Würfel ("reparieren") oder Paare ("sammeln wasser") */
   isFree(hero, key, object) {
-    return hero.free === key || (Boolean(object) && hero.free === `${key} ${Commands.key(object)}`);
+    return hero.free.includes(key) || (Boolean(object) && hero.free.includes(`${key} ${Commands.key(object)}`));
+  },
+
+  /* Preis für den nächsten Lösungsvorschlag. Es zählen die Vorschläge der ganzen Gruppe in dieser Mission. */
+  hintPrice({ rules, stats }) {
+    return rules.hintCost ? Math.min(rules.hintMax, rules.hintCost + stats.hints * rules.hintStep) : 0;
   },
 };

@@ -5,7 +5,8 @@
      { steps: [["G6", "sammeln material"], ["F6", "abladen material"]] }
    ">F6" heißt: stell dich neben F6 und schau dorthin. Das geht auch mit einer Leitung: ">E4|F4". Was ein Roboter wegen der Teamregeln
    nicht darf, meldet die Engine, dann probiert der Planer den nächsten Auftrag.
-   Der Planer sucht den kürzesten Weg, macht daraus Code-Würfel und lässt sie von der Engine ausführen. */
+   Der Planer sucht den kürzesten Weg, macht daraus Code-Würfel und lässt sie von der Engine ausführen.
+   Was sich wiederholt, wird am Ende zu einer Schleife (shorten). */
 const Planner = {
 
   maxDays: 10,
@@ -55,9 +56,12 @@ const Planner = {
   },
 
   /* ---------- Ein ganzer Zug: mehrere Aufträge hintereinander ----------
-     quota = höchstens so viele Aufträge */
+     quota = höchstens so viele Aufträge
+     Die Würfel-Grenze gilt für das fertige Programm mit Schleifen, deshalb ist sie beim Ausprobieren aus. */
   planTurn(state, robotId, quota, backwards) {
-    let current = state;
+    const { maxDice } = state.rules;
+    const fits = (dice) => !maxDice || this.shorten(state, dice).length <= maxDice;
+    let current = { ...state, rules: { ...state.rules, maxDice: 0 } };
     const program = [];
     for (let count = 0; count < quota && current.status === "playing"; count++) {
       let result = null;
@@ -65,14 +69,54 @@ const Planner = {
       const jobs = Engine.mission(state).plan(current, current.robots[robotId]);
       for (job of backwards ? jobs.reverse() : jobs) {
         result = this.tryJob(current, robotId, job);
-        if (result) break;
+        if (result && fits([...program, ...result.program])) break;
+        result = null;
       }
       if (!result) break;
       current = result.state;
       program.push(...result.program);
       if (job.last) break;
     }
-    return program;
+    return this.shorten(state, program);
+  },
+
+  /* ---------- Wiederholungen durch Schleifen ersetzen ----------
+     Ergebnis: dasselbe Programm mit möglichst wenigen Würfeln. Schleifen stecken dabei nie ineinander.
+     Gerechnet wird von hinten: best[i] ist die kürzeste Schreibweise ab dem Befehl i. */
+  shorten(state, program) {
+    if (!Missions.diceGroups(Engine.mission(state)).some((group) => group.type === "loop")) return program;
+    const commands = this.splitCommands(program);
+    const [end] = Commands.codes("schleifenende");
+    const loops = Commands.groups.find((group) => group.type === "loop").sides.filter((side) => side.times);
+    const same = (a, b, length) => commands.slice(a, a + length).join() === commands.slice(b, b + length).join();
+    const best = [];
+    best[commands.length] = [];
+    for (let i = commands.length - 1; i >= 0; i--) {
+      best[i] = [...commands[i], ...best[i + 1]];
+      for (let length = 1; i + 2 * length <= commands.length; length++) {
+        let times = 1;
+        while (same(i, i + times * length, length) && i + (times + 1) * length <= commands.length) {
+          times++;
+          const loop = loops.find((side) => side.times === times);
+          if (!loop) break;
+          const shorter = [...Commands.codes(loop.key), ...commands.slice(i, i + length).flat(), end, ...best[i + times * length]];
+          if (shorter.length < best[i].length) best[i] = shorter;
+        }
+      }
+    }
+    return best[0];
+  },
+
+  /* Programm → Liste der Befehle, „Wenn … Ende“ bleibt ein Stück */
+  splitCommands(program) {
+    const { size, blocks } = Commands.parse(program);
+    const commands = [];
+    for (let i = 0; i < program.length;) {
+      const next = blocks[i] ? blocks[i].end + 1 : i + size[i];
+      commands.push(program.slice(i, next));
+      i = next;
+    }
+    return commands;
   },
 
   /* ---------- Die ganze Mission ----------

@@ -41,7 +41,7 @@ const Panels = {
     const { state } = Game;
     const mission = Game.mission();
     const { run } = Game;
-    const place = Game.isTest() ? "Testmission" : `Kapitel ${mission.chapter} · Mission ${run.missions.indexOf(mission.id) + 1} von ${run.missions.length}`;
+    const place = Game.isTest() ? "Testmission" : `${Game.isTutorial() ? "Tutorial" : `Kapitel ${mission.chapter}`} · Mission ${run.missions.indexOf(mission.id) + 1} von ${run.missions.length}`;
     $("missionBadge").textContent = place + (mission.sdg ? ` · SDG ${mission.sdg.nr} ${mission.sdg.name}` : "");
     $("dayText").textContent = `Tag ${state.day}`;
     $("missionTitle").textContent = `${Missions.label(mission)} ${mission.title}`;
@@ -80,6 +80,7 @@ const Panels = {
 
   /* ---------- Unter der Karte ---------- */
   drawStatus() {
+    const { state } = Game;
     const robot = Game.robot();
     const withName = (field) => {
       const place = GameMap.placeAt(field, Game.mission());
@@ -89,16 +90,22 @@ const Panels = {
     const load = robot.load.map((kind) => Things[kind].name).join(", ") || "nichts";
     $("robotStatus").textContent = `${Game.hero().name} steht auf ${withName(robot.at)} und schaut nach ` +
       `${Engine.directionNames[robot.facing]}${front ? ` auf ${withName(front)}` : ""}. Trägt: ${load}.`;
-    const stock = Object.entries(Game.state.stock).filter(([, amount]) => amount > 0);
+    $("ability").textContent = state.rules.abilities ? this.abilityText(Game.hero()) : "";
+    const stock = Object.entries(state.stock).filter(([, amount]) => amount > 0);
     $("stock").textContent = stock.length ? `Gruppenvorrat: ${stock.map(([kind, amount]) => `${amount} ${Things[kind].name}`).join(", ")}` : "";
+  },
+
+  /* „Kostenlos: Scannen, Funksignal. Kim fliegt über …“ */
+  abilityText({ name, free, moves }) {
+    const dice = free.map((names) => names.split(" ").map((key) => Commands.label(key)).join(" "));
+    return `Kostenlos: ${dice.join(", ")}.${moves ? ` ${name} ${moves}.` : ""}`;
   },
 
   /* ---------- Protokoll ---------- type: "ok", "err" oder "info" */
   log(message, type = "info", number) {
     const numberHtml = number ? `<span class="log-nr">${number}</span>` : "";
-    const entry = createElement("li", { class: type, html: `${numberHtml}<span>${message}</span>` }, $("log"));
+    createElement("li", { class: type, html: `${numberHtml}<span>${message}</span>` }, $("log"));
     $("log").scrollTop = $("log").scrollHeight;   // immer den neuesten Eintrag zeigen
-    if (Game.settings.speak) speak(entry.textContent);
   },
 
   clearLog() {
@@ -127,11 +134,11 @@ const Panels = {
     $("resultBody").innerHTML =
       `<h2>${titles[state.status]}</h2>
        ${state.status === "won" ? `<p>${mission.reward}</p>${betterText}` : openList}
-       <p class="gain">+${result.solved} Gruppenpunkte. ${Game.isTest() ? "Testmissionen zählen nicht für ein Kapitel." : `Stand im Kapitel: <strong>${points}</strong> = ${this.binaryText(points)}`}</p>
+       <p class="gain">+${result.solved} Gruppenpunkte. ${Game.isTest() || Game.isTutorial() ? "Übungen zählen nicht für ein Kapitel." : `Stand im Kapitel: <strong>${points}</strong> = ${this.binaryText(points)}`}</p>
        <p class="muted">Tage: ${state.day}. Aktionen: ${actions}.</p>
        <div class="fact"><strong>Wusstest du?</strong> ${mission.fact}</div>`;
-    $("btnNext").textContent = Game.isTest() ? "Zur Kapitelübersicht" : { playing: "Nächste Mission", done: "Kapitel abschließen", lost: "Zur Statistik" }[run.status];
+    const isLastExercise = Game.isTutorial() && run.status === "done";
+    $("btnNext").textContent = isLastExercise ? `Weiter zu Kapitel ${run.next}` : Game.isTest() ? "Zur Kapitelübersicht" : { playing: "Nächste Mission", done: "Kapitel abschließen", lost: "Zur Statistik" }[run.status];
     if (!$("resultDialog").open) $("resultDialog").showModal();
-    if (Game.settings.speak) speak($("resultBody").innerText);
   },
 };

@@ -24,7 +24,7 @@ const ProgramView = {
           <span class="stones" aria-hidden="true">${this.stones(robot.energy)}</span>
           <span class="robot-energy">⚡ ${robot.energy}</span>`,
       }, $("robots"));
-      if (Game.state.rules.abilities) button.title = hero.ability;
+      if (Game.state.rules.abilities) button.title = Panels.abilityText(hero);
       button.addEventListener("click", () => Player.select(robot.id));
     }
   },
@@ -39,9 +39,9 @@ const ProgramView = {
     const robot = Game.robot();
     $("basePick").innerHTML = "";
     if (bases.length < 2 || Game.state.day > 1 || robot.moved || Game.state.turn || Game.state.status !== "playing") return;
-    createElement("span", { text: "Startfeld:" }, $("basePick"));
+    createElement("span", { text: "Start:" }, $("basePick"));
     for (const at of bases) {
-      const button = createElement("button", { class: `small-btn${robot.base === at ? " chosen" : ""}`, text: `${at} ${GameMap.placeAt(at, Game.mission()).name}` }, $("basePick"));
+      const button = createElement("button", { class: `small-btn${robot.base === at ? " chosen" : ""}`, text: at, title: `Hier starten: ${GameMap.placeAt(at, Game.mission()).name}` }, $("basePick"));
       button.addEventListener("click", () => {
         Game.send({ type: "base", robot: robot.id, at });
         App.redraw(false);
@@ -105,14 +105,29 @@ const ProgramView = {
 
     const { maxDice } = Game.state.rules;
     const cost = Game.programCost();
-    $("progInfo").textContent = `${program.length}${maxDice ? ` / ${maxDice}` : ""} Würfel · max. ${cost} Energie`;
+    $("progInfo").textContent = `${program.length}${maxDice ? ` / ${maxDice}` : ""} Würfel · max. ${cost} ⚡`;
     $("progInfo").classList.toggle("warn", !Game.robot().moved && !Game.state.turn && cost > Game.robot().energy);
     $("progError").textContent = error || "";
+    this.fitProgram();
     const current = $("program").querySelector(".current");
     if (current) this.scrollTo(current.parentElement);
   },
 
-  /* Holt einen Platz in den sichtbaren Teil, wenn das Raster für sich scrollt (Laptop, iPad) */
+  /* Je mehr Würfel, desto kleiner werden sie, damit das ganze Programm ohne Scrollen zu sehen ist.
+     Unter 38 Bildpunkten Höhe zeigt ein Würfel nur noch sein Zeichen. */
+  dieHeights: [50, 38, 32, 26, 20],
+
+  fitProgram() {
+    const area = $("program");
+    for (const height of this.dieHeights) {
+      area.style.setProperty("--die", `${height}px`);
+      area.classList.toggle("small", height < 50);
+      area.classList.toggle("icons", height < 38);
+      if (area.scrollHeight <= area.clientHeight) return;
+    }
+  },
+
+  /* Falls selbst die kleinsten Würfel nicht passen: holt einen Platz in den sichtbaren Teil, wenn das Raster für sich scrollt (Laptop, iPad) */
   scrollTo(slot) {
     const area = $("program");
     if (area.scrollHeight > area.clientHeight) slot.scrollIntoView({ block: "nearest" });
@@ -146,12 +161,13 @@ const ProgramView = {
     const locked = this.isLocked();
     const cannotPlay = Player.running || program.length === 0 || (locked && !state.turn);
     const isOver = state.status !== "playing";
+    const price = Game.isHintPaid() ? 0 : Rules.hintPrice(state);
     $("btnLeft").disabled = locked || selected <= 0;
     $("btnRight").disabled = locked || selected < 0 || selected >= program.length - 1;
     $("btnDelete").disabled = locked || selected < 0;
     $("btnClear").disabled = locked || program.length === 0;
     $("btnSuggest").disabled = locked;
-    $("btnSuggest").textContent = `💡 Lösungsvorschlag (${state.rules.hintCost ? `−${state.rules.hintCost} ⚡` : "kostenlos"})`;
+    $("btnSuggest").innerHTML = `💡 Lösung<span class="long">svorschlag</span> (${price ? `−${price} ⚡` : "kostenlos"})`;
     $("btnRun").disabled = cannotPlay;
     $("btnStep").disabled = cannotPlay;
     $("btnPause").disabled = !Player.running;

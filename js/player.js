@@ -45,21 +45,38 @@ const Player = {
     this.showEndIfOver();
   },
 
+  /* Das Suchen dauert bis zu ein paar Sekunden, und so lange kann die Seite nicht reagieren.
+     Das Wartefenster sperrt alle Klicks. Es muss erst gezeichnet sein, bevor die Suche beginnt,
+     und bleibt danach noch kurz offen, damit wartende Klicks nicht auf den Knöpfen darunter landen. */
+  suggestAndWait() {
+    clearTimeout(this.timer);
+    $("waitDialog").showModal();
+    setTimeout(() => {
+      try {
+        this.suggest();
+      } finally {
+        setTimeout(() => $("waitDialog").close(), 100);
+      }
+    }, 60);
+  },
+
   /* Kostet den Roboter Energie. Solange danach nichts passiert, ist derselbe Vorschlag noch einmal kostenlos. */
   suggest() {
-    const { state, active, events } = Game;
+    const { state, active } = Game;
     const waiting = (Game.mission().decisions || []).find((d) => d.first && !state.decisions[d.id]);
     if (waiting) return Panels.log(`Trefft zuerst die Entscheidung „${waiting.title}“.`, "err");
-    const last = events[events.length - 1];
-    const isPaid = Boolean(last) && last.type === "hint" && last.robot === active;
+    const isPaid = Game.isHintPaid();
     const trial = Engine.copy(state);
     const problem = isPaid ? null : Engine.apply(trial, { type: "hint", robot: active });
     if (problem) return Panels.log(problem, "err");
     const program = Planner.suggest(trial, active);
+    if (program.length === 0 && state.rules.maxDice) {
+      return Panels.log(`Mit höchstens ${state.rules.maxDice} Würfeln finde ich für diesen Roboter gerade nichts. Das kostet nichts.`);
+    }
     if (program.length === 0) return Panels.log("Dieser Roboter kann gerade nichts Sinnvolles tun. Nehmt zuerst einen anderen. Das kostet nichts.");
+    const cost = isPaid ? 0 : Rules.hintPrice(state);
     if (!isPaid) Game.send({ type: "hint", robot: active });
     ProgramView.replace(program);
-    const cost = isPaid ? 0 : state.rules.hintCost;
     Panels.log(`Lösungsvorschlag für ${Game.hero().name} liegt im Raster.${cost ? ` <em>(−${cost} Energie)</em>` : ""}`);
     App.redraw(false);
   },

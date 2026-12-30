@@ -3,7 +3,9 @@
    Jedes Kapitel ist ein eigenes, abgeschlossenes Spiel mit eigenem Spielstand (run):
      { chapter, missions: [ids], heroes, rules, clock, status, results: [je Mission ein Ergebnis], game }
      status: playing, done (geschafft) oder lost (Mitternacht)
-   Dazu kommt der Spielstand "test" für eine einzelne Mission, er zählt für kein Kapitel.
+   Dazu kommen zwei Spielstände, die für kein Kapitel zählen:
+     "tutorial"  die Übungen vor einem Kapitel, next nennt dieses Kapitel
+     "test"      eine einzelne Mission zum Ausprobieren
 
    Von der laufenden Mission (game) werden nur der Anfang (options) und die Ereignisse (events) gespeichert.
    Der Spielzustand (state) lässt sich daraus jederzeit neu berechnen, siehe engine.js.
@@ -11,15 +13,16 @@
 const Game = {
 
   runs: SaveGame.load("runs", {}),
-  key: SaveGame.load("run", "0"),     // Kapitelnummer oder "test"
+  key: SaveGame.load("run", ""),      // Kapitelnummer, "tutorial" oder "test"
   state: null,
   selected: -1,                       // ausgewählter Würfel im Programm, -1 = keiner
 
   settings: {
-    rules: { ...Rules.defaults, ...SaveGame.load("rules3", {}) },
+    rules: { ...Rules.defaults, ...SaveGame.load("rules4", {}) },
     heroes: SaveGame.load("heroes", [0, 1, 2, 3, 4, 5]),
     speed: SaveGame.load("speed", 600),   // Millisekunden pro Befehl
-    speak: SaveGame.load("speak", false),
+    readMissions: SaveGame.load("readMissions", true),     // jede neue Mission vorlesen
+    robotCount: SaveGame.load("robotCount", Rules.minRobots),   // gilt für alle Kapitel, die neu beginnen
     grid: SaveGame.load("grid", true),
   },
 
@@ -30,11 +33,13 @@ const Game = {
   get active() { return this.run.game.active; },           // Roboter, der gerade programmiert wird
   set active(robotId) { this.run.game.active = robotId; },
   isTest() { return this.key === "test"; },
+  isTutorial() { return this.key === "tutorial"; },
 
   /* Beim Öffnen der Seite. Ergebnis: false, wenn es noch keinen Spielstand gab */
   load() {
+    delete this.runs["0"];             // früher war das Tutorial ein eigenes Kapitel 0
     if (this.open(this.key)) return true;
-    this.startChapter(0, Rules.minRobots);
+    this.startTest("t1");              // nur damit hinter der Kapitelübersicht schon eine Karte liegt
     return false;
   },
 
@@ -58,20 +63,31 @@ const Game = {
     }
   },
 
-  startChapter(chapterNr, robotCount) {
-    this.newRun(String(chapterNr), chapterNr, Missions.inChapter(chapterNr).map((mission) => mission.id), robotCount);
+  startChapter(chapterNr) {
+    delete this.runs.tutorial;
+    this.newRun(String(chapterNr), chapterNr, Missions.inChapter(chapterNr).map((mission) => mission.id));
+  },
+
+  /* Die Übungen vor einem Kapitel. Danach beginnt das Kapitel selbst, siehe App.goOn */
+  startTutorial(chapterNr) {
+    this.newRun("tutorial", 0, Missions.chapter(chapterNr).tutorials, this.settings.robotCount, chapterNr);
   },
 
   startTest(missionId, robotCount) {
     this.newRun("test", Missions.byId(missionId).chapter, [missionId], robotCount);
   },
 
+  setRobotCount(count) {
+    this.settings.robotCount = count;
+    SaveGame.save("robotCount", count);
+  },
+
   /* Regeln und Figuren gelten für das ganze Kapitel */
-  newRun(key, chapter, missions, robotCount) {
+  newRun(key, chapter, missions, robotCount = this.settings.robotCount, next = null) {
     const rules = { ...this.settings.rules };
     if (chapter === 0) Object.assign(rules, { clockOn: false, hintCost: 0 });     // im Tutorial darf man üben
     this.key = key;
-    this.runs[key] = { chapter, missions, heroes: this.settings.heroes.slice(0, robotCount), rules, clock: 0, status: "playing", results: [], game: null };
+    this.runs[key] = { chapter, next, missions, heroes: this.settings.heroes.slice(0, robotCount), rules, clock: 0, status: "playing", results: [], game: null };
     this.startMission();
   },
 
@@ -143,6 +159,12 @@ const Game = {
   robot() { return this.state.robots[this.active]; },
   hero(robot = this.robot()) { return Heroes[robot.hero]; },
   program() { return this.programs[this.active]; },
+
+  /* Hat dieser Roboter den Lösungsvorschlag schon bezahlt, und danach ist nichts passiert? */
+  isHintPaid() {
+    const last = this.events[this.events.length - 1];
+    return Boolean(last) && last.type === "hint" && last.robot === this.active;
+  },
 
   /* 1 Punkt je gelöster Aufgabe in diesem Kapitel */
   points(run = this.run) { return run.results.reduce((sum, result) => sum + result.solved, 0); },

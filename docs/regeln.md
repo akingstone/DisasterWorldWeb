@@ -1,6 +1,6 @@
 # Regelstand
 
-Die Regeln folgen dem Konzept vom 22.12.2026 und den Änderungen vom 28. und 29.12.2026.
+Die Regeln folgen dem Konzept vom 22.12.2026 und den Änderungen vom 28., 29. und 30.12.2026.
 Wo etwas offen war, brauchte der Code eine Annahme. Sie ist hier mit „Annahme“ markiert, damit man sie prüfen und ändern kann.
 
 ## Code-Würfel
@@ -12,7 +12,7 @@ Sechs Würfel mit je 6 Seiten. Die Belegung steht nur in `js/shared/commands.js`
 | Bewegung (grün) | Vorwärts | Links drehen | Rechts drehen | Zwei Felder | Umdrehen | Zur Basis |
 | Aktion (blau) | Prüfen | Scannen | Bergen | Sammeln | Abladen | Retten |
 | Was (orange), Annahme | Wasser | Pflanze | Tier | Mensch | Material | Technik |
-| Bauen (lila), Zuordnung offen | Reparieren | Baum pflanzen | Leitung bauen | Gebäude | Energie einspeisen | Funksignal |
+| Bauen (lila), Zuordnung offen | Reparieren | Baum pflanzen | Leitung bauen | Gebäude | Herstellen | Funksignal |
 | Bedingung (rot) | Wenn | Dann | Sonst | Ende | Nicht | Gefunden? (Annahme für „?“) |
 | Schleife (gelb) | Ende Schleife | 2× | 3× | 4× | 5× | 6× |
 
@@ -24,6 +24,7 @@ Sechs Würfel mit je 6 Seiten. Die Belegung steht nur in `js/shared/commands.js`
 | Prüfen | dreht den Marker um, der direkt vor dem Roboter liegt (Feld oder Leitung) |
 | Scannen | sucht die Umgebung ab, der 12-seitige Würfel legt fest, wo der Fund liegt |
 | Bauen, Reparieren | wirken auf das Feld oder die Leitung direkt vor dem Roboter. Passt beides, zählt die Leitung zuerst. |
+| Herstellen | macht aus Vorhandenem etwas Neues, zum Beispiel Medizin aus Heilpflanzen (11) oder einen Filter aus Technik (8). „Reparieren“ gilt nur für Kaputtes. |
 | Funksignal | geht vor dem Ort und auf dem Ort selbst |
 | Bergen | räumt das Hindernis direkt vor dem Roboter. Geröll und Trümmer sind weg, Müll wird zur Ladung. |
 | Sammeln, Retten | nehmen etwas vom Feld des Roboters auf, Retten gilt für Menschen und Tiere |
@@ -81,7 +82,23 @@ Bauernhof, Alte Basis, Wasserkraft und die übrigen Berge verändern sich nicht.
 | Abladen | 0 (Annahme, vorher 1, damit Übergaben im Team nicht bestraft werden) |
 | Bauen | 2 |
 | Bewegung, Bedingung, Schleife | 0, nur „Zur Basis“ kostet 1 |
-| Lösungsvorschlag | 2 (Annahme, einstellbar 1 bis 3), im Tutorial 0. Er gilt für einen Roboter und einen Zug. |
+| Lösungsvorschlag | der erste 2, der zweite 3, ab dem dritten 4 (Annahme, einstellbar), im Tutorial 0. Er gilt für einen Roboter und einen Zug. |
+
+Beim Lösungsvorschlag zählen die Vorschläge der ganzen Gruppe in dieser Mission. In der nächsten Mission beginnt der Preis wieder bei 2.
+Die Obergrenze gibt es, weil große Gruppen sonst bald keinen Vorschlag mehr bezahlen können.
+
+## Charaktere
+
+Jede Figur hat eine Aktion und einen Bau-Würfel ohne Energiekosten, drei bewegen sich außerdem besonders (Zuordnung: Annahme, `heroes.js`).
+
+| Figur | Aktion kostenlos | Bau kostenlos | Bewegung |
+| --- | --- | --- | --- |
+| Kim | Scannen | Funksignal | fliegt über Hindernisse, Wasser und Berge |
+| Louis | Prüfen | Leitung bauen | |
+| Maisel | Technik sammeln | Reparieren | |
+| Ruslan | Bergen | Gebäude | |
+| Sally | Retten | Baum pflanzen | klettert über Berge |
+| Thabo | Wasser sammeln | Herstellen | surft über Wasser |
 
 ## Teamregeln
 
@@ -96,6 +113,8 @@ Damit nicht ein Roboter alles macht, gilt in jeder Mission mindestens eine davon
 | Wer ein Feld räumt, baut dort nicht. | 17 |
 | Jeder Roboter hat einen Anteil: So oft darf er höchstens holen, prüfen, räumen oder bauen. | fast alle |
 
+Alle Teamregeln gelten nur für einen Tag. Nach „Tag beenden“ darf jeder Roboter wieder alles, auch die Anteile beginnen von vorn.
+
 T1 braucht keine eigene Regel, dort hat jeder Roboter ein eigenes Ziel.
 
 ## Ablauf
@@ -103,6 +122,8 @@ T1 braucht keine eigene Regel, dort hat jeder Roboter ein eigenes Ziel.
 | Thema | So ist es gebaut | Datei |
 | --- | --- | --- |
 | Kapitel | eigener Spielstand, Missionen der Reihe nach, am Ende Statistik. Alle Kapitel sind frei wählbar. | `game.js` |
+| Tutorial | wird vor jedem Kapitel angeboten, mit den Würfeln, die dort neu sind: vor 1 T1 bis T4, vor 2 T5, vor 3 T6, vor 4 T5 und T6 zum Auffrischen (Annahme). | `missions.js` |
+| Zahl der Roboter | gilt für alle Kapitel, die neu beginnen, und bleibt gespeichert. | `game.js` |
 | Tag und Züge | Jeder Roboter führt einmal pro Tag sein Programm aus, einer nach dem anderen, in freier Reihenfolge. | `engine.js` |
 | Zurücknehmen | geht nicht. Ein Zug ist gespeichert, sobald er startet. Rückgängig, Neustart einer Mission und „Uhr auf 0“ gibt es nicht mehr. | `game.js` |
 | Nacht (Annahme) | Uhr +1 je offener Aufgabe (einstellbar: immer nur +1), +2 Energie je Roboter (höchstens 10). Die Roboter bleiben stehen. | `engine.js` |
@@ -126,12 +147,13 @@ T1 braucht keine eigene Regel, dort hat jeder Roboter ein eigenes Ziel.
 | 7.3 | Im Forst prüft man „Pflanze“, am Ufer „Wasser“. |
 | 7.4 | Wasser kommt vom Brunnen (G7). Abladen am gewählten Ort genügt. |
 | 8.1 | An 2 Fundstellen liegt Plastik, an 1 eine Koralle. |
-| 9.3 | 2 der 3 Abschnitte sind beschädigt. |
+| 9.3 | 2 der 3 Abschnitte sind beschädigt. Ein Deich entsteht mit „Gebäude“. |
 | 9.5 | Weitere Bäume: C5, D5, B4, B5 |
 | 10.1 | Weitere Trümmer: F10, E10, I10, I9 |
 | 12.1 | Weiterer Müll: L5, K9, K10, J6 |
 | 12.4 | Müll oder Elektroschrott wird an der Recyclinganlage zu Recyclingmaterial. |
 | 15.2 | Weiteres Geröll: J3, I3, H3, L2 |
+| 16.3 | Der Strom kommt mit „Leitung bauen“ ins Lager. |
 | 17.1 | Zur Wahl stehen G9, I10, K10 und zusätzlich I9, F9, E10, L10, L2. |
 | 17.3 | Baumaterial gibt es am Bauhof (G6) und an der neuen Basis (K7). |
 
