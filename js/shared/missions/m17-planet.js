@@ -33,7 +33,7 @@ const MissionPlanet = {
     { id: "17.1", groups: [], text: (a) => `Wählt mindestens ${a.fields} zerstörte Felder aus und begründet eure Wahl (ohne Würfel).`, done: (s) => MissionPlanet.chosen(s).length >= s.amounts.fields },
     { id: "17.2", groups: [1, 2, 3], text: "Räumt diese Felder frei.", hint: "Mit „Bergen“ und „Material“.",
       done: (s) => MissionPlanet.chosen(s).length > 0 && MissionPlanet.chosen(s).every((at) => MissionTools.isFree(s, at)) },
-    { id: "17.3", groups: [1, 2, 3, 4], text: "Renaturiert jedes gewählte Feld mit 1 Baumaterial und 1 Bauwürfel.", hint: "Baumaterial gibt es am Bauhof (C2) und in der neuen Basis (H4). Jede Bau-Seite zählt. Der Roboter steht neben dem Feld und schaut hin.",
+    { id: "17.3", groups: [1, 2, 3, 4], text: "Renaturiert jedes gewählte Feld mit 1 Baumaterial und 1 Bauwürfel.", hint: "Baumaterial gibt es am Bauhof (C2) und in der neuen Basis (H4). Jede Bau-Seite zählt. Der Roboter steht dafür auf dem Feld.",
       done: (s) => MissionPlanet.chosen(s).length > 0 && MissionPlanet.chosen(s).every((at) => MissionTools.builtAt(s, "natur", at)) },
     { id: "17.4", groups: [1], text: "Jeder Roboter im Spiel steuert mindestens 1 Befehl bei. Mit eingeschalteten Fähigkeiten nutzt außerdem jede Figur ihre Fähigkeit.",
       done: (s) => s.robots.every((r) => r.commands > 0 && (!s.rules.abilities || r.usedAbility)) },
@@ -44,9 +44,14 @@ const MissionPlanet = {
     const buildCode = s.rules.abilities ? Heroes[robot.hero].free[1] : "gebaeude";      // der kostenlose Bau-Würfel
     const jobs = [];
     if (s.rules.abilities && !robot.usedAbility && Heroes[robot.hero].enters === "FM") jobs.push({ steps: [["F5"], ["H5"]] });   // Thabo surft über den Fluss
-    for (const at of this.chosen(s).filter((field) => !builtAt(s, "natur", field))) {
+    let fields = this.chosen(s).filter((field) => !builtAt(s, "natur", field));
+    // Alles gewählte ist fertig, aber eine Figur hat ihre Fähigkeit noch nicht genutzt: Dann kommt ein weiteres Feld dazu
+    if (fields.length === 0 && s.rules.abilities && s.robots.some((r) => !r.usedAbility)) {
+      fields = this.destroyed.filter((field) => !builtAt(s, "natur", field)).slice(0, 1);
+    }
+    for (const at of fields) {
       if (!isFree(s, at)) jobs.push({ steps: [[`>${at}`, "bergen material"]] });
-      else for (const from of ["H4", "C2"]) jobs.push({ steps: [[from, "sammeln material"], [`>${at}`, buildCode]] });
+      else for (const from of ["H4", "C2"]) jobs.push({ steps: [[from, "sammeln material"], [`+${at}`, buildCode]] });
     }
     if (robot.commands === 0) jobs.push({ steps: [[robot.at, "links"]], last: true });
     return jobs;

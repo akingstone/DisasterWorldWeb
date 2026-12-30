@@ -22,11 +22,11 @@ Online über den Link oben oder ohne Internet: `index.html` doppelklicken. Es br
 - Vor jedem Kapitel fragt das Spiel, ob ihr das passende **Tutorial** spielen möchtet.
 - Oben stehen Karte und Mission, darunter Programmierraster und Code-Würfel. Roboter-Status und Protokoll stehen unter der Karte.
 - Eine Mauer umgibt die sichere Stadt. Hinein und hinaus geht es nur durch die beiden grünen Tore. Mit einem Menschen oder Tier an Bord geht es außen herum.
-- Die Blickrichtung zählt: Prüfen, Bergen und Bauen wirken auf das Feld oder die Leitung direkt vor dem Roboter (auf der Karte gelb).
+- Prüfen und Bergen wirken auf das Feld oder die Leitung direkt vor dem Roboter (auf der Karte gelb), Bau-Würfel auf das Feld, auf dem er steht.
 - Code-Würfel von rechts ins Programmierraster ziehen oder antippen.
 - Züge lassen sich nicht zurücknehmen, damit die Katastrophen-Uhr zählt.
 - **Lösungsvorschlag** legt ein mögliches Programm für den gewählten Roboter ins Raster und kostet ihn Energie.
-  Jeder weitere Vorschlag in derselben Mission wird teurer, bis zu einer Obergrenze.
+  Jeder weitere Vorschlag in derselben Mission wird teurer, bis zu einer Obergrenze. Folgen alle nur den Vorschlägen, dauert die Mission einen Tag länger.
 - Neue Missionen werden vorgelesen. Das lässt sich unter **Einstellungen** abschalten.
 - Unter **Einstellungen** lässt sich jede Mission einzeln testen, ohne dass es für ein Kapitel zählt. Dort stehen auch die Regeln
   zum Umstellen. Sie gelten, sobald ein Kapitel neu beginnt. Ganz unten setzt **Spiel zurücksetzen** alles auf Anfang.

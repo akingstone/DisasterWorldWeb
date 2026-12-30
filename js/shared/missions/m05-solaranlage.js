@@ -34,29 +34,29 @@ const MissionSolaranlage = {
       done: (s) => MissionTools.delivered(s, "C5", "elektroschrott") > 0 },
     { id: "5.2", groups: [1, 2, 3, 4], text: (a) => `Repariert dort das alte Solarmodul (C5) und bringt es zurück zur Solarfläche (B5). Holt ${a.modules} ${a.modules > 1 ? "neue Module" : "neues Modul"} aus der Fabrik (A2) dazu.`, hint: "Solarmodule gehören zu „Technik“.",
       done: (s) => MissionTools.delivered(s, "B5", "altmodul") > 0 && MissionTools.delivered(s, "B5", "solarmodul") >= s.amounts.modules },
-    { id: "5.3", groups: [1, 4], text: (a) => `Baut die Solaranlage (B5) mit allen ${a.modules + 1} Modulen${a.windmills ? " und ein Windrad vor der Küste (C6)" : ""}.`, hint: "Mit „Gebäude“. Der Roboter steht daneben und schaut hin.",
+    { id: "5.3", groups: [1, 4], text: (a) => `Baut die Solaranlage (B5) mit allen ${a.modules + 1} Modulen${a.windmills ? " und ein Windrad vor der Küste (C6)" : ""}.`, hint: (a) => `Mit „Gebäude“. Der Roboter steht dafür auf B5.${a.windmills ? " Das Windrad baut er vom Ufer aus: auf C5 mit Blick nach Süden." : ""}`,
       done: (s) => MissionTools.built(s, "solaranlage") > 0 && MissionTools.built(s, "windrad") >= s.amounts.windmills },
-    { id: "5.4", groups: [1, 2, 3, 4, 5], text: "Prüft die Stromleitung zwischen A4 und A5 und zwischen B4 und B5: Wenn sie defekt ist, dann repariert sie, sonst fahrt weiter.", hint: "„Prüfen“ und „Technik“ mit Blick auf den Abstand, zum Beispiel auf A5 und B5 nach Norden.",
+    { id: "5.4", groups: [1, 2, 3, 4, 5], text: "Prüft die Stromleitung zwischen A4 und A5 und zwischen B4 und B5: Wenn sie defekt ist, dann repariert sie, sonst fahrt weiter.", hint: "„Prüfen“ und „Technik“ mit Blick auf den Abstand, zum Beispiel auf A5 und B5 nach Norden. Repariert wird von dort aus.",
       done: (s) => MissionTools.isHandled(s, "kabel") },
     { id: "5.5", groups: [1, 2, 3, 4], text: (a) => `Bringt ${a.remains} Pflanzenreste aus den Gärten (A3) zum Kompostplatz (A5) und baut dort die Biogasanlage.`, hint: "Pflanzenreste gehören zu „Pflanze“, gebaut wird mit „Gebäude“.",
       done: (s) => MissionTools.built(s, "biogas") > 0 },
   ],
   plan(s) {
-    const { delivered, built, repeat, carry, act, face, checkAndDo } = MissionTools;
+    const { delivered, built, repeat, carry, act, checkAndDo, build } = MissionTools;
     const jobs = [];
     if (!s.searches[0].done) jobs.push(act("B5", "scannen technik"));
     jobs.push(...s.items.filter((i) => i.kind === "elektroschrott").map((i) => carry(i.at, "C5", "technik")));
-    if (delivered(s, "C5", "elektroschrott") && !built(s, "altmodul")) jobs.push(face("C5", "reparieren"));
+    if (delivered(s, "C5", "elektroschrott") && !built(s, "altmodul")) jobs.push(build("C5", "reparieren"));
     if (s.items.some((i) => i.kind === "altmodul")) jobs.push(carry("C5", "B5", "technik"));
     for (const m of s.markers) {
-      if (!m.scanned) jobs.push(checkAndDo(m.at, "technik", "reparieren"));
-      else if (m.hit && m.amount > 0) jobs.push(face(m.at, "reparieren"));
+      if (!m.scanned) jobs.push(checkAndDo(s, m.at, "technik", "reparieren"));
+      else if (m.hit && m.amount > 0) jobs.push(build(m.at, "reparieren"));
     }
     jobs.push(...repeat(s.amounts.modules - delivered(s, "B5", "solarmodul"), carry("A2", "B5", "technik")));
     jobs.push(...repeat(s.amounts.remains - delivered(s, "A5", "pflanzenreste"), carry("A3", "A5", "pflanze")));
-    if (!built(s, "biogas")) jobs.push(face("A5", "gebaeude"));
-    jobs.push(...repeat(s.amounts.windmills - built(s, "windrad"), face("C6", "gebaeude")));
-    if (!built(s, "solaranlage")) jobs.push(face("B5", "gebaeude"));
+    if (!built(s, "biogas")) jobs.push(build("A5", "gebaeude"));
+    jobs.push(...repeat(s.amounts.windmills - built(s, "windrad"), build("C6", "gebaeude")));
+    if (!built(s, "solaranlage")) jobs.push(build("B5", "gebaeude"));
     return jobs;
   },
   fact: "SDG 7 heißt „Bezahlbare und saubere Energie“. Solarmodule wandeln Sonnenlicht direkt in Strom um. In einer Biogasanlage entsteht Gas aus Pflanzenresten.",

@@ -22,21 +22,21 @@ const MissionBegruenen = {
     { id: "13.1", groups: [1, 2, 3, 6], text: (a) => `Das Schiff hat ${a.trees} Setzlinge aus dem Forst gebracht. Bringt sie einzeln vom Hafen (H5) zum Marktplatz (I3).`, hint: "Mit „Sammeln“, „Abladen“ und „Pflanze“.",
       done: (s) => MissionTools.delivered(s, "I3", "setzling") >= s.amounts.trees },
     { id: "13.2", groups: [1, 4, 6], text: (a) => `Pflanzt 4 Setzlinge im Quadrat (I3, J3, J4, I4)${a.trees > 4 ? " und einen in der Kolonie (H3)" : ""}. Wiederholt: pflanzen, vor, drehen.`,
-      hint: "Gepflanzt wird auf dem Feld vor dem Roboter, die Setzlinge liegen auf dem Marktplatz bereit. Je Feld 1 Baum.",
+      hint: "Gepflanzt wird auf dem Feld, auf dem der Roboter steht. Die Setzlinge liegen auf dem Marktplatz bereit. Je Feld 1 Baum.",
       done: (s) => MissionTools.built(s, "baum") >= s.amounts.trees },
     { id: "13.3", groups: [1, 2, 3, 6], text: (a) => `Gießt die Bäume: Bringt ${a.water}-mal Wasser vom Hafen (H5) zum Marktplatz (I3).`, hint: "„Sammeln“ und „Wasser“, dann „Abladen“ und „Wasser“.",
       done: (s) => MissionTools.delivered(s, "I3", "wasser") >= s.amounts.water },
     { id: "13.4", groups: [1, 4], text: (a) => `Verlegt ${a.pipes} Stücke Wasserleitung, jeweils im Abstand zwischen zwei Feldern: ${MissionBegruenen.pipes.slice(0, a.pipes).map((site) => site.replace("|", " und ")).join(", ")}${a.coolRooms ? ". Baut dazu einen Kühlraum für heiße Tage (H3)" : ""}.`,
-      hint: "„Leitung bauen“, zum Beispiel auf H4 und I4 mit Blick nach Norden.", done: (s) => MissionTools.built(s, "wasserleitung") >= s.amounts.pipes && MissionTools.built(s, "kuehlraum") >= s.amounts.coolRooms },
+      hint: "„Leitung bauen“ auf einem der beiden Felder daneben, zum Beispiel auf H4 und I4.", done: (s) => MissionTools.built(s, "wasserleitung") >= s.amounts.pipes && MissionTools.built(s, "kuehlraum") >= s.amounts.coolRooms },
   ],
   plan(s) {
-    const { delivered, built, builtAt, repeat, carry, face } = MissionTools;
+    const { delivered, built, builtAt, repeat, carry, build } = MissionTools;
     const jobs = [];
     jobs.push(...repeat(s.amounts.trees - delivered(s, "I3", "setzling"), carry("H5", "I3", "pflanze")));
-    for (const at of this.fields.slice(0, s.amounts.trees)) if (!builtAt(s, "baum", at)) jobs.push(face(at, "baum"));
+    for (const at of this.fields.slice(0, s.amounts.trees)) if (!builtAt(s, "baum", at)) jobs.push(build(at, "baum"));
     jobs.push(...repeat(s.amounts.water - delivered(s, "I3", "wasser"), carry("H5", "I3", "wasser")));
-    for (const at of this.pipes.slice(0, s.amounts.pipes)) if (!builtAt(s, "wasserleitung", at)) jobs.push(face(at, "leitung"));
-    jobs.push(...repeat(s.amounts.coolRooms - built(s, "kuehlraum"), face("H3", "gebaeude")));
+    for (const at of this.pipes.slice(0, s.amounts.pipes)) if (!builtAt(s, "wasserleitung", at)) jobs.push(build(at, "leitung"));
+    jobs.push(...repeat(s.amounts.coolRooms - built(s, "kuehlraum"), build("H3", "gebaeude")));
     return jobs;
   },
   fact: "SDG 11 heißt „Nachhaltige Städte und Gemeinden“. Bäume kühlen Städte, weil sie Schatten geben und Wasser verdunsten.",

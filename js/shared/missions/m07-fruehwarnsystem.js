@@ -47,23 +47,23 @@ const MissionFruehwarnsystem = {
     solution: () => "B2",
   }],
   tasks: [
-    { id: "7.1", groups: [1, 2, 3, 4], text: "Repariert die kaputte Brücke (E2). Legt dafür 1 Baumaterial vom Bauhof (C2) in den Forst (D2).", hint: "Ein anderer Roboter repariert: auf D2 mit Blick nach Osten.", done: (s) => MissionTools.built(s, "bruecke") > 0 },
-    { id: "7.2", groups: [1, 4], text: "Fahrt über die Brücke und baut die Messstation (E1).", hint: "Mit „Gebäude“, auf der Brücke (E2) mit Blick nach Norden.", done: (s) => MissionTools.built(s, "messstation") > 0 },
+    { id: "7.1", groups: [1, 2, 3, 4], text: "Repariert die kaputte Brücke (E2). Legt dafür 1 Baumaterial vom Bauhof (C2) in den Forst (D2).", hint: "Auf der kaputten Brücke kann niemand stehen. Ein anderer Roboter repariert sie von D2 aus mit Blick nach Osten.", done: (s) => MissionTools.built(s, "bruecke") > 0 },
+    { id: "7.2", groups: [1, 4], text: "Fahrt über die Brücke und baut die Messstation (E1).", hint: "Mit „Gebäude“, der Roboter steht auf E1.", done: (s) => MissionTools.built(s, "messstation") > 0 },
     { id: "7.3", groups: [1, 2, 3, 4, 5], text: "Prüft Forst (D2) und Fluss (F3): Wenn der Scanner Gefahr meldet, sendet ein Funksignal, sonst fahrt weiter.",
-      hint: "Im Forst „Prüfen“ und „Pflanze“, am Fluss „Prüfen“ und „Wasser“. Der Roboter steht davor und schaut hin.", done: (s) => MissionTools.isHandled(s, "gefahr") },
+      hint: "Im Forst „Prüfen“ und „Pflanze“, am Fluss „Prüfen“ und „Wasser“. Der Roboter steht davor und schaut hin. Das Signal sendet er im Forst auf D2, beim Fluss vom Ufer aus.", done: (s) => MissionTools.isHandled(s, "gefahr") },
     { id: "7.4", groups: [1, 2, 3], text: (a) => `Entscheidet und begründet, wo ihr zuerst helft. Bringt dann ${a.water} Wasser zum Feuer beim Arbeiter-Dorf (B2) und ${a.material} Baumaterial zum Hochwasser bei der Flüchtlings-Siedlung (F4).`,
       hint: "Wasser gibt es an der Quelle (von C1 oder D2 aus), Baumaterial am Bauhof (C2). Es reicht, am Ziel abzuladen.",
       done: (s) => Boolean(s.decisions.triage) && MissionTools.delivered(s, "B2", "wasser") >= s.amounts.water && MissionTools.delivered(s, "F4", "baumaterial") >= s.amounts.material },
   ],
   plan(s) {
-    const { built, delivered, repeat, carry, face, checkAndDo } = MissionTools;
+    const { built, delivered, repeat, carry, checkAndDo, build } = MissionTools;
     const jobs = [];
     if (!delivered(s, "D2", "baumaterial")) jobs.push(carry("C2", "D2", "material"));
-    if (!built(s, "bruecke")) jobs.push(face("E2", "reparieren"));
-    if (!built(s, "messstation")) jobs.push(face("E1", "gebaeude"));
+    if (!built(s, "bruecke")) jobs.push(build("E2", "reparieren"));
+    if (!built(s, "messstation")) jobs.push(build("E1", "gebaeude"));
     for (const m of s.markers) {
-      if (!m.scanned) jobs.push(checkAndDo(m.at, m.what, "funk"));
-      else if (m.hit && m.amount > 0) jobs.push(face(m.at, "funk"));
+      if (!m.scanned) jobs.push(checkAndDo(s, m.at, m.what, "funk"));
+      else if (m.hit && m.amount > 0) jobs.push(build(m.at, "funk"));
     }
     if (s.decisions.triage) {
       jobs.push(...repeat(s.amounts.water - delivered(s, "B2", "wasser"), carry("D2", "B2", "wasser")));

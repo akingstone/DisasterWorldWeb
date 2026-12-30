@@ -17,11 +17,11 @@ const TutorialBedingung = {
   tasks: [{
     id: "T5.1", groups: [1, 2, 3, 4, 5],
     text: (a, n) => `Jeder Roboter prüft 1 Lampe (${TutorialBedingung.lamps.slice(0, n).join(", ")}): Wenn er eine Störung findet, dann repariert er sie.`,
-    hint: "Stellt den Roboter vor das Feld mit der Lampe, Blick zur Lampe. Legt hinter „Prüfen“ und „Technik“ diese Würfel: Wenn, Gefunden?, Dann, Reparieren, Ende.",
+    hint: "Stellt den Roboter vor das Feld mit der Lampe, Blick zur Lampe. Legt hinter „Prüfen“ und „Technik“ diese Würfel: Vorwärts, Wenn, Gefunden?, Dann, Reparieren, Ende. Repariert wird auf dem Feld, deshalb fährt er vorher vor.",
     done: (s) => MissionTools.isHandled(s, "lampe"),
   }],
   plan: (s) => s.markers
     .filter((m) => !m.open || (m.hit && m.amount > 0))
-    .map((m) => (m.open ? MissionTools.face(m.at, "reparieren") : MissionTools.checkAndDo(m.at, "technik", "reparieren"))),
-  fact: "„Wenn … dann … sonst“ heißt in der Informatik Verzweigung. Mit „Nicht“ dreht ihr die Frage um: Wenn nicht gefunden, dann …",
+    .map((m) => (m.open ? MissionTools.build(m.at, "reparieren") : MissionTools.checkAndDo(s, m.at, "technik", "reparieren"))),
+  fact: "„Wenn … dann … sonst“ heißt in der Informatik Verzweigung. Mit „Nicht“ dreht ihr die Frage um: Wenn, Gefunden?, Nicht, Dann …",
 };

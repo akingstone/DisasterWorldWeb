@@ -28,19 +28,19 @@ const MissionInternet = {
   tasks: [
     { id: "6.1", groups: [1, 2, 3], text: (a) => `Holt ${a.parts} Ersatzteile (Technik) aus der Fabrik (A2) und bringt sie zum Sendemast (A4).`, hint: "„Sammeln“ und „Technik“, am Ziel „Abladen“ und „Technik“.",
       done: (s) => MissionTools.delivered(s, "A4", "technik") >= s.amounts.parts },
-    { id: "6.2", groups: [1, 4], text: "Repariert den Sendemast (A4).", done: (s) => MissionTools.built(s, "sendemast") > 0 },
+    { id: "6.2", groups: [1, 4], text: "Repariert den Sendemast (A4).", hint: "Der Roboter steht dafür auf A4.", done: (s) => MissionTools.built(s, "sendemast") > 0 },
     { id: "6.3", groups: [1, 2, 3, 4, 5], text: (a) => `Prüft ${a.places} Orte: ${MissionInternet.places.slice(0, a.places).map(({ at, name }) => `${name} (${at})`).join(", ")}. Wenn dort eine Störung liegt, repariert sie, sonst fahrt weiter.`,
-      hint: "Mit „Prüfen“ und „Technik“. Der Roboter steht vor dem Ort und schaut hin.", done: (s) => MissionTools.isHandled(s, "stoerung") },
+      hint: "Mit „Prüfen“ und „Technik“. Geprüft wird von davor, repariert auf dem Feld: Prüfen, Technik, Vorwärts, Wenn, Gefunden?, Dann, Reparieren, Ende.", done: (s) => MissionTools.isHandled(s, "stoerung") },
     { id: "6.4", groups: [1, 4], text: (a) => `Sendet von der Schule (B4)${a.messages > 1 ? " und von der Flüchtlings-Siedlung (F4)" : ""} eine Testnachricht (Funksignal).`, done: (s) => MissionTools.built(s, "testnachricht") >= s.amounts.messages },
   ],
   plan(s) {
-    const { delivered, built, builtAt, repeat, carry, act, face, checkAndDo } = MissionTools;
+    const { delivered, built, builtAt, repeat, carry, act, checkAndDo, build } = MissionTools;
     const jobs = [];
     jobs.push(...repeat(s.amounts.parts - delivered(s, "A4", "technik"), carry("A2", "A4", "technik")));
-    if (!built(s, "sendemast")) jobs.push(face("A4", "reparieren"));
+    if (!built(s, "sendemast")) jobs.push(build("A4", "reparieren"));
     for (const m of s.markers) {
-      if (!m.scanned) jobs.push(checkAndDo(m.at, "technik", "reparieren"));
-      else if (m.hit && m.amount > 0) jobs.push(face(m.at, "reparieren"));
+      if (!m.scanned) jobs.push(checkAndDo(s, m.at, "technik", "reparieren"));
+      else if (m.hit && m.amount > 0) jobs.push(build(m.at, "reparieren"));
     }
     for (const at of this.senders.slice(0, s.amounts.messages)) if (!builtAt(s, "testnachricht", at)) jobs.push(act(at, "funk"));
     return jobs;

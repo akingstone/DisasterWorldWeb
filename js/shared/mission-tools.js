@@ -54,11 +54,19 @@ const MissionTools = {
   /* Auf dem Feld "at" stehen und etwas tun: act("A5", "scannen technik") */
   act: (at, ...commands) => ({ steps: [[at, ...commands]] }),
 
-  /* Vor dem Feld oder der Leitung "at" stehen, hinschauen und etwas tun: face("A2", "reparieren"), face("C2|D2", "leitung") */
+  /* Vor dem Feld oder der Leitung "at" stehen, hinschauen und etwas tun: face("A2", "pruefen technik") */
   face: (at, ...commands) => ({ steps: [[`>${at}`, ...commands]] }),
 
-  /* Prüfen und nur bei einem Fund etwas tun */
-  checkAndDo: (at, what, command) => ({ steps: [[`>${at}`, `pruefen ${what}`, "wenn gefunden dann", command, "ende"]] }),
+  /* Etwas bauen, dort wo man dafür stehen muss: build("A2", "reparieren"), build("C2|D2", "leitung") */
+  build: (at, ...commands) => ({ steps: [[`+${at}`, ...commands]] }),
+
+  /* Prüfen und nur bei einem Fund bauen. Mehrere Felder in einer Reihe gehen in einem Zug.
+     Geprüft wird von davor, gebaut auf dem Feld, deshalb fährt der Roboter dazwischen vor.
+     Bei Leitungen und auf dem Wasser bleibt er stehen. */
+  checkAndDo(s, sites, what, command) {
+    const canEnter = (at) => !GameMap.isLine(at) && Engine.isDrivable(s, at);
+    return { steps: [sites].flat().map((at) => [`>${at}`, `pruefen ${what}`, ...(canEnter(at) ? ["vor"] : []), "wenn gefunden dann", command, "ende"]) };
+  },
 
   /* Das Hindernis auf dem Feld "at" räumen, der Roboter steht davor */
   clear: (at) => ({ steps: [[`>${at}`, "bergen material"]] }),

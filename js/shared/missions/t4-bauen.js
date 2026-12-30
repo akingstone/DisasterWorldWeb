@@ -15,16 +15,16 @@ const TutorialBauen = {
   tasks: [
     { id: "T4.1", groups: [1, 2, 3], text: (a) => `Bringt ${a.material} Baumaterial aus der Recyclinganlage (C5) zur Schule (B4).`, hint: "„Sammeln“ und „Material“, am Ziel „Abladen“ und „Material“.",
       done: (s) => MissionTools.delivered(s, "B4", "baumaterial") >= s.amounts.material },
-    { id: "T4.2", groups: [1, 4], text: "Repariert die Schule (B4) mit dem Baumaterial.", hint: "Der Roboter baut, was direkt vor ihm liegt: Stellt ihn neben B4 und dreht ihn zur Schule. Bau-Würfel stehen allein, ohne Was-Würfel. Bauen kostet 2 Energie.", done: (s) => MissionTools.built(s, "schule") > 0 },
-    { id: "T4.3", groups: [1, 4], text: "Pflanzt in den Gärten (A3) einen Baum.", hint: "Zum Beispiel von A4 aus mit Blick nach Norden.", done: (s) => MissionTools.built(s, "baum") > 0 },
+    { id: "T4.2", groups: [1, 4], text: "Repariert die Schule (B4) mit dem Baumaterial.", hint: "Der Roboter baut dort, wo er steht: Fahrt mit ihm auf B4. Bau-Würfel stehen allein, ohne Was-Würfel. Bauen kostet 2 Energie.", done: (s) => MissionTools.built(s, "schule") > 0 },
+    { id: "T4.3", groups: [1, 4], text: "Pflanzt in den Gärten (A3) einen Baum.", hint: "Der Roboter steht dafür auf A3.", done: (s) => MissionTools.built(s, "baum") > 0 },
   ],
   plan(s) {
-    const { delivered, built, repeat, carry, face } = MissionTools;
+    const { delivered, built, repeat, carry, build } = MissionTools;
     const missing = s.amounts.material - delivered(s, "B4", "baumaterial");
     return [
       ...repeat(missing, carry("C5", "B4", "material")),
-      ...(missing <= 0 && !built(s, "schule") ? [face("B4", "reparieren")] : []),
-      ...(built(s, "baum") ? [] : [face("A3", "baum")]),
+      ...(missing <= 0 && !built(s, "schule") ? [build("B4", "reparieren")] : []),
+      ...(built(s, "baum") ? [] : [build("A3", "baum")]),
     ];
   },
   fact: "Große Programme entstehen fast immer im Team: Eine Person liefert einen Teil, eine andere baut darauf auf.",

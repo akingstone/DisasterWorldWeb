@@ -94,11 +94,11 @@ const ProgramView = {
   /* ---------- Programmierraster ---------- */
   drawProgram() {
     const program = Game.program();
-    const { size, depth, error } = Commands.parse(program);
+    const { size, depth, brackets, error } = Commands.parse(program);
     $("progTitle").textContent = `Programm für ${Game.hero().name}`;
     $("program").innerHTML = "";
     for (let start = 0; start < program.length; start += size[start]) {
-      for (let index = start; index < start + size[start]; index++) this.drawSlot(program[index], index, depth[index], start);
+      for (let index = start; index < start + size[start]; index++) this.drawSlot(program[index], index, depth[index], start, brackets[index]);
     }
     const slot = createElement("li", { class: "slot" }, $("program"));
     createElement("span", { class: "empty", text: program.length ? "" : "Würfel hierher" }, slot);
@@ -134,9 +134,10 @@ const ProgramView = {
   },
 
   /* depth = so tief steckt der Würfel in Schleifen und Bedingungen
-     start = erster Würfel des Befehls, zu dem dieser Würfel gehört */
-  drawSlot(code, index, depth, start) {
-    const slot = createElement("li", { class: `slot${index > start ? " joined" : ""}` }, $("program"));
+     start = erster Würfel des Befehls, zu dem dieser Würfel gehört
+     bracket = Klammern links und rechts vom Würfel, siehe Commands.parse */
+  drawSlot(code, index, depth, start, bracket) {
+    const slot = createElement("li", { class: `slot${Commands.type(code) === "object" && index > start ? " joined" : ""}` }, $("program"));
     const die = this.createDie(code);
     die.dataset.index = index;
     const result = Player.shown === Game.active ? Player.results[start] : null;
@@ -146,6 +147,9 @@ const ProgramView = {
     die.classList.toggle("ran-err", Boolean(result) && !result.ok);
     die.addEventListener("click", () => this.select(index));
     slot.appendChild(die);
+    for (const [side, sign] of Object.entries(bracket)) {
+      if (sign) createElement("span", { class: `bracket ${side}`, text: sign, "aria-hidden": "true" }, slot);
+    }
     createElement("span", { class: "slot-nr", text: index + 1 }, slot);
     if (result && index === start) createElement("span", { class: "slot-res", text: result.ok ? "✓" : "⚠", "aria-label": result.ok ? "ok" : "Fehler" }, slot);
     createElement("span", { class: "depth", style: `height:${depth * 4}px` }, slot);

@@ -90,7 +90,7 @@ const GameMap = {
     { kind: "strom",  area: 0, after: 5, at: ["A4|A5", "B4|B5"] },                               // von Biogasanlage und Solaranlage nach Norden
     { kind: "strom",  area: 1, after: 10, hidden: true, at: ["E4|E5", "F4|F5"] },                // zum Hafen
     { kind: "wasser", area: 2, after: 13, hidden: true, at: ["H3|H4", "I3|I4"] },                // vom Fluss in die Kolonie
-    { kind: "strom",  area: 2, after: 0, broken: 15, at: ["I4|J4", "I3|J3", "J2|J3"] },          // von der Wüste nach Norden
+    { kind: "strom",  area: 2, after: 0, broken: 15, at: ["I5|J5", "I4|J4", "I3|J3", "I2|J2"] }, // von der Wüste nach Norden
     { kind: "strom",  area: 3, after: 16, hidden: true, at: ["J1|J2"] },                         // zum Rebellen-Lager
   ],
   lineNames: { wasser: "Wasserleitung", strom: "Stromleitung" },

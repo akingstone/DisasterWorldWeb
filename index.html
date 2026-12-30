@@ -167,14 +167,15 @@
     <h3>Würfel</h3>
     <ul class="help-list">
       <li><strong>Aktion und Was</strong> gehören zusammen: erst blau, dann orange, zum Beispiel „Sammeln“ und „Material“.</li>
-      <li><strong>Blickrichtung:</strong> <strong>Prüfen</strong>, <strong>Bergen</strong> und alle <strong>Bau-Würfel</strong> wirken auf das, was direkt <em>vor</em> dem Roboter liegt: das nächste Feld oder die Leitung dazwischen. Auf der Karte ist dieses Feld gelb, ein Pfeil zeigt dorthin.</li>
+      <li><strong>Blickrichtung:</strong> Nur <strong>Prüfen</strong> und <strong>Bergen</strong> wirken auf das, was direkt <em>vor</em> dem Roboter liegt: das nächste Feld oder die Leitung dazwischen. Auf der Karte ist dieses Feld gelb, ein Pfeil zeigt dorthin.</li>
+      <li><strong>Bau-Würfel</strong> wirken auf das Feld, auf dem der Roboter <em>steht</em>. Eine Leitung baut er von einem der beiden Felder daneben. Auf Fluss, Meer und der kaputten Brücke kann er nicht stehen, dort baut er vom Feld davor und schaut hin.</li>
       <li><strong>Scannen</strong> sucht die Umgebung ab: Ein 12-seitiger Würfel legt fest, wo der Fund liegt.</li>
       <li><strong>Sammeln</strong> und <strong>Retten</strong> (Menschen und Tiere) nehmen etwas vom Feld des Roboters auf, <strong>Abladen</strong> legt es am Ziel ab. <strong>Bergen</strong> räumt Hindernisse weg.</li>
-      <li><strong>Bedingung:</strong> Wenn, Gefunden?, Dann … Sonst … Ende. „Nicht“ vor „Gefunden?“ dreht die Frage um. Gefragt wird nach dem letzten Prüfen oder Scannen.</li>
-      <li><strong>Schleife:</strong> 3× wiederholen … Ende Schleife.</li>
+      <li><strong>Bedingung:</strong> Wenn ( Gefunden? ) Dann [ … ] Sonst [ … ] Ende. Die Klammern zeigt das Raster an, „Sonst“ darf fehlen. „Nicht“ hinter „Gefunden?“ dreht die Frage um. Gefragt wird nach dem letzten Prüfen oder Scannen.</li>
+      <li><strong>Schleife:</strong> 3× wiederholen [ … ] Ende Schleife. Je 10 Würfel, die ein Roboter mit eigenen Schleifen spart, bekommt er am nächsten Tag oder in der nächsten Mission 1 Energie mehr, höchstens 2.</li>
     </ul>
     <h3>Energie</h3>
-    <p>Aktionen kosten 1, Bauen kostet 2. Fahren, Abladen, Bedingungen und Schleifen kosten nichts, „Zur Basis“ kostet 1. Ein Lösungsvorschlag kostet auch Energie, und jeder weitere in derselben Mission kostet mehr. Jede Figur hat eine Aktion und einen Bau-Würfel kostenlos, das steht unter der Karte. Reicht sie nicht, gibt es einen Stromausfall: Das Programm bricht ab und die Uhr rückt 1 Stunde vor.</p>
+    <p>Aktionen kosten 1, Bauen kostet 2. Fahren, Abladen, Bedingungen und Schleifen kosten nichts, „Zur Basis“ kostet 1. Ein Lösungsvorschlag kostet auch Energie, und jeder weitere in derselben Mission kostet mehr, höchstens 3. Die Vorschläge der Stadt-KI sind vorsichtig: Folgt ihr alle nur ihnen, braucht ihr einen Tag länger als mit eigenen Ideen. Jede Figur hat eine Aktion und einen Bau-Würfel kostenlos, das steht unter der Karte. Reicht sie nicht, gibt es einen Stromausfall: Das Programm bricht ab und die Uhr rückt 1 Stunde vor.</p>
     <h3>Gut zu wissen</h3>
     <ul class="help-list">
       <li>Je 4 Felder gehören als Cluster zusammen und verändern sich gemeinsam: grau und gestrichelt umrandet heißt zerstört, gelb im Aufbau, grün umrandet aufgeblüht. In den Abständen zwischen den Feldern liegen Leitungen: blau für Wasser, gelb für Strom, gestrichelt heißt außer Betrieb.</li>

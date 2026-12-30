@@ -47,7 +47,7 @@ const MissionKiReparieren = {
     answer: "Eine KI kann überzeugend klingen und trotzdem falsch liegen. Deshalb prüft man nach.",
   }],
   tasks: [
-    { id: "KI1.1", groups: [1, 2, 3, 4], text: (a) => `Holt ${a.tech} Technik aus der Recyclinganlage (C5), bringt sie ins Forschungszentrum (D4) und repariert dort die Stadt-KI${a.cables ? ". Verlegt auch eine Stromleitung zwischen C4 und D4" : ""}.`, hint: "Hinter der Mauer kommt ihr nur durch die Tore. Repariert wird zum Beispiel von der Basis (C4) aus mit Blick nach Osten.",
+    { id: "KI1.1", groups: [1, 2, 3, 4], text: (a) => `Holt ${a.tech} Technik aus der Recyclinganlage (C5), bringt sie ins Forschungszentrum (D4) und repariert dort die Stadt-KI${a.cables ? ". Verlegt auch eine Stromleitung zwischen C4 und D4" : ""}.`, hint: "Hinter der Mauer kommt ihr nur durch die Tore. Repariert wird auf D4.",
       done: (s) => MissionTools.built(s, "ki") > 0 && MissionTools.built(s, "strom") >= s.amounts.cables },
     { id: "KI1.2", groups: [1, 2, 3], text: (a) => `Prüft draußen nach, ob ihre Antworten stimmen: ${MissionKiReparieren.answers.slice(0, a.places).map(({ at }) => at).join(", ")}.`, hint: "Mit „Prüfen“ und „Mensch“. Das Protokoll zeigt, was ihr dort seht.",
       done: (s) => MissionTools.isScanned(s, "menschen") },
@@ -55,12 +55,12 @@ const MissionKiReparieren = {
     { id: "KI1.4", groups: [1, 4], text: "Meldet das Ergebnis an die Stadt-KI (D4) (Funksignal).", done: (s) => MissionTools.built(s, "meldung") > 0 },
   ],
   plan(s) {
-    const { delivered, built, repeat, carry, face } = MissionTools;
+    const { delivered, built, repeat, carry, face, build } = MissionTools;
     const jobs = repeat(s.amounts.tech - delivered(s, "D4", "technik"), carry("C5", "D4", "technik"));
-    if (!built(s, "ki")) jobs.push(face("D4", "reparieren"));
+    if (!built(s, "ki")) jobs.push(build("D4", "reparieren"));
     jobs.push(...s.markers.filter((m) => !m.scanned).map((m) => face(m.at, "pruefen mensch")));
-    jobs.push(...repeat(s.amounts.cables - built(s, "strom"), face("C4|D4", "leitung")));
-    if (!built(s, "meldung")) jobs.push(face("D4", "funk"));
+    jobs.push(...repeat(s.amounts.cables - built(s, "strom"), build("C4|D4", "leitung")));
+    if (!built(s, "meldung")) jobs.push(build("D4", "funk"));
     return jobs;
   },
   fact: "KI-Systeme, die Texte schreiben, berechnen, welche Wörter gut zusammenpassen. Ob der Inhalt stimmt, müssen Menschen prüfen.",

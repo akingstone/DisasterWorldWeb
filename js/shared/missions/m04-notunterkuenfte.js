@@ -25,19 +25,19 @@ const MissionNotunterkuenfte = {
       done: (s) => MissionTools.delivered(s, "B3", "person") >= s.amounts.injured },
     { id: "4.3", groups: [1, 2, 3], text: (a) => `Gewinnt aus den Trümmern (F5 und E5) ${a.shelters + a.walls} Baumaterial und bringt es zum Lager (F4).`, hint: "Mit „Bergen“ und „Material“ vor dem Feld. Liegt dort danach noch Baumaterial, nehmt „Sammeln“ und „Material“.",
       done: (s) => MissionTools.delivered(s, "F4", "baumaterial") >= s.amounts.shelters + s.amounts.walls },
-    { id: "4.4", groups: [1, 4], text: (a) => `Baut ${a.shelters} Notunterkünfte (F4)${a.walls ? " und einen Schutzwall am Fluss, im Abstand zwischen F3 und F4" : ""}.`, hint: "Jedes Bauwerk braucht 1 Baumaterial und den Würfel „Gebäude“. Für die Unterkünfte steht der Roboter neben dem Lager und schaut hin.",
+    { id: "4.4", groups: [1, 4], text: (a) => `Baut ${a.shelters} Notunterkünfte (F4)${a.walls ? " und einen Schutzwall am Fluss, im Abstand zwischen F3 und F4" : ""}.`, hint: "Jedes Bauwerk braucht 1 Baumaterial und den Würfel „Gebäude“. Der Roboter steht dafür auf F4.",
       done: (s) => MissionTools.built(s, "unterkunft") >= s.amounts.shelters && MissionTools.built(s, "wall") >= s.amounts.walls },
   ],
   plan(s) {
-    const { built, delivered, repeat, act, face, carry, clearAndCarry, rescue } = MissionTools;
+    const { built, delivered, repeat, act, carry, clearAndCarry, rescue, build } = MissionTools;
     const missing = s.amounts.shelters + s.amounts.walls - delivered(s, "F4", "baumaterial");
     return [
       ...s.searches.filter((search) => !search.done).map((search) => act(search.at, "scannen mensch")),
       ...rescue(s, "person", "B3"),
       ...s.obstacles.map((o) => clearAndCarry(o.at, "F4")),
       ...s.items.filter((i) => i.kind === "baumaterial").slice(0, missing).map((i) => carry(i.at, "F4", "material")),
-      ...repeat(s.amounts.walls - built(s, "wall"), face("F3|F4", "gebaeude")),
-      ...repeat(s.amounts.shelters - built(s, "unterkunft"), face("F4", "gebaeude")),
+      ...repeat(s.amounts.walls - built(s, "wall"), build("F3|F4", "gebaeude")),
+      ...repeat(s.amounts.shelters - built(s, "unterkunft"), build("F4", "gebaeude")),
     ];
   },
   fact: "SDG 1 heißt „Keine Armut“. Dazu gehört, dass Menschen nach Katastrophen Schutz und Hilfe bekommen.",

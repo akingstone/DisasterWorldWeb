@@ -30,21 +30,21 @@ const MissionGewaechshaus = {
   tasks: [
     { id: "3.1", groups: [1, 2, 3], text: (a) => `Holt Saatgut aus dem Pflanzen-Labor (D3) und Wasser von der Quelle (D1) und bringt je 1 zu ${MissionGewaechshaus.names(a, "at")}.`, hint: "Saatgut gehört zu „Pflanze“. Wasser schöpft man vom Ufer aus, auf C1 oder D2.",
       done: (s) => MissionGewaechshaus.everywhere(s, "saatgut") && MissionGewaechshaus.everywhere(s, "wasser") },
-    { id: "3.2", groups: [1, 2, 3, 4], text: (a) => `Holt ${a.houses} Baumaterial vom Bauhof (C2) und baut ${a.houses > 1 ? "je " : ""}ein Gewächshaus ${MissionGewaechshaus.names(a, "name")}.`, hint: "Material auf dem Feld abladen. Zum Bauen steht ein anderer Roboter daneben, schaut hin und nimmt „Gebäude“.",
+    { id: "3.2", groups: [1, 2, 3, 4], text: (a) => `Holt ${a.houses} Baumaterial vom Bauhof (C2) und baut ${a.houses > 1 ? "je " : ""}ein Gewächshaus ${MissionGewaechshaus.names(a, "name")}.`, hint: "Material auf dem Feld abladen. Zum Bauen fährt ein anderer Roboter auf das Feld und nimmt „Gebäude“.",
       done: (s) => MissionTools.built(s, "gewaechshaus") >= s.amounts.houses },
-    { id: "3.3", groups: [1, 4], text: (a) => `Verlegt die Bewässerung im Abstand zwischen B1 und C1${a.houses > 1 ? " und zwischen A3 und B3" : ""}.`, hint: "„Leitung bauen“ mit Blick auf den Abstand, zum Beispiel auf C1 nach Westen.",
+    { id: "3.3", groups: [1, 4], text: (a) => `Verlegt die Bewässerung im Abstand zwischen B1 und C1${a.houses > 1 ? " und zwischen A3 und B3" : ""}.`, hint: "Mit „Leitung bauen“. Der Roboter steht auf einem der beiden Felder daneben.",
       done: (s) => MissionTools.built(s, "bewaesserung") >= s.amounts.houses },
     { id: "3.4", groups: [1, 2, 3], text: (a) => `Erntet ${a.food} Nahrung (B1) und bringt sie ins Rationslager (E4).`, hint: "Ernten geht erst, wenn auf B1 Saatgut, Wasser, Gewächshaus und Bewässerung da sind.",
       done: (s) => MissionTools.delivered(s, "E4", "nahrung") >= s.amounts.food },
   ],
   plan(s) {
-    const { delivered, builtAt, repeat, carry, face } = MissionTools;
+    const { delivered, builtAt, repeat, carry, build } = MissionTools;
     const from = { saatgut: ["D3", "pflanze"], baumaterial: ["C2", "material"], wasser: ["D2", "wasser"] };
     const jobs = [];
     for (const { at, pipe } of this.sites.slice(0, s.amounts.houses)) {
       for (const [kind, [source, what]] of Object.entries(from)) if (!delivered(s, at, kind)) jobs.push(carry(source, at, what));
-      if (!builtAt(s, "gewaechshaus", at)) jobs.push(face(at, "gebaeude"));
-      if (!builtAt(s, "bewaesserung", pipe)) jobs.push(face(pipe, "leitung"));
+      if (!builtAt(s, "gewaechshaus", at)) jobs.push(build(at, "gebaeude"));
+      if (!builtAt(s, "bewaesserung", pipe)) jobs.push(build(pipe, "leitung"));
     }
     return [...jobs, ...repeat(s.amounts.food - delivered(s, "E4", "nahrung"), carry("B1", "E4", "pflanze"))];
   },

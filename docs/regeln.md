@@ -12,20 +12,24 @@ Sechs Würfel mit je 6 Seiten. Die Belegung steht nur in `js/shared/commands.js`
 | Bewegung (grün) | Vorwärts | Links drehen | Rechts drehen | Zwei Felder | Umdrehen | Zur Basis |
 | Aktion (blau) | Prüfen | Scannen | Bergen | Sammeln | Abladen | Retten |
 | Was (orange), Annahme | Wasser | Pflanze | Tier | Mensch | Material | Technik |
-| Bauen (lila), Zuordnung offen | Reparieren | Baum pflanzen | Leitung bauen | Gebäude | Herstellen | Funksignal |
-| Bedingung (rot) | Wenn | Dann | Sonst | Ende | Nicht | Gefunden? (Annahme für „?“) |
+| Bauen (lila), Zuordnung offen | Reparieren | Herstellen | Leitung bauen | Gebäude | Baum pflanzen | Funksignal |
+| Bedingung (rot) | Wenn | Gefunden? (Annahme für „?“) | Nicht | Dann | Sonst | Ende |
 | Schleife (gelb) | Ende Schleife | 2× | 3× | 4× | 5× | 6× |
 
 - Aktion und Was bilden zusammen einen Befehl: „Sammeln“ „Material“. Bau-Würfel stehen allein.
-- Bedingung: „Wenn“ „Gefunden?“ „Dann“ … „Sonst“ … „Ende“, mit „Nicht“ vor „Gefunden?“ umgekehrt. Gefragt wird nach dem letzten Prüfen oder Scannen.
+- Bedingung: `Wenn ( Gefunden? ) Dann [ … ] Ende` oder `Wenn ( Gefunden? Nicht ) Dann [ … ] Sonst [ … ] Ende`. „Nicht“ steht hinter „Gefunden?“ und dreht die Frage um.
+  „Wenn“ öffnet die Klammer der Frage, „Gefunden?“ oder „Nicht“ schließt sie. „Dann“ und „Sonst“ öffnen ihren Teil, „Sonst“ oder „Ende“ schließt ihn.
+  Gefragt wird nach dem letzten Prüfen oder Scannen.
+- Schleife: `3× wiederholen [ … ] Ende Schleife`. Das Programmierraster zeigt alle Klammern an.
 
 | Annahme | So ist es gebaut |
 | --- | --- |
 | Prüfen | dreht den Marker um, der direkt vor dem Roboter liegt (Feld oder Leitung) |
 | Scannen | sucht die Umgebung ab, der 12-seitige Würfel legt fest, wo der Fund liegt |
-| Bauen, Reparieren | wirken auf das Feld oder die Leitung direkt vor dem Roboter. Passt beides, zählt die Leitung zuerst. |
+| Alle Bau-Würfel | wirken auf das Feld, auf dem der Roboter steht |
+| Bauen an Leitungen und Toren | Der Roboter steht auf einem der beiden Felder daneben, die Blickrichtung ist egal. Passen mehrere Stellen, zählt die, auf die er schaut. |
+| Bauen, wo niemand stehen kann | Auf Fluss, Meer und der kaputten Brücke (E2) baut der Roboter vom Feld davor und schaut hin. Das gilt in 7, 5 (Windrad C6) und KI 2. |
 | Herstellen | macht aus Vorhandenem etwas Neues, zum Beispiel Medizin aus Heilpflanzen (11), einen Filter aus Technik (8) oder ein KI-Modell aus Beispielen (KI 2). „Reparieren“ gilt nur für Kaputtes. |
-| Funksignal | geht vor dem Ort und auf dem Ort selbst |
 | Bergen | räumt das Hindernis direkt vor dem Roboter. Geröll ist weg, Müll wird zur Ladung. Aus manchen Trümmern wird Baumaterial (4 und 10), was nicht in den Roboter passt, bleibt dort liegen. |
 | Sammeln, Retten | nehmen etwas vom Feld des Roboters auf, Retten gilt für Menschen und Tiere |
 | Pflanze | Saatgut, Nahrung, Heilpflanze, Setzling, Medizin, Pflanzenreste |
@@ -51,7 +55,7 @@ Alles dazu steht in `js/shared/map.js`.
 - **Leitungen:** Zwischen allen Feldern ist ein Abstand von einem Viertel der Feldbreite (2 cm und 0,5 cm auf dem Brett).
   Dort liegen Wasser (blau) und Strom (gelb). Ein Stück heißt nach seinen beiden Feldern, zum Beispiel `C2|D2`. Gestrichelt heißt außer Betrieb.
   Roboter fahren über Leitungen hinweg. Wo sie auf der Karte verlaufen, ist eine Annahme.
-- **Blickrichtung:** Prüfen, Bergen und Bauen wirken nach vorn. Sammeln, Retten, Abladen und Scannen gehören zu dem Feld, auf dem der Roboter steht.
+- **Blickrichtung:** Nur Prüfen und Bergen wirken nach vorn. Bauen, Sammeln, Retten, Abladen und Scannen gehören zu dem Feld, auf dem der Roboter steht.
 - **Hindernisse:** Auf oder neben einem verschütteten Feld lässt sich nichts prüfen oder bauen, erst muss es geräumt sein.
 - **Material für eine Leitung** liegt auf einem der beiden Felder daneben.
 
@@ -89,10 +93,17 @@ Die drei KI-Missionen verändern kein Cluster (Annahme).
 | Abladen | 0 (Annahme, vorher 1, damit Übergaben im Team nicht bestraft werden) |
 | Bauen | 2 |
 | Bewegung, Bedingung, Schleife | 0, nur „Zur Basis“ kostet 1 |
-| Lösungsvorschlag | der erste 2, der zweite 3, ab dem dritten 4 (Annahme, einstellbar), im Tutorial 0. Er gilt für einen Roboter und einen Zug. |
+| Lösungsvorschlag | der erste 2, ab dem zweiten 3 (Annahme, einstellbar), im Tutorial 0. Er gilt für einen Roboter und einen Zug. |
 
 Beim Lösungsvorschlag zählen die Vorschläge der ganzen Gruppe in dieser Mission. In der nächsten Mission beginnt der Preis wieder bei 2.
 Die Obergrenze gibt es, weil große Gruppen sonst bald keinen Vorschlag mehr bezahlen können.
+
+**Nur mit Vorschlägen dauert jede Mission genau einen Tag länger:** Die Stadt-KI plant vorsichtig und lässt am ersten Tag einen Rest übrig (`holdsBack` in `planner.js`).
+Sobald an diesem Tag jemand selbst geplant hat, hält sie sich nicht mehr zurück. Im Tutorial gilt das nicht. `tests/hints.test.js` prüft es für alle 20 Missionen mit 3 bis 6 Robotern.
+
+**Energie für gesparte Würfel (Annahme):** Je 10 Würfel, die ein Roboter an einem Tag mit Schleifen spart, bekommt er am nächsten Tag 1 Energie mehr, höchstens 2 (`dicePerEnergy` und `maxBonus` in `rules.js`).
+Ist die Mission geschafft, gilt es für die nächste Mission im Kapitel. Mehr als 10 Energie hat kein Roboter. Es zählen nur Durchläufe, in denen etwas geschafft wurde, und an Tagen mit Lösungsvorschlag gibt es nichts.
+Am Ende einer Mission zeigt das Spiel, wie viele Würfel die Schleifen und wie viel Energie die Bedingungen gespart haben.
 
 ## Charaktere
 
@@ -116,8 +127,8 @@ Damit nicht ein Roboter alles macht, gilt in jeder Mission mindestens eine davon
 | Wer beim Scannen etwas entdeckt, holt es nicht selbst. | T2, 4, 5, 9 |
 | Wer Material bringt, baut nicht selbst damit. Braucht ein Bauwerk mehrere Teile, kommt mindestens 1 Teil von einem anderen. | T4, 1 bis 11, 13, KI 1, KI 2, KI 4 |
 | Wer etwas abgibt und dafür etwas Neues bekommt, holt das Neue nicht selbst. | 12 |
-| Wer eine Stelle prüft, repariert sie nicht. | 15 |
-| Wer ein Feld räumt, baut dort nicht. | 17 |
+| Wer einen Strommast prüft, baut die Leitung daneben nicht. | 15 |
+| Wer ein Feld räumt, baut dort nicht. | 12, 17 |
 | Jeder Roboter hat einen Anteil: So oft darf er höchstens holen, prüfen, räumen oder bauen. | T2 bis T6, 1 bis 8, KI 1, KI 2. Ab Mission 9 darf ein Roboter gleiche Wege in einer Schleife übernehmen. |
 
 Alle Teamregeln gelten nur für einen Tag. Nach „Tag beenden“ darf jeder Roboter wieder alles, auch die Anteile beginnen von vorn.
@@ -152,12 +163,14 @@ T1 braucht keine eigene Regel, dort hat jeder Roboter ein eigenes Ziel.
 | 4.1 | Gesucht wird vom Rationslager (E4) aus. |
 | 5.4 | Die Stromleitung liegt zwischen A4 und A5 und zwischen B4 und B5, ein Stück davon ist defekt. |
 | 5.5 | Bis die Biogasanlage steht, heißt A5 „Kompostplatz“. |
-| 6.3, 7, 15.1 | Es gibt 1 oder 2 Treffer, die Lage ist zufällig. |
+| 6.3, 7 | Es gibt 1 oder 2 Treffer, die Lage ist zufällig. |
 | 7 | Feuer (Wasser nach B2) und Hochwasser (Material nach F4) werden beide gelöst, die Gruppe entscheidet die Reihenfolge. |
 | 9 | Gesucht wird auf E5, B5 und B2. |
 | 10 | Stromleitung zwischen E4 und E5, F4 und F5 und weiteren Feldern |
+| 12 | Die Marktstraße (J4, J3, J2) ist zum Erproben der Schleifen da: Ein Roboter räumt alle drei Felder, ein anderer baut dort drei Marktstände. |
+| 15 | Vier Strommasten (J4 bis J1) zum Erproben von Schleife und Bedingung. 1 oder 2 sind defekt, ab 5 Robotern immer 1. Die Lage wechselt bei jedem Start. |
 | 11, 13 | Wasser und Setzlinge kommen vom Hafen der neuen Stadt (H5). |
-| 12.4 | Müll oder Elektroschrott wird an der Recyclinganlage zu Recyclingmaterial. |
+| 12.4, 12.5 | Müll oder Elektroschrott wird an der Recyclinganlage zu Recyclingmaterial. |
 | KI 1 | Die Gruppe sieht die Antworten der KI von Anfang an. 1 davon ist falsch, ab 5 Robotern sind es 2. |
 | KI 2 | Korallen werden nur geprüft (fotografiert). Getestet wird bei C6, F3 und D1. |
 | KI 4 | Mindestens 3 von 6 Regeln wählen und begründen. Zwei davon widersprechen dem, was die Menschen gesagt haben. |

@@ -18,7 +18,7 @@ const Game = {
   selected: -1,                       // ausgewählter Würfel im Programm, -1 = keiner
 
   settings: {
-    rules: { ...Rules.defaults, ...SaveGame.load("rules5", {}) },
+    rules: { ...Rules.defaults, ...SaveGame.load("rules6", {}) },
     heroes: SaveGame.load("heroes", [0, 1, 2, 3, 4, 5]),
     speed: SaveGame.load("speed", 600),   // Millisekunden pro Befehl
     readMissions: SaveGame.load("readMissions", true),     // jede neue Mission vorlesen
@@ -100,6 +100,7 @@ const Game = {
       seed: 1 + Math.floor(Math.random() * 1e9),
       rules: run.rules,
       clock: run.clock,
+      bonus: (run.results[run.results.length - 1] || {}).bonus,       // Energie für gesparte Würfel
       version: Rules.version,
     };
     run.game = { options, events: [], programs: run.heroes.map(() => []), active: 0 };
@@ -145,7 +146,7 @@ const Game = {
         id: state.missionId, status: state.status, days: state.day,
         solved: this.mission().tasks.length - Engine.openTasks(state).length, tasks: this.mission().tasks.length,
         hours: state.clock - run.clock, ...state.stats,
-        robots: state.robots.map((robot) => ({ ...robot.stats })),
+        robots: state.robots.map((robot) => ({ ...robot.stats })), bonus: state.robots.map((robot) => robot.bonus),
       });
       run.clock = state.clock;
       if (state.status === "lost") run.status = "lost";
@@ -169,22 +170,6 @@ const Game = {
   /* 1 Punkt je gelöster Aufgabe in diesem Kapitel */
   points(run = this.run) { return run.results.reduce((sum, result) => sum + result.solved, 0); },
 
-  /* So viel Energie braucht das Programm höchstens (Dann- und Sonst-Teil zählen beide) */
-  programCost() {
-    const program = this.program();
-    const { size } = Commands.parse(program);
-    const loops = [];
-    let cost = 0;
-    for (let index = 0; index < program.length; index += size[index]) {
-      const code = program[index];
-      const { times } = Commands.info(code).side;
-      if (times) loops.push(times);
-      else if (Commands.key(code) === "schleifenende") loops.pop();
-      else {
-        const object = size[index] === 2 ? program[index + 1] : null;
-        cost += Rules.energyCost(code, this.state.rules, this.hero(), object) * loops.reduce((product, n) => product * n, 1);
-      }
-    }
-    return cost;
-  },
+  /* So viel Energie braucht das Programm höchstens */
+  programCost() { return Engine.programCost(this.program(), this.state.rules, this.hero()); },
 };

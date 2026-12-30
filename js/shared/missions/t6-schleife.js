@@ -13,13 +13,13 @@ const TutorialSchleife = {
   tasks: [{
     id: "T6.1", groups: [1, 4, 6],
     text: (a, n) => `Jeder Roboter pflanzt eine Reihe aus 3 Bäumen: ${TutorialSchleife.rows.slice(0, n).map((row) => row.join("-")).join(", ")}.`,
-    hint: "Stellt den Roboter vor die Reihe, Blick zum ersten Feld. Dann: 3× wiederholen, Baum pflanzen, Vorwärts, Ende Schleife. Schleifen kosten keine Energie, die Befehle darin schon.",
+    hint: "Stellt den Roboter vor die Reihe, Blick zum ersten Feld. Dann: 3× wiederholen, Vorwärts, Baum pflanzen, Ende Schleife. Schleifen kosten keine Energie, die Befehle darin schon.",
     done: (s) => MissionTools.built(s, "baum") >= 3 * s.robots.length,
   }],
   plan(s) {
     return this.rows.slice(0, s.robots.length).flatMap((row) => {
       const open = row.filter((at) => !MissionTools.builtAt(s, "baum", at));
-      return open.length > 0 ? [{ steps: open.map((at) => [`>${at}`, "baum"]) }] : [];
+      return open.length > 0 ? [{ steps: open.map((at) => [`+${at}`, "baum"]) }] : [];
     });
   },
   fact: "Schleifen gibt es in fast jeder Programmiersprache. Ein Computer kann damit etwas millionenfach wiederholen, ohne müde zu werden.",

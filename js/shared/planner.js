@@ -4,6 +4,7 @@
    Jede Mission nennt in plan() die Aufträge, die gerade noch offen sind, zum Beispiel
      { steps: [["C2", "sammeln material"], ["F4", "abladen material"]] }
    ">A2" heißt: stell dich neben A2 und schau dorthin. Das geht auch mit einer Leitung: ">C2|D2".
+   "+A2" heißt: stell dich so hin, dass du dort bauen kannst, siehe Actions.isAtSite.
    Was ein Roboter wegen der Teamregeln nicht darf, meldet die Engine, dann probiert der Planer den nächsten Auftrag.
    Der Planer sucht den kürzesten Weg, macht daraus Code-Würfel und lässt sie von der Engine ausführen.
    Was sich wiederholt, wird am Ende zu einer Schleife (shorten). */
@@ -14,10 +15,12 @@ const Planner = {
   /* ---------- Weg suchen ----------
      Ergebnis: Bewegungs-Würfel vom Roboter zum Ziel oder null */
   route(state, robot, target) {
-    const isLookingAt = target[0] === ">";
-    const field = isLookingAt ? target.slice(1) : target;
-    const reached = (r) => !Actions.isInTheAir(state, r)                 // im Flug kann die Figur nichts tun
-      && (isLookingAt ? Engine.isFacing(r, field) : r.at === field);
+    const site = target.replace(/^[>+]/, "");
+    const isThere = {
+      ">": (r) => Engine.isFacing(r, site),
+      "+": (r) => Actions.isAtSite(state, r, site),
+    }[target[0]] || ((r) => r.at === site);
+    const reached = (r) => !Actions.isInTheAir(state, r) && isThere(r);       // im Flug kann die Figur nichts tun
     const queue = [{ at: robot.at, facing: robot.facing, hero: robot.hero, load: robot.load, path: [] }];
     const seen = new Set([robot.at + robot.facing]);
 
@@ -58,8 +61,9 @@ const Planner = {
 
   /* ---------- Ein ganzer Zug: mehrere Aufträge hintereinander ----------
      quota = höchstens so viele Aufträge, limit = höchstens so viele Würfel (0 = nur die Grenze der Mission)
+     holdBack = die Mission heute noch nicht zu Ende bringen, siehe holdsBack
      Die Würfel-Grenze gilt für das fertige Programm mit Schleifen, deshalb ist sie beim Ausprobieren aus. */
-  planTurn(state, robotId, quota, backwards, limit = 0) {
+  planTurn(state, robotId, quota, backwards, limit = 0, holdBack = false) {
     const maxDice = Math.min(state.rules.maxDice || Infinity, limit || Infinity);
     const fits = (dice) => maxDice === Infinity || this.shorten(state, dice).length <= maxDice;
     let current = { ...state, rules: { ...state.rules, maxDice: 0 } };
@@ -70,7 +74,7 @@ const Planner = {
       const jobs = Engine.mission(state).plan(current, current.robots[robotId]);
       for (job of backwards ? jobs.reverse() : jobs) {
         result = this.tryJob(current, robotId, job);
-        if (result && fits([...program, ...result.program])) break;
+        if (result && fits([...program, ...result.program]) && !(holdBack && this.wouldWin(result.state))) break;
         result = null;
       }
       if (!result) break;
@@ -125,8 +129,9 @@ const Planner = {
      quota(place, jobs, waiting) = so viele Aufträge darf der Roboter in diesem Zug übernehmen
      backwards = mit dem letzten Auftrag der Liste anfangen
      limit = so viele Würfel soll ein Programm höchstens haben, siehe planTurn
+     withHints = alle Roboter bezahlen für ihr Programm einen Lösungsvorschlag
      Ergebnis: { state, events, days, solved } */
-  play(start, order, quota, backwards, limit = 0) {
+  play(start, order, quota, backwards, limit = 0, withHints = false) {
     const state = Engine.copy(start);
     const events = [];
     const send = (event) => {
@@ -141,8 +146,13 @@ const Planner = {
         this.openDecisions(state).forEach(send);
         if (state.status !== "playing") return;
         const jobs = Engine.mission(state).plan(state, state.robots[id]).length;
-        const program = this.planTurn(state, id, quota(place, jobs, waiting.length - place), backwards, limit);
-        if (program.length > 0) send({ type: "turn", robot: id, program });
+        const mustPay = withHints && !state.robots[id].hinted;
+        const ready = mustPay ? Engine.copy(state) : state;
+        if (mustPay && Engine.payHint(ready, id)) return;             // dafür reicht die Energie nicht
+        const program = this.planTurn(ready, id, quota(place, jobs, waiting.length - place), backwards, limit, withHints && this.holdsBack(state));
+        if (program.length === 0) return;
+        if (mustPay) send({ type: "hint", robot: id });
+        send({ type: "turn", robot: id, program });
       });
       if (state.status === "playing") this.openDecisions(state).forEach(send);
       if (state.status === "playing") send({ type: "endDay" });
@@ -157,10 +167,11 @@ const Planner = {
 
   /* Probiert viele Verteilungen aus: erst vier feste, dann mit kurzen Programmen, dann zufällige (höchstens "tries").
      Am besten ist: gelöst, wenige Tage, alle Roboter helfen mit, kein Programm ist viel länger als die anderen. */
-  solve(start, order = start.robots.map((r) => r.id), tries = 40) {
+  solve(start, order = start.robots.map((r) => r.id), { tries = 40, withHints = false } = {}) {
+    const isGood = () => this.isGood(start, best, withHints && this.holdsBack(start) ? 2 : 1);
     let best = null;
     const attempt = (quota, backwards, limit) => {
-      const result = this.play(start, order, quota, backwards, limit);
+      const result = this.play(start, order, quota, backwards, limit, withHints);
       result.score = this.score(start, result);
       if (!best || result.score < best.score) best = result;
     };
@@ -170,12 +181,12 @@ const Planner = {
     }
     for (const limit of [20, 25, 30, 35]) {                        // jeder macht so viel, wie in ein kurzes Programm passt
       for (const backwards of [false, true]) {
-        if (!this.isGood(start, best)) attempt(this.quotas.everything, backwards, limit);
+        if (!isGood()) attempt(this.quotas.everything, backwards, limit);
       }
     }
     const random = { random: 7 };                                  // immer dieselbe Zufallsfolge
     const until = Date.now() + this.maxTime;
-    for (let i = 0; i < tries && !this.isGood(start, best) && Date.now() < until; i++) {
+    for (let i = 0; i < tries && !isGood() && Date.now() < until; i++) {
       const numbers = order.map(() => 1 + Math.floor(Engine.randomNumber(random) * 5));
       attempt((place) => numbers[place], i % 2 === 1);
     }
@@ -201,18 +212,34 @@ const Planner = {
     return (result.solved ? 0 : 1e6) + result.days * 1e4 + idle * 1000 + this.longest(result) + Math.max(0, ...this.shares(start, result));
   },
 
-  /* Gut genug: an einem Tag gelöst, und die Arbeit ist etwa gleich verteilt */
-  isGood(start, result) {
+  /* Gut genug: in so vielen Tagen gelöst, und die Arbeit ist etwa gleich verteilt */
+  isGood(start, result, days) {
     const shares = this.shares(start, result);
     const average = shares.reduce((sum, share) => sum + share, 0) / (shares.length || 1);
-    return result.solved && result.days === 1 && this.longest(result) <= this.goodLength && Math.max(...shares) <= Math.ceil(average) + 1
-      && (average === 0 || Math.min(...shares) > 0);
+    if (!result.solved || result.days > days || this.longest(result) > this.goodLength) return false;
+    return days > 1 || (Math.max(...shares) <= Math.ceil(average) + 1
+      && (average === 0 || Math.min(...shares) > 0));
+  },
+
+  /* ---------- Lösungsvorschlag ----------
+     Mit eigenen Ideen ist jede Mission an einem Tag zu schaffen. Folgen alle nur den Vorschlägen, dauert sie einen Tag länger:
+     Die Stadt-KI plant vorsichtig und lässt am ersten Tag etwas übrig. Hat heute schon jemand selbst geplant,
+     hält sie sich nicht zurück. Im Tutorial auch nicht. */
+  holdsBack(state) {
+    return state.day === 1 && Engine.mission(state).chapter > 0 && state.robots.every((robot) => !robot.moved || robot.hinted);
+  },
+
+  /* Ist die Mission nach den Entscheidungen, die noch offen sind, geschafft? */
+  wouldWin(state) {
+    const trial = Engine.copy(state);
+    for (const event of this.openDecisions(trial)) Engine.apply(trial, event);
+    return trial.status === "won";
   },
 
   /* Programm-Vorschlag für den nächsten Zug dieses Roboters, [] wenn er nichts tun muss */
   suggest(state, robotId) {
     const others = state.robots.map((r) => r.id).filter((id) => id !== robotId);
-    const { events } = this.solve(state, [robotId, ...others]);
+    const { events } = this.solve(state, [robotId, ...others], { withHints: true });
     for (const event of events) {
       if (event.type === "endDay") break;
       if (event.type === "turn" && event.robot === robotId) return event.program;

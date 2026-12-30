@@ -109,6 +109,7 @@ const ChapterView = {
     const run = Game.runs[chapterNr];
     const chapter = Missions.chapter(Number(chapterNr));
     const sum = (name) => run.results.reduce((total, result) => total + result[name], 0);
+    const saved = (name) => run.results.reduce((total, result) => total + (result[name] || 0), 0);     // alte Spielstände haben das noch nicht
     const open = sum("tasks") - sum("solved");
     const isDone = run.status === "done";
     const title = !isDone ? `🕛 Mitternacht in Kapitel ${chapter.nr}` : `🏆 Kapitel ${chapter.nr} erfolgreich abgeschlossen`;
@@ -122,6 +123,8 @@ const ChapterView = {
       ["Katastrophen-Uhr", run.rules.clockOn ? `${run.clock} von ${Rules.midnight}` : "aus"],
       ["Lösungsvorschläge", sum("hints")],
       ["Stromausfälle", sum("outages")],
+      ["Mit Schleifen gespart", `${saved("plainDice") - saved("loopDice")} Würfel`],
+      ["Mit Bedingungen gespart", `${saved("savedEnergy")} Energie`],
       ["Gruppenpunkte", `${points} = ${Panels.binaryText(points)}`],
     ];
     const missionRows = run.results.map((result) => {

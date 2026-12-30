@@ -18,22 +18,22 @@ const MissionMedizin = {
     ],
   }),
   tasks: [
-    { id: "11.1", groups: [1, 4], text: "Baut in der Kolonie (H3) eine Krankenstation.", hint: "Mit „Gebäude“, zum Beispiel von der Basis (H4) aus mit Blick nach Norden.", done: (s) => MissionTools.built(s, "krankenstation") > 0 },
+    { id: "11.1", groups: [1, 4], text: "Baut in der Kolonie (H3) eine Krankenstation.", hint: "Mit „Gebäude“, der Roboter steht auf H3.", done: (s) => MissionTools.built(s, "krankenstation") > 0 },
     { id: "11.2", groups: [1, 2, 3, 6], text: (a) => `Bringt ${a.herbs} Heilpflanzen einzeln vom Kräuterfeld (J3) in die Krankenstation (H3). Wiederholt: hinfahren, sammeln, zurückfahren, abladen.`, hint: "Mit „Sammeln“, „Abladen“ und „Pflanze“.",
       done: (s) => MissionTools.delivered(s, "H3", "heilpflanze") >= s.amounts.herbs },
     { id: "11.3", groups: [1, 2, 3], text: "Holt am Hafen (H5) 1 Wasser aus dem Fluss und bringt es in die Krankenstation (H3).", hint: "Der Roboter schöpft vom Hafen aus: Er steht auf H5.",
       done: (s) => MissionTools.delivered(s, "H3", "wasser") > 0 },
-    { id: "11.4", groups: [1, 4], text: (a) => `Stellt in der Krankenstation (H3) aus Heilpflanzen und Wasser ${a.medicine} Medizin her.`, hint: "Einmal „Herstellen“ reicht.", done: (s) => MissionTools.built(s, "medizin") > 0 },
+    { id: "11.4", groups: [1, 4], text: (a) => `Stellt in der Krankenstation (H3) aus Heilpflanzen und Wasser ${a.medicine} Medizin her.`, hint: "Einmal „Herstellen“ auf H3 reicht.", done: (s) => MissionTools.built(s, "medizin") > 0 },
     { id: "11.5", groups: [1, 2, 3], text: (a) => `Bringt ${a.medicine} Medizin zum Hafen (H5). Das Schiff nimmt sie mit ins Krankenhaus der anderen Stadt.`, hint: "Medizin aus Heilpflanzen gehört zu „Pflanze“.",
       done: (s) => MissionTools.delivered(s, "H5", "medizin") >= s.amounts.medicine },
   ],
   plan(s) {
-    const { delivered, built, repeat, carry, face } = MissionTools;
+    const { delivered, built, repeat, carry, build } = MissionTools;
     const jobs = [];
-    if (!built(s, "krankenstation")) jobs.push(face("H3", "gebaeude"));
+    if (!built(s, "krankenstation")) jobs.push(build("H3", "gebaeude"));
     jobs.push(...repeat(s.amounts.herbs - delivered(s, "H3", "heilpflanze"), carry("J3", "H3", "pflanze")));
     if (!delivered(s, "H3", "wasser")) jobs.push(carry("H5", "H3", "wasser"));
-    if (!built(s, "medizin")) jobs.push(face("H3", "herstellen"));
+    if (!built(s, "medizin")) jobs.push(build("H3", "herstellen"));
     else jobs.push(...repeat(s.amounts.medicine - delivered(s, "H5", "medizin"), carry("H3", "H5", "pflanze")));
     return jobs;
   },

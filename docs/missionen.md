@@ -29,14 +29,14 @@ Die Spalte „3 → 6 Roboter“ zeigt, was mit mehr Robotern wächst. Gespielt 
 | KI 2 | KI anlernen | 14 | Küste und D4 | Fundstellen 3 → 5, Beispiele 2 → 3, Tests 1 → 3 | |
 | 8 | Meer säubern | 14 | Süden, Küste | Fundstellen 3 → 5, Plastik 3 → 4, Filter 1 → 2, Messungen 1 → 3 | |
 | | **Kapitel 3 (Klasse 7): Die neue Stadt**, ab hier Schleifen | | | | |
-| 9 | Deiche bauen und Tiere schützen | 15 | Küste D5 bis F5, Schutzgebiet | Deiche 2 → 3, Tiere 1 → 3, Bäume 2 → 3 | |
+| 9 | Deiche bauen und Tiere schützen | 15 | Küste D5 bis F5, Schutzgebiet | Deiche 2 → 3, Tiere 1 → 2, Bäume 2 → 3 | |
 | 10 | Handel mit der neuen Stadt | 9 | Südosten, E5 und F5 | Trümmer 2 → 3, Leitung 2 → 4, Technik 2 → 3 | 36 |
 | 11 | Medizin liefern | 3 | H3, J3, H5 | Heilpflanzen 4 → 6, Medizin 1 → 3 | 22 |
-| 12 | Recycling-Markt aufbauen | 12 | I5 und J5 | Müll 1 → 3 | 28 |
+| 12 | Recycling-Markt aufbauen | 12 | I5 und J5 bis J2 | Marktstraße 3 Felder, Müll 0 → 3, Elektroschrott 4 → 5 | 28 |
 | 13 | Container-Kolonie begrünen | 11 | I3 bis J4 | Bäume 4 → 5, Wasser 2 → 3, Leitung 2 → 4, Kühlraum 0 → 1 | 28 |
 | | **Kapitel 4 (Klasse 8): Frieden mit den Rebellen schließen**, Roboter tragen 2 Ressourcen | | | | |
 | 14 | Rationslager gerecht füllen | 5 | C3, E4, H3, I4, J4 | Nahrung 11 → 14 | 40 |
-| 15 | Rebellen stoppen: Sabotage aufklären | 10 | Nordosten, J4 bis J1 | Prüfstellen 3 → 5, Geröll 1 → 3, Leitung 2 → 3, Gespräche 1 → 3 | 18 |
+| 15 | Rebellen stoppen: Sabotage aufklären | 10 | Nordosten, J4 bis J1 | 4 Strommasten, Geröll 1 → 3, Leitung 2 → 3, Gespräche 1 → 3 | 18 |
 | 16 | Friedensverhandlungen | 16 | Norden, J1 und I2 | Medizin 1 → 3, Wasser 1 → 2, Häuser 2 → 3 | 28 |
 | KI 4 | Regeln für die Stadt-KI | 16 | beide Städte | Befragungen 4 → 6, Technik 1 → 2 | |
 | 17 | Den Planeten retten | 17 | ganze Karte | Felder 4 → 7 | |
@@ -48,4 +48,6 @@ Was man über KI lernt:
 - **Mission 10:** Das falsche Angebot hat eine KI geschrieben. Adresse, Tausch und zweite Quelle verraten es.
 - **KI 4:** Menschen entscheiden, was eine KI darf, und alle Betroffenen reden mit.
 
-Gebaut, repariert und geprüft wird immer in Blickrichtung. Karte und Regeln: [regeln.md](regeln.md).
+Schleifen und Bedingungen werden in zwei Missionen erprobt: In 12 lohnen sich Schleifen, in 15 gehören Schleife und Bedingung zusammen.
+
+Geprüft und geborgen wird in Blickrichtung, gebaut auf dem Feld, auf dem der Roboter steht. Karte und Regeln: [regeln.md](regeln.md).

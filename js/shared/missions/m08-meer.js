@@ -33,19 +33,19 @@ const MissionMeer = {
       hint: "Mit Blick aufs Meer (Süden): „Prüfen“ und „Material“, danach „Sammeln“ und „Material“.", done: (s) => MissionTools.isHandled(s, "fundstelle") },
     { id: "8.2", groups: [1, 2, 3], text: (a) => `Bringt das Plastik (${a.plastic}) zur Recyclinganlage (C5).`,
       done: (s) => MissionTools.delivered(s, "C5", "plastik") >= s.amounts.plastic },
-    { id: "8.3", groups: [1, 2, 3, 4], text: (a) => `Holt ${a.filters} Technik aus der Fabrik (A2) und baut ${a.filters > 1 ? `${a.filters} Filter` : "einen Filter"} in die Kläranlage (D5).`, hint: "„Herstellen“ oder „Gebäude“.",
+    { id: "8.3", groups: [1, 2, 3, 4], text: (a) => `Holt ${a.filters} Technik aus der Fabrik (A2) und baut ${a.filters > 1 ? `${a.filters} Filter` : "einen Filter"} in die Kläranlage (D5).`, hint: "„Herstellen“ oder „Gebäude“, der Roboter steht auf D5.",
       done: (s) => MissionTools.built(s, "filter") >= s.amounts.filters },
     { id: "8.4", groups: [1, 2, 3], text: (a) => `Messt am Ufer (${MissionMeer.testShores.slice(0, a.tests).join(", ")}), ob das Wasser sauber ist (Wasser prüfen).`, hint: "Auch hier mit Blick nach Süden.", done: (s) => MissionTools.isScanned(s, "messwert") },
   ],
   plan(s) {
-    const { built, delivered, repeat, carry, face } = MissionTools;
+    const { built, delivered, repeat, carry, face, build } = MissionTools;
     const jobs = [];
     for (const m of s.markers.filter((marker) => marker.set === "fundstelle")) {
       if (!m.open) jobs.push(face(m.at, "pruefen material"));
       else if (m.hit) jobs.push(...repeat(m.amount, carry(m.shore[0], "C5", "material")));
     }
     jobs.push(...repeat(s.amounts.filters - delivered(s, "D5", "technik"), carry("A2", "D5", "technik")));
-    jobs.push(...repeat(s.amounts.filters - built(s, "filter"), face("D5", "herstellen")));
+    jobs.push(...repeat(s.amounts.filters - built(s, "filter"), build("D5", "herstellen")));
     jobs.push(...s.markers.filter((m) => m.set === "messwert" && !m.scanned).map((m) => face(m.at, "pruefen wasser")));
     return jobs;
   },

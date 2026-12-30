@@ -28,16 +28,16 @@ const MissionFabrik = {
       hint: "Die Stadt verlasst ihr durch ein Tor. An der Recyclinganlage „Sammeln“ und „Material“, an der Fabrik „Abladen“ und „Material“.",
       done: (s) => MissionTools.delivered(s, "A2", "baumaterial") >= s.amounts.material },
     { id: "1.3", groups: [1, 4], text: (a) => `Repariert die Fabrik (A2) mit dem Baumaterial${a.repairs > 1 ? `: erst das Dach, dann ${a.repairs - 1} Maschine${a.repairs > 2 ? "n" : ""}` : ""}.`,
-      hint: "Der Roboter repariert, was direkt vor ihm liegt. Stellt ihn neben A2 und dreht ihn zur Fabrik.",
+      hint: "Mit „Reparieren“. Der Roboter steht dafür auf A2.",
       done: (s) => MissionFabrik.repaired(s) >= s.amounts.repairs },
   ],
   plan(s) {
-    const { delivered, repeat, carry, face, clear } = MissionTools;
+    const { delivered, repeat, carry, clear, build } = MissionTools;
     const missing = s.amounts.material - delivered(s, "A2", "baumaterial");
     return [
       ...s.obstacles.map((o) => clear(o.at)),
       ...repeat(missing, carry("C5", "A2", "material")),
-      ...repeat(s.amounts.repairs - this.repaired(s), face("A2", "reparieren")),
+      ...repeat(s.amounts.repairs - this.repaired(s), build("A2", "reparieren")),
     ];
   },
   fact: "SDG 8 heißt „Menschenwürdige Arbeit und Wirtschaftswachstum“. Dazu gehören sichere Arbeitsplätze und faire Löhne.",

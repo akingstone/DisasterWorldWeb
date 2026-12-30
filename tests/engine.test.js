@@ -79,26 +79,51 @@ test("Grammatik: Aktion und Was gehören zusammen", () => {
   assert.equal(parseError("sammeln material"), null);
 });
 
-test("Grammatik: Wenn (Nicht) Gefunden? Dann … Sonst … Ende", () => {
-  assert.match(parseError("wenn dann vor ende"), /Nach „Wenn“/);
-  assert.match(parseError("wenn gefunden dann vor"), /fehlt das Ende/);
-  assert.match(parseError("sonst"), /nicht in einem/);
-  assert.match(parseError("mal3 wenn gefunden dann schleifenende ende"), /keinen passenden Anfang/);
-  assert.equal(parseError("mal3 wenn nicht gefunden dann vor sonst links ende schleifenende"), null);
+test("Grammatik: Wenn Gefunden? (Nicht) Dann … Sonst … Ende", () => {
+  assert.equal(parseError("wenn gefunden dann vor ende"), null);
+  assert.equal(parseError("mal3 wenn gefunden nicht dann vor sonst links ende schleifenende"), null);
+});
+
+test("Grammatik: Jede falsche Reihenfolge bekommt eine eigene Meldung", () => {
+  const wrong = {
+    "wenn dann vor ende": /Nach „Wenn“ fehlt die Frage/,
+    "wenn nicht gefunden dann vor ende": /„Nicht“ steht hinter „Gefunden\?“/,
+    "wenn gefunden vor ende": /danach fehlt „Dann“/,
+    "wenn gefunden dann vor": /schließt den Dann-Teil/,
+    "wenn gefunden dann vor sonst links": /schließt den Sonst-Teil/,
+    "gefunden dann vor ende": /Vor „Gefunden\?“ fehlt „Wenn“/,
+    "sonst": /Vor „Sonst“ fehlen/,
+    "wenn gefunden dann vor sonst links sonst um ende": /schon ein „Sonst“/,
+    "mal3 wenn gefunden dann schleifenende ende": /noch ein „Wenn“ offen/,
+    "wenn gefunden dann mal3 vor ende": /noch eine Schleife offen/,
+    "vor ende": /Vor „Ende“ fehlen/,
+    "mal2 vor": /fehlt „Ende Schleife“/,
+  };
+  for (const [names, message] of Object.entries(wrong)) assert.match(parseError(names) || "kein Fehler", message, names);
+});
+
+test("Klammern: rund um die Frage, eckig um Dann-Teil, Sonst-Teil und Schleife", () => {
+  const show = (names) => {
+    const { brackets } = Commands.parse(Commands.codes(names));
+    return names.split(" ").map((name, i) => `${brackets[i].before}${name}${brackets[i].after}`).join(" ");
+  };
+  assert.equal(show("wenn gefunden dann vor ende"), "wenn( gefunden) dann[ vor ]ende");
+  assert.equal(show("wenn gefunden nicht dann vor sonst links ende"), "wenn( gefunden nicht) dann[ vor ]sonst[ links ]ende");
+  assert.equal(show("mal3 vor schleifenende"), "mal3[ vor ]schleifenende");
 });
 
 test("„Nicht“ dreht die Bedingung um", () => {
   const state = newGame("t5");
   run(state, 0, "wenn gefunden dann links sonst um ende");             // noch nichts geprüft: Sonst-Teil
   assert.equal(state.robots[0].facing, "W");
-  run(state, 1, "wenn nicht gefunden dann links sonst um ende");
+  run(state, 1, "wenn gefunden nicht dann links sonst um ende");
   assert.equal(state.robots[1].facing, "N");
 });
 
 test("Schleifen, Bedingungen und Abladen kosten keine Energie", () => {
   const state = newGame("m11");
   place(state, 0, "J3");
-  const results = run(state, 0, "sammeln pflanze wenn nicht gefunden dann um ende vor2 abladen pflanze mal6 rechts schleifenende");
+  const results = run(state, 0, "sammeln pflanze wenn gefunden nicht dann um ende vor2 abladen pflanze mal6 rechts schleifenende");
   assert.ok(results.every((r) => r.ok));
   assert.equal(state.robots[0].at, "H3");
   assert.equal(state.robots[0].energy, 9);
@@ -168,10 +193,10 @@ test("Teamregel: Wer etwas entdeckt, holt es nicht selbst", () => {
 
 test("Teamregel: Wer Material bringt, baut nicht selbst damit", () => {
   const state = newGame("m01");
-  const results = run(state, 0, `${bringMaterial} um vor um reparieren`);
+  const results = run(state, 0, `${bringMaterial} reparieren`);
   assert.equal(results.at(-1).ok, false);
   assert.match(results.at(-1).msg, /Ein anderer/);
-  assert.equal(run(state, 1, "um vor2 rechts vor reparieren").at(-1).ok, true);
+  assert.equal(run(state, 1, "um vor2 rechts vor2 reparieren").at(-1).ok, true);
   assert.equal(state.status, "won");
 });
 
@@ -191,7 +216,7 @@ test("Teamregel: Jeder Roboter holt nur seinen Anteil", () => {
 
 test("Am nächsten Tag gelten die Teamregeln neu: Wer Material gebracht hat, darf damit bauen", () => {
   const state = newGame("m01");
-  run(state, 0, `${bringMaterial} um vor um`);
+  run(state, 0, bringMaterial);
   Engine.apply(state, { type: "endDay" });
   assert.ok(run(state, 0, "reparieren")[0].ok);
 });
@@ -230,9 +255,9 @@ test("Medizin wird hergestellt, nicht repariert", () => {
 
 test("Planer: Wiederholungen werden zu Schleifen, das Programm tut dasselbe", () => {
   const state = newGame("t6");
-  const program = Commands.codes("links links baum vor baum vor baum vor");
+  const program = Commands.codes("links links vor baum vor baum vor baum");
   const short = Planner.shorten(state, program);
-  assert.deepEqual(short, Commands.codes("links links mal3 baum vor schleifenende"));
+  assert.deepEqual(short, Commands.codes("links links mal3 vor baum schleifenende"));
   assert.deepEqual(Planner.shorten(newGame("m01"), program), program);           // in Kapitel 1 gibt es noch keine Schleifen
 });
 
@@ -248,25 +273,77 @@ test("Lösungsvorschlag hält die Würfel-Grenze ein", () => {
   }
 });
 
-test("Schleife und Bedingung: Elektroschrott in Mission 12 finden", () => {
-  for (let seed = 1; seed <= 6; seed++) {
-    const state = newGame("m12", { seed });
+/* Mission 12: die Marktstraße in einer Schleife räumen */
+const clearStreet = "mal3 bergen material vor schleifenende";
+
+test("Mission 12: Die Schleife räumt die Marktstraße, das Spiel zählt die gesparten Würfel", () => {
+  const state = newGame("m12");
+  place(state, 0, "J5", "N");
+  assert.ok(run(state, 0, clearStreet).every((r) => r.ok));
+  assert.equal(state.robots[0].at, "J2");
+  assert.deepEqual([state.stats.loopDice, state.stats.plainDice], [5, 9]);
+  assert.equal(state.robots[0].savedDice, 4);
+});
+
+test("Je 10 gesparte Würfel gibt es am nächsten Tag 1 Energie mehr, für fremde Ideen nichts", () => {
+  assert.deepEqual([0, 9, 10, 19, 20, 60].map((saved) => Rules.loopBonus(saved)), [0, 0, 1, 1, 2, 2]);
+  const empty = newGame("m12");
+  run(empty, 0, "mal6 rechts rechts rechts schleifenende");
+  assert.equal(empty.stats.plainDice, 0);                    // nichts geschafft, also auch nichts gespart
+  const loop = newGame("m12");
+  place(loop, 0, "J5", "N");
+  loop.robots[0].savedDice = 6;
+  run(loop, 0, clearStreet);
+  const left = loop.robots[0].energy;
+  Engine.apply(loop, { type: "endDay" });
+  assert.equal(loop.robots[0].energy, Math.min(Rules.maxEnergy, left + Rules.energyPerDay + 1));
+  const helped = newGame("m12");
+  place(helped, 0, "J5", "N");
+  Object.assign(helped.robots[0], { savedDice: 6, hinted: true });
+  run(helped, 0, clearStreet);
+  assert.equal(helped.robots[0].bonus, 0);
+});
+
+test("Mission 15: Ein kurzes Programm repariert jede Verteilung, die Bedingung spart Energie", () => {
+  const layouts = new Set();
+  for (let seed = 1; seed <= 12; seed++) {
+    const state = newGame("m15", { seed });
+    state.obstacles = [];
     place(state, 0, "J5", "N");
-    run(state, 0, "mal3 pruefen technik vor wenn gefunden dann sammeln technik ende schleifenende");
-    assert.deepEqual([...state.robots[0].load], ["elektroschrott"]);
-    assert.equal(state.robots[0].energy, 10 - 3 - 1);        // 3× prüfen, 1× sammeln
+    const broken = state.markers.filter((m) => m.set === "mast" && m.hit);
+    layouts.add(broken.map((m) => m.at).join());
+    run(state, 0, "mal4 pruefen technik vor wenn gefunden dann reparieren ende schleifenende");
+    assert.ok(broken.every((m) => m.amount === 0), `Zufall ${seed}`);
+    assert.equal(state.robots[0].energy, 10 - 4 - 2 * broken.length);
+    assert.equal(state.stats.savedEnergy, 2 * (4 - broken.length));
+    assert.deepEqual([state.stats.loopDice, state.stats.plainDice], [10, 32]);
+  }
+  assert.ok(layouts.size > 3);
+});
+
+test("Bau-Würfel wirken auf das Feld, auf dem der Roboter steht", () => {
+  const state = newGame("t4");
+  place(state, 0, "A4", "N");                                // schaut auf A3, steht aber daneben
+  assert.match(run(state, 0, "baum")[0].msg, /auf dem Feld stehen/);
+  place(state, 1, "A3");
+  assert.equal(run(state, 1, "baum")[0].ok, true);
+});
+
+test("Eine Leitung baut man von beiden Feldern daneben, die Blickrichtung ist egal", () => {
+  for (const at of ["C4", "D4"]) {
+    const state = newGame("ki1", { robots: [0, 1, 2, 3, 4, 5] });
+    const site = state.builds.find((b) => b.id === "strom");
+    place(state, 0, at, "N");
+    assert.equal(Actions.isAtSite(state, state.robots[0], site.at[0]), true);
   }
 });
 
-test("Blickrichtung: Der Roboter baut nur, was direkt vor ihm liegt", () => {
-  const state = newGame("t4");
-  place(state, 0, "A4");
-  assert.match(run(state, 0, "baum")[0].msg, /vor dem Roboter/);            // A4 schaut nach Osten, A3 liegt im Norden
-  place(state, 1, "A4");
-  assert.equal(run(state, 1, "links baum")[1].ok, true);
-  const onSite = newGame("t4");
-  place(onSite, 0, "A3");
-  assert.match(run(onSite, 0, "baum")[0].msg, /davor stehen/);              // steht selbst auf A3
+test("Auf der kaputten Brücke kann man nicht stehen: Gebaut wird vom Ufer aus", () => {
+  const state = newGame("m07");
+  place(state, 0, "D2", "E");
+  assert.equal(Actions.isAtSite(state, state.robots[0], "E2"), true);
+  place(state, 0, "D2", "N");
+  assert.equal(Actions.isAtSite(state, state.robots[0], "E2"), false);
 });
 
 test("Blickrichtung: Prüfen wirkt auf das Feld vor dem Roboter", () => {
@@ -318,7 +395,7 @@ test("Die 4 Felder eines Clusters verändern sich gemeinsam", () => {
   for (const mission of Missions.list.filter((m) => m.nr && !m.label)) assert.ok(GameMap.improvedBy(mission).length > 0, `Mission ${mission.nr} verbessert kein Cluster`);
 });
 
-test("Anzeige: Das Ziel eines Bau-Würfels ist die Leitung oder das Feld vor dem Roboter", () => {
+test("Anzeige: Das Ziel eines Bau-Würfels ist die Leitung neben dem Roboter oder sein eigenes Feld", () => {
   const state = newGame("m02");
   place(state, 0, "C2");
   assert.equal(Actions.targetOf(state, state.robots[0], "reparieren"), "C2|D2");

@@ -50,7 +50,7 @@ const Panels = {
     $("tasks").innerHTML = "";
     for (const task of mission.tasks) {
       const isDone = state.tasks[task.id];
-      const hint = task.hint && !isDone ? `<span class="task-hint">${task.hint}</span>` : "";
+      const hint = task.hint && !isDone ? `<span class="task-hint">${Missions.text(task.hint, state)}</span>` : "";
       createElement("li", {
         class: isDone ? "done" : "",
         html: `<span class="tick" aria-hidden="true">${isDone ? "✓" : "○"}</span>` +
@@ -112,6 +112,18 @@ const Panels = {
     $("log").innerHTML = "";
   },
 
+  /* Was haben Schleifen und Bedingungen gebracht? Leer, wenn keine benutzt wurden. */
+  savedText({ stats, robots }) {
+    const lines = [];
+    if (stats.plainDice > 0) lines.push(`🔁 Mit Schleifen <strong>${stats.loopDice} Würfel</strong>, ohne wären es <strong>${stats.plainDice}</strong>.`);
+    if (stats.savedEnergy > 0) lines.push(`⑂ Eure Bedingungen haben <strong>${stats.savedEnergy} Energie</strong> gespart, weil Unnötiges übersprungen wurde.`);
+    const bonus = robots.filter((robot) => robot.bonus > 0).map((robot) => `${Heroes[robot.hero].name} +${robot.bonus}`);
+    if (bonus.length > 0 && !Game.isTest() && !Game.isTutorial() && Game.run.status === "playing") {
+      lines.push(`⚡ Für gesparte Würfel gibt es in der nächsten Mission mehr Energie: ${bonus.join(", ")} (höchstens ${Rules.maxEnergy}).`);
+    }
+    return lines.length ? `<div class="saved">${lines.map((line) => `<p>${line}</p>`).join("")}</div>` : "";
+  },
+
   /* ---------- Ergebnis einer Mission ---------- */
   showResult() {
     const { state, run } = Game;
@@ -135,6 +147,7 @@ const Panels = {
       `<h2>${titles[state.status]}</h2>
        ${state.status === "won" ? `<p>${mission.reward}</p>${betterText}` : openList}
        <p class="gain">+${result.solved} Gruppenpunkte. ${Game.isTest() || Game.isTutorial() ? "Übungen zählen nicht für ein Kapitel." : `Stand im Kapitel: <strong>${points}</strong> = ${this.binaryText(points)}`}</p>
+       ${this.savedText(state)}
        <p class="muted">Tage: ${state.day}. Aktionen: ${actions}.</p>
        <div class="fact"><strong>Wusstest du?</strong> ${mission.fact}</div>`;
     const isLastExercise = Game.isTutorial() && run.status === "done";

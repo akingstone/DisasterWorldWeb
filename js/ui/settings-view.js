@@ -65,7 +65,7 @@ const SettingsView = {
     const { rules } = Game.settings;
     for (const [rule, id] of Object.entries(this.ruleSelects)) rules[rule] = Number($(id).value);
     for (const [rule, id] of Object.entries(this.ruleChecks)) rules[rule] = $(id).checked;
-    SaveGame.save("rules5", rules);
+    SaveGame.save("rules6", rules);
   },
 
   /* Das ganze Spiel auf Anfang: Spielstände, Statistik, Roboterzahl, Regeln, Figuren und Anzeige.

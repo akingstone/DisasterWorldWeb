@@ -84,25 +84,30 @@
 .prog-info { font-size: 13px; color: var(--muted); font-weight: 600; }
 .prog-info.warn { color: var(--err); }
 .program {
-  list-style: none; margin: 6px 0; padding: 6px; min-height: 150px; align-content: start; border-radius: 10px; background: #f6f3ee;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 6px;
+  list-style: none; margin: 6px 0; padding: 6px 12px; min-height: 150px; align-content: start; border-radius: 10px; background: #f6f3ee;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 6px 12px;
 }
 .slot { position: relative; display: grid; gap: 2px; }
 .slot .die { width: 100%; }
 .slot { scroll-margin: 8px 0; }
 .program .die, .slot .empty { height: var(--die, 50px); }
 /* viele Würfel: erst kleiner, dann nur noch das Zeichen */
-.program.small { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 4px; }
+.program.small { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 4px 12px; }
 .program.small .die-icon { font-size: 14px; }
-.program.small .die-label { font-size: 9.5px; }
+.program.small .die { padding-left: 1px; padding-right: 1px; }
+.program.small .die-label { font-size: 9px; }
 .program.small .die-shape { display: none; }
-.program.icons { grid-template-columns: repeat(auto-fill, minmax(calc(var(--die) + 6px), 1fr)); gap: 3px 4px; padding: 4px; }
+.program.icons { grid-template-columns: repeat(auto-fill, minmax(calc(var(--die) + 6px), 1fr)); gap: 3px 12px; padding: 4px 12px; }
 .program.icons .die { padding: 0; border-radius: 6px; }
 .program.icons .die-label, .program.icons .slot-nr, .program.icons .empty { font-size: 0; }
 .program.icons .slot-res { width: 14px; height: 14px; font-size: 9px; }
-.program.icons .slot.joined::after { top: 30%; left: -5px; width: 6px; height: 6px; }
+.program.icons .slot.joined::after { top: 30%; left: -13px; width: 14px; height: 6px; }
 /* Würfel, die zusammen einen Befehl bilden, hängen aneinander */
-.slot.joined::after { content: ""; position: absolute; left: -8px; top: 22px; width: 10px; height: 12px; background: #1d3b4a; border-radius: 3px; }
+.slot.joined::after { content: ""; position: absolute; left: -14px; top: 40%; width: 16px; height: 8px; background: #1d3b4a; border-radius: 3px; }
+/* Klammern stehen in der Lücke zwischen zwei Würfeln: rund um die Frage, eckig um Dann-Teil, Sonst-Teil und Schleife */
+.bracket { position: absolute; z-index: 1; top: 0; width: 12px; height: var(--die, 50px); display: grid; place-items: center; font-size: calc(var(--die, 50px) * .8); font-weight: 700; line-height: 1; color: #1d3b4a; pointer-events: none; }
+.bracket.after { right: -12px; }
+.bracket.before { left: -12px; }
 .slot-nr { position: absolute; top: 1px; right: 5px; font-size: 10px; color: #fff; font-weight: 700; pointer-events: none; }
 .slot .empty { display: grid; place-items: center; border: 2px dashed #cfc6b8; border-radius: 10px; font-size: 11px; color: var(--muted); text-align: center; }
 .slot-res { position: absolute; top: -5px; left: -5px; font-size: 12px; font-weight: 900; background: #fff; border-radius: 50%; width: 19px; height: 19px; display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.25); pointer-events: none; }

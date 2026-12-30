@@ -25,6 +25,7 @@ const Player = {
 
   endDay() {
     const hours = Engine.nightHours(Game.state);
+    const bonus = Game.state.robots.filter((robot) => robot.bonus > 0).map((robot) => `${Game.hero(robot).name} +${robot.bonus}`);
     const problem = Game.send({ type: "endDay" });
     if (problem) return Panels.log(problem, "err");
     this.clearResults();
@@ -33,7 +34,7 @@ const Player = {
     Game.save();
     const { clock, day, status, rules } = Game.state;
     const clockText = rules.clockOn ? ` Die Uhr rückt ${hours} Stunde(n) vor und steht auf ${clock}.` : "";
-    Panels.log(status === "lost" ? `Nacht.${clockText}` : `Nacht.${clockText} Tag ${day} beginnt, jeder Roboter bekommt ${Rules.energyPerDay} Energie.`);
+    Panels.log(status === "lost" ? `Nacht.${clockText}` : `Nacht.${clockText} Tag ${day} beginnt, jeder Roboter bekommt ${Rules.energyPerDay} Energie.${bonus.length ? ` Für gesparte Würfel gibt es mehr: ${bonus.join(", ")}.` : ""}`);
     App.redraw();
     this.showEndIfOver();
   },
@@ -70,6 +71,9 @@ const Player = {
     const problem = isPaid ? null : Engine.apply(trial, { type: "hint", robot: active });
     if (problem) return Panels.log(problem, "err");
     const program = Planner.suggest(trial, active);
+    if (program.length === 0 && Planner.holdsBack(state)) {
+      return Panels.log("Die Stadt-KI will den Rest erst morgen erledigen. Das kostet nichts. Mit einer eigenen Idee schafft ihr es vielleicht heute noch.");
+    }
     if (program.length === 0 && state.rules.maxDice) {
       return Panels.log(`Mit höchstens ${state.rules.maxDice} Würfeln finde ich für diesen Roboter gerade nichts. Das kostet nichts.`);
     }

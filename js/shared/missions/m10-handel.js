@@ -53,20 +53,20 @@ const MissionHandel = {
     { id: "10.1", groups: [1, 2, 3], text: (a) => `Räumt die Trümmer der Alten Stadt weg (${MissionHandel.ruins.slice(0, a.rubble).join(", ")}) und gewinnt daraus ${a.rubble} Baumaterial (Urban Mining).`,
       hint: "Mit „Bergen“ und „Material“ vor dem Feld. Das Baumaterial ist dann eure Ladung.",
       done: (s) => MissionHandel.ruins.slice(0, s.amounts.rubble).every((at) => MissionTools.isFree(s, at)) },
-    { id: "10.2", groups: [1, 2, 3, 4, 6], text: (a) => `Holt ${a.extra} weitere Baumaterial vom Bauhof (C2) und baut den Hafen (F5) mit allen ${a.rubble + a.extra}.`, hint: "Auf F5 „Abladen“ und „Material“. Danach steht ein Roboter daneben und nimmt „Gebäude“. Gleiche Wege lassen sich wiederholen.", done: (s) => MissionTools.built(s, "hafen") > 0 },
-    { id: "10.3", groups: [1, 4], text: (a) => `Verlegt ${a.cables} Stücke der Stromleitung zum Hafen, jeweils im Abstand zwischen zwei Feldern: ${MissionHandel.cables.slice(0, a.cables).map((site) => site.replace("|", " und ")).join(", ")}.`, hint: "„Leitung bauen“ mit Blick auf den Abstand, zum Beispiel auf F4 und E4 nach Süden. Neben der Leitung dürfen keine Trümmer liegen.", done: (s) => MissionTools.built(s, "strom") >= s.amounts.cables },
+    { id: "10.2", groups: [1, 2, 3, 4, 6], text: (a) => `Holt ${a.extra} weitere Baumaterial vom Bauhof (C2) und baut den Hafen (F5) mit allen ${a.rubble + a.extra}.`, hint: "Auf F5 „Abladen“ und „Material“. Danach stellt sich ein Roboter auf F5 und nimmt „Gebäude“. Gleiche Wege lassen sich wiederholen.", done: (s) => MissionTools.built(s, "hafen") > 0 },
+    { id: "10.3", groups: [1, 4], text: (a) => `Verlegt ${a.cables} Stücke der Stromleitung zum Hafen, jeweils im Abstand zwischen zwei Feldern: ${MissionHandel.cables.slice(0, a.cables).map((site) => site.replace("|", " und ")).join(", ")}.`, hint: "Mit „Leitung bauen“ auf einem der beiden Felder daneben. Neben der Leitung dürfen keine Trümmer liegen.", done: (s) => MissionTools.built(s, "strom") >= s.amounts.cables },
     { id: "10.4", groups: [1, 4], text: "An der Ödland-Station (E5) und am Hafen (F5) liegt je ein Angebot. Lest beide, prüft die Quelle und entscheidet, welches echt ist. Fahrt dorthin und sendet eine Zusage (Funksignal).",
       hint: "Ihr habt nur einen Versuch.", done: (s) => MissionTools.builtAt(s, "zusage", MissionHandel.offer(s).real) },
     { id: "10.5", groups: [1, 2, 3, 6], text: (a) => `Liefert ${a.tech} Technik aus der Fabrik (A2) an den Hafen (F5).`, done: (s) => MissionTools.delivered(s, "F5", "technik") >= s.amounts.tech },
   ],
   plan(s) {
-    const { delivered, built, builtAt, repeat, carry, act, face, clearAndCarry } = MissionTools;
+    const { delivered, built, builtAt, repeat, carry, act, clearAndCarry, build } = MissionTools;
     const jobs = s.obstacles.map((o) => clearAndCarry(o.at, "F5"));
     const missing = s.amounts.rubble + s.amounts.extra - delivered(s, "F5", "baumaterial") - jobs.length;
     jobs.push(...repeat(missing, carry("C2", "F5", "material")));
     jobs.push(...repeat(s.amounts.tech - delivered(s, "F5", "technik"), carry("A2", "F5", "technik")));
-    if (!built(s, "hafen")) jobs.push(face("F5", "gebaeude"));
-    for (const at of this.cables.slice(0, s.amounts.cables)) if (!builtAt(s, "strom", at)) jobs.push(face(at, "leitung"));
+    if (!built(s, "hafen")) jobs.push(build("F5", "gebaeude"));
+    for (const at of this.cables.slice(0, s.amounts.cables)) if (!builtAt(s, "strom", at)) jobs.push(build(at, "leitung"));
     if (!built(s, "zusage")) jobs.push(act(this.offer(s).real, "funk"));
     return jobs;
   },

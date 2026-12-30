@@ -1,8 +1,8 @@
 /* Was die blauen Aktions-Würfel und die Bau-Würfel tun. Was wo möglich ist, legt jede Mission in setup() fest:
 
-   Die Blickrichtung zählt: Prüfen, Bergen und Bauen wirken auf das, was direkt VOR dem Roboter liegt,
-   also auf das nächste Feld oder die Leitung dazwischen. Sammeln, Retten, Abladen und Scannen
-   gehören zu dem Feld, auf dem der Roboter steht. Ein Funksignal geht in beide.
+   Nur Prüfen und Bergen wirken auf das, was direkt VOR dem Roboter liegt, also auf das nächste Feld
+   oder die Leitung dazwischen. Alles andere, auch jeder Bau-Würfel, gehört zu dem Feld, auf dem der Roboter steht
+   (Ausnahmen für Leitungen, Fluss und Meer: siehe isAtSite).
 
    sources   Hier gibt es etwas:            { at, kind, needs, shore: [Felder am Ufer] }
    targets   Hierher wird etwas gebracht:   { at, kind, amount, needs, needsText, gives }
@@ -18,7 +18,7 @@
      - Wer etwas entdeckt, holt es nicht selbst.                       (items: notBy)
      - Wer Material bringt, baut nicht allein damit: Mindestens
        1 Teil muss ein anderer Roboter gebracht haben.                (builds: team)
-     - Wer eine Stelle prüft, repariert sie nicht.                     (builds: notChecker)
+     - Wer eine Stelle prüft, baut die Leitung daneben nicht.          (builds: notChecker)
      - Wer ein Feld räumt, baut dort nicht.                            (builds: notClearer)
      - Jeder Roboter darf etwas nur so oft: holen (take), prüfen (check), räumen (clear), bauen (build).  (limits)
    Das gilt nur bis zur Nacht. Am nächsten Tag darf jeder Roboter weitermachen (forgetTeamwork). */
@@ -48,13 +48,14 @@ const Actions = {
       marker.open = true;
       marker.scanned = true;
     }
+    const again = !isNew;                  // schon geprüft: zählt nicht als Arbeit, siehe Engine.countLoop
     const hits = markers.filter((m) => m.hit && m.amount !== 0);
     state.turn.found = hits.length > 0;
     if (hits.length > 0) {
       const text = hits.map((m) => m.text || Findings[m.kind].name + (m.amount > 1 ? ` (${m.amount}×)` : "")).join(", ");
-      return Engine.success(`${label} (${GameMap.siteName(markers[0].at)}): gefunden: ${text}.`);
+      return Engine.success(`${label} (${GameMap.siteName(markers[0].at)}): gefunden: ${text}.`, { again });
     }
-    return Engine.success(`${label} (${GameMap.siteName(markers[0].at)}): ${Findings[markers[0].kind].name}. Hier ist nichts zu tun.`);
+    return Engine.success(`${label} (${GameMap.siteName(markers[0].at)}): ${Findings[markers[0].kind].name}. Hier ist nichts zu tun.`, { again });
   },
 
   turnHint: "Der Roboter muss davor stehen und hinschauen.",
@@ -238,10 +239,10 @@ const Actions = {
     const label = Commands.label(side);
     if (this.isInTheAir(state, robot)) return Engine.fail("Hier kann die Figur nicht landen, also auch nicht bauen.");
     const options = state.builds.filter((b) => b.sides.includes(side))
-      .flatMap((option) => this.sitesFor(state, robot, option, side).map((site) => ({ option, site })));
+      .flatMap((option) => this.sitesFor(state, robot, option).map((site) => ({ option, site })));
     if (options.length === 0) {
-      const isOnIt = state.builds.some((b) => b.sides.includes(side) && b.at.some((site) => GameMap.fieldsOf(site).includes(robot.at)));
-      return Engine.fail(`${label}: Direkt vor dem Roboter gibt es damit nichts zu tun.${isOnIt ? ` ${this.turnHint}` : ""}`);
+      const isAhead = state.builds.some((b) => b.sides.includes(side) && b.at.includes(Engine.fieldInFront(robot)));
+      return Engine.fail(`${label}: Hier auf ${robot.at} gibt es damit nichts zu tun.${isAhead ? " Der Roboter muss auf dem Feld stehen, nicht davor." : ""}`);
     }
 
     const problems = options.map(({ option, site }) => this.whyNotBuild(state, robot, option, site));
@@ -259,12 +260,18 @@ const Actions = {
     return Engine.success(`${option.text} (${GameMap.siteName(site)}).`);
   },
 
-  /* Worauf wirkt der Bau-Würfel? Auf die Leitung oder das Feld vor dem Roboter, soweit das Bauwerk dorthin gehört.
-     Ein Funksignal sendet man zuerst von dem Ort, auf dem man steht. */
-  sitesFor(state, robot, option, side) {
-    const front = Engine.fieldInFront(robot);
-    const sites = [...(side === "funk" ? [robot.at] : []), Engine.lineInFront(robot), front];
-    return sites.filter((site) => site && option.at.includes(site));
+  /* Welche Baustellen dieses Bauwerks erreicht der Roboter? Eine Leitung, auf die er schaut, kommt zuerst. */
+  sitesFor(state, robot, option) {
+    const sites = option.at.filter((site) => this.isAtSite(state, robot, site));
+    return sites.sort((a, b) => Engine.isFacing(robot, b) - Engine.isFacing(robot, a));
+  },
+
+  /* Kann der Roboter von hier aus an dieser Stelle bauen? Er steht auf dem Feld. Zwei Ausnahmen:
+     - Eine Leitung liegt zwischen zwei Feldern. Er steht auf einem davon, die Blickrichtung ist egal.
+     - Auf Fluss, Meer und der kaputten Brücke kann er nicht stehen. Er baut vom Feld davor und schaut hin. */
+  isAtSite(state, robot, site) {
+    if (GameMap.fieldsOf(site).includes(robot.at)) return true;
+    return !GameMap.isLine(site) && !Engine.isDrivable(state, site) && Engine.fieldInFront(robot) === site;
   },
 
   whyNotBuild(state, robot, option, site) {
@@ -362,8 +369,8 @@ const Actions = {
     if (key === "bergen") return front;
     if (key === "pruefen") return facing(state.markers) || front;
     if (Commands.type(Commands.codes(key)[0]) !== "build") return robot.at;
-    const option = state.builds.find((b) => b.sides.includes(key) && this.sitesFor(state, robot, b, key).length > 0);
-    return option ? this.sitesFor(state, robot, option, key)[0] : front;
+    const option = state.builds.find((b) => b.sides.includes(key) && this.sitesFor(state, robot, b).length > 0);
+    return option ? this.sitesFor(state, robot, option)[0] : robot.at;
   },
 
   /* ---------- Hilfen ---------- */

@@ -22,7 +22,7 @@ const Engine = {
   maxSteps: 2000,        // Sicherung gegen riesige verschachtelte Schleifen
 
   /* ---------- Neues Spiel ----------
-     options: { missionId, robots: [Nummern aus Heroes], seed, rules, clock } */
+     options: { missionId, robots: [Nummern aus Heroes], seed, rules, clock, bonus: [zusätzliche Energie je Roboter] } */
   createState(options) {
     const mission = Missions.byId(options.missionId);
     const rules = { ...Rules.defaults, ...options.rules };
@@ -38,13 +38,16 @@ const Engine = {
       status: "playing",                // playing, won, ended (mit offenen Aufgaben) oder lost
       robots: options.robots.map((hero, id) => ({
         id, hero, base, at: base, facing: GameMap.startFacing,
-        energy: Rules.startEnergy(rules, count),
+        energy: Math.min(Rules.maxEnergy, Rules.startEnergy(rules, count) + ((options.bonus || [])[id] || 0)),
         load: [],                       // was der Roboter trägt, zum Beispiel ["rohr"]
         moved: false,                   // war heute schon dran
         commands: 0,                    // ausgeführte Befehle in dieser Mission
         counts: {},                     // für die Teamregeln: "take:rohr" → wie oft schon
         stats: { actions: 0, energy: 0, fields: 0, dice: 0 },
         usedAbility: false,
+        hinted: false,                  // hat heute einen Lösungsvorschlag bekommen
+        savedDice: 0,                   // heute mit Schleifen gespart
+        bonus: 0,                       // dafür gibt es morgen so viel Energie mehr
         trail: [base],
       })),
       obstacles: this.lastingObstacles(mission),
@@ -57,7 +60,11 @@ const Engine = {
       decisions: {},
       tasks: {},                        // "1.1" → erledigt?
       turn: null,                       // laufender Zug
-      stats: { hints: 0, outages: 0 },
+      stats: {
+        hints: 0, outages: 0,
+        loopDice: 0, plainDice: 0,      // Würfel in allen Schleifen, und so viele wären es ohne Schleifen
+        savedEnergy: 0,                 // so viel hätten die übersprungenen Teile von Bedingungen gekostet
+      },
     };
     state.amounts = MissionTools.amounts(mission, count);     // Mengen für diese Gruppengröße
     const setup = mission.setup(state.amounts, () => this.randomNumber(state), count);
@@ -159,6 +166,7 @@ const Engine = {
     const cost = Rules.hintPrice(state);
     if (robot.energy < cost) return `Ein Lösungsvorschlag kostet ${cost} Energie. So viel hat der Roboter nicht mehr.`;
     this.spend(robot, cost);
+    robot.hinted = true;
     state.stats.hints++;
     return null;
   },
@@ -170,7 +178,8 @@ const Engine = {
     state.day++;
     for (const robot of state.robots) {
       robot.moved = false;
-      robot.energy = Math.min(Rules.maxEnergy, robot.energy + Rules.energyPerDay);
+      robot.energy = Math.min(Rules.maxEnergy, robot.energy + Rules.energyPerDay + robot.bonus);
+      Object.assign(robot, { hinted: false, savedDice: 0, bonus: 0 });
       robot.trail = [robot.at];
     }
     Actions.forgetTeamwork(state);
@@ -228,7 +237,7 @@ const Engine = {
     state.turn = {
       robot: robotId, program: program.slice(),
       next: 0,            // Stelle des nächsten Würfels
-      loops: [],          // offene Schleifen: { start, left }
+      loops: [],          // offene Schleifen: { start, left, useful, rounds }, siehe countLoop
       found: null,        // Ergebnis des letzten Scans: true, false oder null (noch kein Scan)
       steps: 0,
     };
@@ -290,6 +299,7 @@ const Engine = {
     else result = Actions.build(state, robot, key);
 
     if (result.ok && type !== "move") robot.stats.actions++;
+    if (result.ok && type !== "move" && !result.again && state.turn.loops.length > 0) state.turn.loops[0].useful = true;
     if (result.ok && state.rules.abilities && Rules.isFree(hero, key, object)) robot.usedAbility = true;
     return { ...result, cost };
   },
@@ -300,21 +310,64 @@ const Engine = {
     const key = Commands.key(turn.program[index]);
 
     if (key === "wenn") {
-      const negated = Commands.key(turn.program[index + 1]) === "nicht";
+      const negated = Commands.key(turn.program[index + 2]) === "nicht";
       const text = turn.found === null ? "Es wurde noch nichts geprüft oder gescannt."
         : turn.found ? "Der letzte Scan hat etwas gefunden." : "Der letzte Scan hat nichts gefunden.";
       if (Boolean(turn.found) !== negated) return this.success(`${text} Weiter bei „Dann“.`);
       const { otherwise, end } = blocks[index];
+      const { size } = Commands.parse(turn.program);
+      this.countSkipped(state, index + size[index], otherwise >= 0 ? otherwise : end);
       turn.next = (otherwise >= 0 ? otherwise : end) + 1;
       return this.success(`${text} Weiter ${otherwise >= 0 ? "bei „Sonst“" : "nach „Ende“"}.`);
     }
     if (key === "sonst") {
       // Hierher kommt nur, wer den Dann-Teil ausgeführt hat: „Sonst“ überspringen
       const block = Object.values(blocks).find((b) => b.otherwise === index);
+      this.countSkipped(state, index + 1, block.end);
       turn.next = block.end + 1;
       return this.success("Der Sonst-Teil wird übersprungen.");
     }
     return this.success("Die Bedingung ist zu Ende.");
+  },
+
+  /* Für die Auswertung: So viel Energie hätte der übersprungene Teil gekostet */
+  countSkipped(state, from, to) {
+    if (state.turn.found === null) return;
+    const hero = Heroes[state.robots[state.turn.robot].hero];
+    state.stats.savedEnergy += this.programCost(state.turn.program.slice(from, to), state.rules, hero);
+  },
+
+  /* So viel Energie braucht ein Programm höchstens (Dann- und Sonst-Teil zählen beide) */
+  programCost(program, rules, hero) {
+    return this.sumCommands(program, (code, size, index) => Rules.energyCost(code, rules, hero, size === 2 ? program[index + 1] : null));
+  },
+
+  /* Zählt value(code, size, index) für jeden Befehl zusammen, in Schleifen so oft, wie sie sich wiederholen */
+  sumCommands(program, value) {
+    const { size } = Commands.parse(program);
+    const loops = [];
+    let sum = 0;
+    for (let index = 0; index < program.length; index += size[index]) {
+      const { times } = Commands.info(program[index]).side;
+      if (times) loops.push(times);
+      else if (Commands.key(program[index]) === "schleifenende") loops.pop();
+      else sum += value(program[index], size[index], index) * loops.reduce((product, n) => product * n, 1);
+    }
+    return sum;
+  },
+
+  /* Für die Auswertung: Wie viele Würfel wären es ohne diese Schleife?
+     Es zählen nur Durchläufe, in denen etwas geschafft wurde, leere Runden sparen nichts.
+     Steckt eine Schleife in einer anderen, zählt die äußere. */
+  countLoop(state, robot, loop, end) {
+    const body = state.turn.program.slice(loop.start, end);
+    const withLoop = body.length + 2;
+    const without = loop.rounds * this.sumCommands(body, (code, size) => size);
+    if (without <= withLoop) return;
+    state.stats.loopDice += withLoop;
+    state.stats.plainDice += without;
+    robot.savedDice += without - withLoop;
+    if (!robot.hinted) robot.bonus = Rules.loopBonus(robot.savedDice);       // für fremde Ideen gibt es nichts
   },
 
   /* Schleifen kosten keine Energie, nur die Befehle darin. */
@@ -322,12 +375,15 @@ const Engine = {
     const { turn } = state;
     const { times } = Commands.info(turn.program[index]).side;
     if (times) {
-      turn.loops.push({ start: index + 1, left: times - 1 });
+      turn.loops.push({ start: index + 1, left: times - 1, useful: false, rounds: 0 });
       return this.success(`Die Schleife beginnt: ${times} Durchläufe.`);
     }
     const loop = turn.loops[turn.loops.length - 1];
+    if (loop.useful) loop.rounds++;
+    loop.useful = false;
     if (loop.left === 0) {
       turn.loops.pop();
+      if (turn.loops.length === 0) this.countLoop(state, state.robots[turn.robot], loop, index);
       return this.success("Die Schleife ist zu Ende.");
     }
     loop.left--;
@@ -342,7 +398,7 @@ const Engine = {
     if (state.status === "playing") this.checkTasks(state);
   },
 
-  success(msg) { return { ok: true, msg }; },
+  success(msg, more = {}) { return { ok: true, msg, ...more }; },
   fail(msg) { return { ok: false, msg }; },
 
   /* ---------- Bewegung ---------- */

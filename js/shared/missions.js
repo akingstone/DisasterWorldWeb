@@ -72,7 +72,7 @@ const Missions = {
       rules.push(amount > 1 ? `Wer ${Things[kind].name} bringt, baut damit nicht allein: In jedem Bauwerk steckt mindestens 1 Teil von einem anderen Roboter.`
         : `Wer ${Things[kind].name} bringt, baut nicht selbst damit.`);
     }
-    if (state.builds.some((b) => b.notChecker)) rules.push("Wer eine Stelle prüft, repariert sie nicht.");
+    if (state.builds.some((b) => b.notChecker)) rules.push("Wer eine Stelle prüft, baut die Leitung daneben nicht.");
     if (state.builds.some((b) => b.notClearer)) rules.push("Wer ein Feld räumt, baut dort nicht.");
     if (rules.length > 0) rules.push("Am nächsten Tag beginnen diese Regeln von vorn: Dann darf jeder Roboter weitermachen.");
     return [...new Set(rules)];
