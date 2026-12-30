@@ -7,7 +7,7 @@ und der Roboter fährt Schritt für Schritt über die Weltkarte. Jede Mission ge
 
 Die iPad-Version zum Brettspiel liegt im Repository `DisasterWorldAR`.
 
-**Stand:** Alle 17 Missionen in 4 Kapiteln und 6 Tutorials sind in 2D spielbar, mit 2 bis 6 Robotern, die eine Person nacheinander steuert.
+**Stand:** Alle 20 Missionen in 4 Kapiteln und 6 Tutorials sind in 2D spielbar, mit 2 bis 6 Robotern, die eine Person nacheinander steuert.
 Später kommen Mehrspieler mit Lobby, 3D-Karte und AR dazu. Missionsplan: [docs/missionen.md](docs/missionen.md),
 Regeln und Annahmen im Code: [docs/regeln.md](docs/regeln.md).
 
@@ -21,6 +21,7 @@ Online über den Link oben oder ohne Internet: `index.html` doppelklicken. Es br
   Die Zahl der Roboter bleibt für alle Kapitel gespeichert.
 - Vor jedem Kapitel fragt das Spiel, ob ihr das passende **Tutorial** spielen möchtet.
 - Oben stehen Karte und Mission, darunter Programmierraster und Code-Würfel. Roboter-Status und Protokoll stehen unter der Karte.
+- Eine Mauer umgibt die sichere Stadt. Hinein und hinaus geht es nur durch die beiden grünen Tore.
 - Die Blickrichtung zählt: Prüfen, Bergen und Bauen wirken auf das Feld oder die Leitung direkt vor dem Roboter (auf der Karte gelb).
 - Code-Würfel von rechts ins Programmierraster ziehen oder antippen.
 - Züge lassen sich nicht zurücknehmen, damit die Katastrophen-Uhr zählt.
@@ -37,7 +38,7 @@ Online über den Link oben oder ohne Internet: `index.html` doppelklicken. Es br
 | `index.html` | Seitengerüst: Programmierraster, Karte, Würfel, Dialoge |
 | `css/` | Gestaltung |
 | **`js/shared/`** | **Das Spiel: Daten und Regeln, ohne Oberfläche** |
-| `js/shared/map.js` | Karte: Gelände, Cluster, Leitungen, Ausschnitte, Orte, bleibende Hindernisse |
+| `js/shared/map.js` | Karte: Gelände, Cluster, Stadtmauer, Leitungen, Ausschnitte, Orte, bleibende Hindernisse |
 | `js/shared/heroes.js` | Die sechs Held:innen mit ihren Fähigkeiten |
 | `js/shared/things.js` | Was man tragen und finden kann, mit dem passenden Was-Würfel |
 | `js/shared/rules.js` | Regelwerte: Energie, Traglast, Uhr |
@@ -68,7 +69,7 @@ und eine 3D-Karte kann `map-view.js` ersetzen, ohne dass sich Regeln ändern.
 
 ## Mission ändern oder anlegen
 
-Jede Missionsdatei hat dieselben Teile: `setup` (was liegt wo, je nach Zahl der Roboter), `tasks` (Texte und wann sie erledigt sind)
+Jede Missionsdatei hat dieselben Teile: `amounts` (Mengen für 2, 3, 4, 5 und 6 Roboter), `setup` (was liegt wo), `tasks` (Texte und wann sie erledigt sind)
 und `plan` (die Aufträge für den Lösungsvorschlag). Teamregeln stehen in `setup`, zum Beispiel `team: true` oder `limits`.
 Würfel heißen in den Missionen nach ihrer Aufschrift, zum Beispiel `"sammeln material"`. Wer Würfelseiten tauscht, ändert nur `commands.js`. Eine neue Datei kommt in die Liste in `missions.js` und als
 `<script>`-Zeile in die `index.html`. Danach die Tests starten.
@@ -82,17 +83,10 @@ node --test tests/
 ```
 
 Sie prüfen die Regeln und für jede Mission mit 2 bis 6 Robotern, dass sie an einem Tag lösbar ist, dass alle mithelfen und dass ein Roboter allein sie nicht schafft.
-Das dauert ein bis zwei Minuten.
+Das dauert zwei bis drei Minuten.
 Eine Tabelle zeigt, wie viel Energie dabei übrig bleibt.
 
 ## Gemeinsame Dateien mit DisasterWorldAR
 
 `js/shared/` ist für beide Repositories gedacht. **Im Moment bitte nicht nach DisasterWorldAR kopieren:**
 Die Spiellogik hier ist neu aufgebaut, und die Seite dort nutzt noch die alte Fassung. Sie wird umgestellt, wenn die AR-Variante an der Reihe ist.
-
-## Veröffentlichen mit GitHub Pages
-
-1. In GitHub Desktop: **File → Add Local Repository**, den Ordner auswählen, dann **Publish repository**.
-   Den Haken bei „Keep this code private“ entfernen, denn Pages gibt es im kostenlosen Konto nur für öffentliche Repositories.
-2. Auf github.com: **Settings → Pages → Deploy from a branch → `main` / `(root)` → Save**.
-3. Nach ein bis zwei Minuten ist die Seite unter `https://<Benutzername>.github.io/DisasterWorldWeb/` erreichbar.
