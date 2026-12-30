@@ -1,6 +1,13 @@
 /* Kleine Helfer, mit denen die Missionsdateien kurz bleiben.
-   s = Spielzustand, n = Zahl der Roboter */
+   s = Spielzustand, a = Mengen dieser Mission (siehe amounts) */
 const MissionTools = {
+
+  /* Jede Mission nennt unter "amounts" ihre Mengen für 2, 3, 4, 5 und 6 Roboter:
+       amounts: { rubble: [1, 1, 2, 2, 3] }     bei 4 Robotern also 2 Trümmer
+     Daraus wird für die Gruppe im Spiel { rubble: 2 }. Wer eine Mission leichter oder schwerer machen will, ändert nur diese Zahlen. */
+  amounts({ amounts = {} }, robotCount) {
+    return Object.fromEntries(Object.entries(amounts).map(([name, row]) => [name, row[robotCount - Rules.minRobots]]));
+  },
 
   /* ---------- Für die Aufgaben: Was ist geschafft? ---------- */
   delivered: (s, at, kind) => s.delivered[`${at}:${kind}`] || 0,
@@ -35,16 +42,19 @@ const MissionTools = {
   /* "count"-mal denselben Auftrag */
   repeat: (count, job) => Array.from({ length: Math.max(0, count) }, () => job),
 
-  /* 1 Ding holen und abladen: carry("G6", "F6", "material") */
+  /* 1 Ding holen und abladen: carry("C2", "F4", "material") */
   carry: (from, to, what) => ({ steps: [[from, `sammeln ${what}`], [to, `abladen ${what}`]] }),
 
-  /* Dasselbe mit 2 Dingen auf einmal (ab Kapitel 4) */
+  /* Müll oder Trümmer vor dem Roboter bergen und als Ladung wegbringen */
+  clearAndCarry: (at, to) => ({ steps: [[`>${at}`, "bergen material"], [to, "abladen material"]] }),
+
+  /* Dasselbe wie carry mit 2 Dingen auf einmal (ab Kapitel 4) */
   carryTwo: (from, to, what) => ({ steps: [[from, `sammeln ${what}`, `sammeln ${what}`], [to, `abladen ${what}`, `abladen ${what}`]] }),
 
-  /* Auf dem Feld "at" stehen und etwas tun: act("F7", "scannen technik") */
+  /* Auf dem Feld "at" stehen und etwas tun: act("A5", "scannen technik") */
   act: (at, ...commands) => ({ steps: [[at, ...commands]] }),
 
-  /* Vor dem Feld oder der Leitung "at" stehen, hinschauen und etwas tun: face("F6", "reparieren"), face("E4|F4", "leitung") */
+  /* Vor dem Feld oder der Leitung "at" stehen, hinschauen und etwas tun: face("A2", "reparieren"), face("C2|D2", "leitung") */
   face: (at, ...commands) => ({ steps: [[`>${at}`, ...commands]] }),
 
   /* Prüfen und nur bei einem Fund etwas tun */

@@ -64,7 +64,7 @@ const SettingsView = {
     const { rules } = Game.settings;
     for (const [rule, id] of Object.entries(this.ruleSelects)) rules[rule] = Number($(id).value);
     for (const [rule, id] of Object.entries(this.ruleChecks)) rules[rule] = $(id).checked;
-    SaveGame.save("rules4", rules);
+    SaveGame.save("rules5", rules);
   },
 
   /* Der Regler zeigt Tempo (rechts = schnell), gespeichert wird die Wartezeit. */

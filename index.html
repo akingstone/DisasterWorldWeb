@@ -124,6 +124,7 @@
   <!-- Frage vor jedem Kapitel -->
   <dialog id="tutorialDialog" class="dialog" aria-labelledby="tutorialTitle">
     <h2 id="tutorialTitle"></h2>
+    <p id="tutorialIntro"></p>
     <p id="tutorialText"></p>
     <ul id="tutorialList" class="help-list"></ul>
     <div class="dialog-actions">
@@ -177,6 +178,7 @@
     <h3>Gut zu wissen</h3>
     <ul class="help-list">
       <li>Je 4 Felder gehören als Cluster zusammen und verändern sich gemeinsam: grau und gestrichelt umrandet heißt zerstört, gelb im Aufbau, grün umrandet aufgeblüht. In den Abständen zwischen den Feldern liegen Leitungen: blau für Wasser, gelb für Strom, gestrichelt heißt außer Betrieb.</li>
+      <li>Eine hohe Mauer umgibt die sichere Stadt. Roboter kommen nur durch die beiden grünen Tore hinein und hinaus, im Westen und im Osten. Durch die Mauer lässt sich auch nichts prüfen oder bauen.</li>
       <li>Berge, Fluss und Meer kann ein Roboter nicht befahren. Trümmer, Geröll und Müll blockieren den Weg.</li>
       <li>Ein Roboter trägt 1 Ressource, in Kapitel 4 sind es 2.</li>
       <li>Allein schafft es kein Roboter: Die Teamregeln stehen bei jeder Mission. Sie gelten für einen Tag, am nächsten darf jeder Roboter weitermachen.</li>
@@ -214,6 +216,7 @@
     </label>
     <label class="setting">Max. Würfel im Programm
       <select id="setMaxDice">
+        <option value="-1">je nach Mission</option>
         <option value="0">keine Grenze</option>
         <option value="12">12</option>
         <option value="20">20</option>
@@ -250,11 +253,13 @@
   <script src="js/shared/missions/t6-schleife.js"></script>
   <script src="js/shared/missions/m01-fabrik.js"></script>
   <script src="js/shared/missions/m02-wasserleitung.js"></script>
-  <script src="js/shared/missions/m03-solaranlage.js"></script>
-  <script src="js/shared/missions/m04-gewaechshaus.js"></script>
-  <script src="js/shared/missions/m05-notunterkuenfte.js"></script>
+  <script src="js/shared/missions/m03-gewaechshaus.js"></script>
+  <script src="js/shared/missions/m04-notunterkuenfte.js"></script>
+  <script src="js/shared/missions/ki1-reparieren.js"></script>
+  <script src="js/shared/missions/m05-solaranlage.js"></script>
   <script src="js/shared/missions/m06-internet.js"></script>
   <script src="js/shared/missions/m07-fruehwarnsystem.js"></script>
+  <script src="js/shared/missions/ki2-anlernen.js"></script>
   <script src="js/shared/missions/m08-meer.js"></script>
   <script src="js/shared/missions/m09-deiche.js"></script>
   <script src="js/shared/missions/m10-handel.js"></script>
@@ -264,6 +269,7 @@
   <script src="js/shared/missions/m14-rationslager.js"></script>
   <script src="js/shared/missions/m15-sabotage.js"></script>
   <script src="js/shared/missions/m16-frieden.js"></script>
+  <script src="js/shared/missions/ki4-regeln.js"></script>
   <script src="js/shared/missions/m17-planet.js"></script>
   <script src="js/shared/missions.js"></script>
   <script src="js/shared/actions.js"></script>

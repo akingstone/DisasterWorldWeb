@@ -65,13 +65,13 @@ const GameMap = {
     { name: "Stausee", missions: [9] },
     { name: "Rebellen", missions: [15, 16] },
     // Zeile 3–4
-    { name: "Gärten und Schule", missions: [3, 5, 6] },
+    { name: "Gärten, Schule und Sendemast", missions: [3, 6] },
     { name: "Sichere Stadt" },
     { name: "Flüchtlinge", missions: [4, 14] },
     { name: "Kolonie und neue Basis", missions: [11, 13] },
-    { name: "Platz und Lager", missions: [13, 14] },
+    { name: "Marktplatz und Lager", missions: [13, 14] },
     // Zeile 5–6
-    { name: "Solaranlage und Sendemast", missions: [5, 6, 8] },
+    { name: "Solaranlage und Biogasanlage", missions: [5, 8] },
     { name: "Recycling und Kläranlage", missions: [5, 8] },
     { name: "Ödland und Alte Stadt", missions: [9, 10, 17] },
     { name: "Hafen der neuen Stadt", missions: [10] },
@@ -84,16 +84,16 @@ const GameMap = {
      hidden = vorher noch gar nicht da, broken = in dieser Mission außer Betrieb. */
   lines: [
     { kind: "wasser", area: 0, after: 2, at: ["C1|D1", "C2|D2", "C1|C2", "B1|B2"] },             // von der Quelle zu den Arbeitern
-    { kind: "wasser", area: 0, after: 3, hidden: true, at: ["B1|C1"] },                          // Bewässerung des Gewächshauses
-    { kind: "strom",  area: 0, after: 5, at: ["A4|A5", "B4|B5"] },                               // von der Solaranlage zur Stadt
+    { kind: "wasser", area: 0, after: 3, hidden: true, at: ["B1|C1"] },                             // Bewässerung des Gewächshauses
+    { kind: "strom",  area: 0, after: 5, at: ["A4|A5", "B4|B5"] },                               // von Biogasanlage und Solaranlage nach Norden
     { kind: "strom",  area: 1, after: 10, hidden: true, at: ["E4|E5", "F4|F5"] },                // zum Hafen
     { kind: "wasser", area: 2, after: 13, hidden: true, at: ["H3|H4", "I3|I4"] },                // vom Fluss in die Kolonie
-    { kind: "strom",  area: 2, after: 0, broken: 15, at: ["I5|J5", "I4|J4", "I3|J3"] },          // von der Wüste nach Norden
+    { kind: "strom",  area: 2, after: 0, broken: 15, at: ["I4|J4", "I3|J3", "J2|J3"] },          // von der Wüste nach Norden
     { kind: "strom",  area: 3, after: 16, hidden: true, at: ["J1|J2"] },                         // zum Rebellen-Lager
   ],
   lineNames: { wasser: "Wasserleitung", strom: "Stromleitung" },
 
-  /* Orte. area = ab dieser Stufe auf der Karte.
+  /* Orte. area = ab dieser Stufe auf der Karte, after = erst da, wenn die Mission mit dieser Nummer gelöst ist.
      stages = der Ort verändert sich, sobald die Mission mit dieser Nummer gelöst ist. */
   places: [
     // in der sicheren Stadt
@@ -105,28 +105,30 @@ const GameMap = {
     { at: "A1", name: "Bauernhof", icon: "🚜", area: 0 },
     { at: "B1", name: "Acker", icon: "🥀", area: 0, stages: [{ after: 3, name: "Gewächshaus", icon: "🥬" }] },
     { at: "D1", name: "Quelle", icon: "⛲", area: 0 },
-    { at: "E1", name: "Bergstation", icon: "📍", area: 0, stages: [{ after: 7, name: "Mess-Station", icon: "🌡️" }] },
+    { at: "E1", name: "Messpunkt", icon: "📍", area: 0, stages: [{ after: 7, name: "Messstation", icon: "🌡️" }] },
     { at: "F1", name: "Bergstation", icon: "⛰️", area: 0 },
     { at: "A2", name: "Fabrik", icon: "🏚️", area: 0, stages: [{ after: 1, name: "Fabrik", icon: "🏭" }] },
     { at: "B2", name: "Arbeiter-Lager", icon: "⛺", area: 0,
       stages: [{ after: 1, name: "Arbeiter-Siedlung", icon: "🏘️" }, { after: 3, name: "Arbeiter-Dorf", icon: "🏡" }] },
-    { at: "C2", name: "Bauhof", icon: "🧱", area: 0 },
+    { at: "C2", name: "Geschlossener Bauhof", icon: "🔒", area: 0, stages: [{ after: 1, name: "Bauhof", icon: "🧱" }] },
     { at: "D2", name: "Forst", icon: "🌲", area: 0 },
     { at: "E2", name: "Kaputte Brücke", icon: "🚧", area: 0, stages: [{ after: 7, name: "Brücke", icon: "🌉" }] },
+    { at: "E3", name: "Wiese", icon: "🌼", area: 0, stages: [{ after: 8, name: "Schutzgebiet", icon: "🏞️" }] },
     { at: "A3", name: "Gärten", icon: "🥕", area: 0 },
     { at: "B3", name: "Krankenhaus", icon: "🏥", area: 0 },
-    { at: "A4", name: "Kompostplatz", icon: "🍂", area: 0, stages: [{ after: 5, name: "Biogasanlage", icon: "♨️" }] },
+    { at: "A4", name: "Sendemast", icon: "🗼", area: 0 },
     { at: "B4", name: "Schule", icon: "🎓", area: 0 },
     { at: "E4", name: "Rationslager", icon: "📦", area: 0 },
     { at: "F4", name: "Flüchtlings-Lager", icon: "⛺", area: 0, stages: [{ after: 4, name: "Flüchtlings-Siedlung", icon: "🏘️" }] },
-    { at: "A5", name: "Solarfläche", icon: "🏜️", area: 0, stages: [{ after: 5, name: "Solaranlage", icon: "☀️" }] },
-    { at: "B5", name: "Sendemast", icon: "🗼", area: 0 },
+    { at: "A5", name: "Kompostplatz", icon: "🍂", area: 0, stages: [{ after: 5, name: "Biogasanlage", icon: "♨️" }] },
+    { at: "B5", name: "Solarfläche", icon: "🏜️", area: 0, stages: [{ after: 5, name: "Solaranlage", icon: "☀️" }] },
     { at: "C5", name: "Recyclinganlage", icon: "♻️", area: 0 },
     { at: "D5", name: "Kläranlage", icon: "🚰", area: 0 },
     { at: "E5", name: "Ödland-Station", icon: "🛖", area: 0 },
     { at: "F5", name: "Alte Stadt", icon: "🏚️", area: 0, stages: [{ after: 10, name: "Hafen", icon: "⚓" }] },
+    { at: "C6", name: "Windpark", icon: "🌀", area: 0, after: 5 },
+    { at: "E6", name: "Windpark", icon: "🌀", area: 0, after: 5 },
     // ab Mission 9
-    { at: "E3", name: "Schutzgebiet", icon: "🏞️", area: 1 },
     { at: "C1", name: "Schutzgebiet", icon: "🏞️", area: 1 },
     { at: "F2", name: "Schutzgebiet", icon: "🏞️", area: 1 },
     { at: "G1", name: "Schutzgebiet", icon: "🏞️", area: 1 },
@@ -136,10 +138,10 @@ const GameMap = {
     { at: "H3", name: "Container-Kolonie", icon: "🚛", area: 1,
       stages: [{ after: 11, name: "Kolonie-Siedlung", icon: "🏘️" }, { after: 13, name: "Kolonie-Dorf", icon: "🏡" }] },
     // ab Mission 11
-    { at: "I3", name: "Platz", icon: "🌿", area: 2 },
+    { at: "I3", name: "Marktplatz", icon: "🌿", area: 2 },
     { at: "J3", name: "Kräuterfeld", icon: "🌱", area: 2 },
-    { at: "I4", name: "Zweites Lager", icon: "📦", area: 2 },
-    { at: "J4", name: "Drittes Lager", icon: "📦", area: 2 },
+    { at: "I4", name: "Rationslager", icon: "📦", area: 2 },
+    { at: "J4", name: "Außenlager", icon: "📦", area: 2 },
     { at: "I5", name: "Trümmerfeld", icon: "🏚️", area: 2, stages: [{ after: 12, name: "Neue Recyclinganlage", icon: "♻️" }] },
     { at: "J5", name: "Wüsten-Station", icon: "🛖", area: 2 },
     { at: "I2", name: "Wasserstelle", icon: "🪣", area: 2 },
@@ -153,7 +155,7 @@ const GameMap = {
     { at: "A2", kind: "truemmer", from: 1,  until: 1 },
     { at: "D2", kind: "geroell",  from: 1,  until: 2 },
     { at: "I5", kind: "truemmer", from: 11, until: 12 },
-    { at: "J2", kind: "geroell",  from: 11, until: 15 },
+    { at: "J2", kind: "geroell",  from: 15, until: 15 },
     { at: "I2", kind: "truemmer", from: 11, until: 16 },
   ],
 
@@ -251,7 +253,7 @@ const GameMap = {
   /* Orte so, wie sie zu Beginn dieser Mission aussehen */
   placesFor(mission) {
     return this.places
-      .filter((place) => place.area <= mission.area)
+      .filter((place) => place.area <= mission.area && (!place.after || place.after < mission.nr))
       .map((place) => {
         const reached = (place.stages || []).filter((stage) => stage.after < mission.nr);
         return { ...place, ...reached[reached.length - 1] };

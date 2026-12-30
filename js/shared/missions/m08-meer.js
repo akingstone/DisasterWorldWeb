@@ -1,51 +1,52 @@
-/* Die Fundstellen liegen im Meer (Zeile 11). Vom Ufer (Zeile 10) aus prüft man sie mit Blick nach Süden. */
+/* Die Fundstellen liegen im Meer (Zeile 6). Vom Ufer (Zeile 5) aus prüft man sie mit Blick nach Süden. */
 const MissionMeer = {
-  id: "m08", nr: 8, chapter: 2, area: 2, title: "Meer säubern", sdg: { nr: 14, name: "Leben im Wasser" },
+  id: "m08", nr: 8, chapter: 2, area: 0, title: "Meer säubern", sdg: { nr: 14, name: "Leben im Wasser" },
   story: "Das Meer ist voller Plastikmüll. Doch nicht alles, was dort schwimmt, ist Müll.",
   reward: "Das Meer ist sauber, die Kläranlage arbeitet wieder.",
-  setup(n, random) {
-    const shores = ["B10", "E10", "H10"];
-    const dirty = MissionTools.pick(shores, 2, random);       // an 2 Stellen Plastik, an 1 Stelle eine Koralle
-    const amounts = MissionTools.share(n, 2);
+  amounts: { places: [3, 3, 4, 4, 5], plastic: [2, 3, 3, 4, 4], filters: [1, 1, 1, 2, 2], tests: [1, 1, 2, 2, 3] },
+  shores: ["B5", "D5", "F5", "E5", "A5"],
+  testShores: ["D5", "B5", "F5"],
+  sea: (shore) => `${shore[0]}6`,
+  setup(a, random) {
+    const shores = this.shores.slice(0, a.places);
+    const dirty = MissionTools.pick(shores, a.places > 4 ? 3 : 2, random);       // hier liegt Plastik, sonst eine Koralle
+    const plastic = MissionTools.share(a.plastic, dirty.length);
     return {
-      sources: [{ at: "F6", kind: "technik" }],
+      sources: [{ at: "A2", kind: "technik" }],
       targets: [
-        { at: "C9", kind: "plastik", amount: n },
-        { at: "A10", kind: "technik", amount: 1 },
-        { at: "C9", kind: "muell" },
+        { at: "C5", kind: "plastik", amount: a.plastic },
+        { at: "D5", kind: "technik", amount: a.filters },
       ],
       markers: [
-        ...shores.map((shore) => {
-          const at = `${shore[0]}11`;
-          return dirty.includes(shore)
-            ? { at, shore, set: "fundstelle", what: "material", kind: "plastik", hit: true, amount: amounts[dirty.indexOf(shore)], mayBeOpen: true }
-            : { at, shore, set: "fundstelle", what: "material", kind: "koralle", hit: false, mayBeOpen: true };
-        }),
-        { at: "B11", set: "messwert", what: "wasser", kind: "messwert", hit: true, text: "die Wasserwerte sind gemessen" },
+        ...shores.map((shore) => (dirty.includes(shore)
+          ? { at: this.sea(shore), shore: [shore], set: "fundstelle", what: "material", kind: "plastik", hit: true, amount: plastic[dirty.indexOf(shore)], mayBeOpen: true }
+          : { at: this.sea(shore), shore: [shore], set: "fundstelle", what: "material", kind: "koralle", hit: false, mayBeOpen: true })),
+        ...this.testShores.slice(0, a.tests).map((shore) => (
+          { at: this.sea(shore), set: "messwert", what: "wasser", kind: "messwert", hit: true, text: "die Wasserwerte sind gemessen" })),
       ],
-      builds: [{ id: "filter", at: ["A10"], sides: ["herstellen", "gebaeude"], cost: { technik: 1 }, max: 1, team: true, text: "Der Filter ist eingebaut" }],
-      limits: [{ type: "take", what: "plastik", max: MissionTools.fair(n, n - 1) }],
+      builds: [{ id: "filter", at: ["D5"], sides: ["herstellen", "gebaeude"], cost: { technik: 1 }, max: a.filters, team: true, text: "Ein Filter ist eingebaut" }],
+      limits: [{ type: "take", what: "plastik", max: 2 }],
     };
   },
   tasks: [
-    { id: "8.1", groups: [1, 2, 3, 5], text: (n) => `Prüft vom Ufer aus die 3 Fundstellen im Meer (B10, E10, H10): Wenn dort Plastik liegt, sammelt es ein (insgesamt ${n}), sonst (Koralle) lasst es liegen.`,
+    { id: "8.1", groups: [1, 2, 3, 5], text: (a) => `Prüft vom Ufer aus die ${a.places} Fundstellen im Meer (vor ${MissionMeer.shores.slice(0, a.places).join(", ")}): Wenn dort Plastik liegt, sammelt es ein (insgesamt ${a.plastic}), sonst (Koralle) lasst es liegen.`,
       hint: "Mit Blick aufs Meer (Süden): „Prüfen“ und „Material“, danach „Sammeln“ und „Material“.", done: (s) => MissionTools.isHandled(s, "fundstelle") },
-    { id: "8.2", groups: [1, 2, 3], text: (n) => `Bringt das Plastik (${n}) zur Recyclinganlage (C9).`,
-      done: (s) => MissionTools.delivered(s, "C9", "plastik") >= s.robots.length },
-    { id: "8.3", groups: [1, 2, 3, 4], text: "Holt 1 Technik aus der Fabrik (F6) und baut einen Filter in die Kläranlage (A10).", hint: "„Herstellen“ oder „Gebäude“.",
-      done: (s) => MissionTools.built(s, "filter") > 0 },
-    { id: "8.4", groups: [1, 2, 3], text: "Messt am Ufer (B10), ob das Wasser sauber ist (Wasser prüfen).", hint: "Auch hier mit Blick nach Süden.", done: (s) => MissionTools.isScanned(s, "messwert") },
+    { id: "8.2", groups: [1, 2, 3], text: (a) => `Bringt das Plastik (${a.plastic}) zur Recyclinganlage (C5).`,
+      done: (s) => MissionTools.delivered(s, "C5", "plastik") >= s.amounts.plastic },
+    { id: "8.3", groups: [1, 2, 3, 4], text: (a) => `Holt ${a.filters} Technik aus der Fabrik (A2) und baut ${a.filters > 1 ? `${a.filters} Filter` : "einen Filter"} in die Kläranlage (D5).`, hint: "„Herstellen“ oder „Gebäude“.",
+      done: (s) => MissionTools.built(s, "filter") >= s.amounts.filters },
+    { id: "8.4", groups: [1, 2, 3], text: (a) => `Messt am Ufer (${MissionMeer.testShores.slice(0, a.tests).join(", ")}), ob das Wasser sauber ist (Wasser prüfen).`, hint: "Auch hier mit Blick nach Süden.", done: (s) => MissionTools.isScanned(s, "messwert") },
   ],
   plan(s) {
-    const { built, delivered, isScanned, repeat, carry, face } = MissionTools;
+    const { built, delivered, repeat, carry, face } = MissionTools;
     const jobs = [];
     for (const m of s.markers.filter((marker) => marker.set === "fundstelle")) {
       if (!m.open) jobs.push(face(m.at, "pruefen material"));
-      else if (m.hit) jobs.push(...repeat(m.amount, carry(m.shore, "C9", "material")));
+      else if (m.hit) jobs.push(...repeat(m.amount, carry(m.shore[0], "C5", "material")));
     }
-    if (!delivered(s, "A10", "technik")) jobs.push(carry("F6", "A10", "technik"));
-    else if (!built(s, "filter")) jobs.push(face("A10", "herstellen"));
-    if (!isScanned(s, "messwert")) jobs.push(face("B11", "pruefen wasser"));
+    jobs.push(...repeat(s.amounts.filters - delivered(s, "D5", "technik"), carry("A2", "D5", "technik")));
+    jobs.push(...repeat(s.amounts.filters - built(s, "filter"), face("D5", "herstellen")));
+    jobs.push(...s.markers.filter((m) => m.set === "messwert" && !m.scanned).map((m) => face(m.at, "pruefen wasser")));
     return jobs;
   },
   fact: "SDG 14 heißt „Leben unter Wasser“. Korallen sind Tiere. Riffe aus Korallen sind Lebensraum für sehr viele andere Arten.",

@@ -70,7 +70,7 @@ const Panels = {
   },
 
   taskText(task) {
-    return Missions.text(task.text, Game.state.robots.length);
+    return Missions.text(task.text, Game.state);
   },
 
   readMission() {

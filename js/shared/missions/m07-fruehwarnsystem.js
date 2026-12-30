@@ -1,71 +1,73 @@
 const MissionFruehwarnsystem = {
-  id: "m07", nr: 7, chapter: 2, area: 2, title: "Frühwarnsystem aufbauen", sdg: { nr: 13, name: "Klimaschutz" },
-  story: "Waldbrand und Überschwemmung bedrohen die Siedlungen. Ohne Messwerte kommt jede Warnung zu spät.",
-  reward: "Die Brücke ist befahrbar und die Mess-Station steht.",
-  sensor: { E3: "pflanze", H5: "wasser" },      // im Forst die Bäume prüfen, am Ufer das Wasser
-  setup(n, random) {
-    const danger = MissionTools.pick(["E3", "H5"], 1 + Math.floor(random() * 2), random);
+  id: "m07", nr: 7, chapter: 2, area: 0, title: "Frühwarnsystem aufbauen", sdg: { nr: 13, name: "Klimaschutz" },
+  story: "Waldbrand und Überschwemmung bedrohen die Siedlungen. Ohne Messwerte kommt jede Warnung zu spät, und der Weg zur Bergstation führt über eine kaputte Brücke.",
+  reward: "Die Brücke ist befahrbar und die Messstation steht.",
+  amounts: { water: [1, 2, 2, 3, 3], material: [1, 1, 2, 2, 2] },
+  sensor: { D2: "pflanze", F3: "wasser" },      // im Forst die Bäume prüfen, am Ufer das Wasser
+  setup(a, random) {
+    const places = Object.keys(this.sensor);
+    const danger = MissionTools.pick(places, 1 + Math.floor(random() * 2), random);
     return {
-      sources: [{ at: "G6", kind: "baumaterial" }, { at: "G7", kind: "wasser" }],
+      sources: [{ at: "C2", kind: "baumaterial" }, { at: "D1", kind: "wasser", shore: ["C1", "D2"] }],
       targets: [
-        { at: "G3", kind: "baumaterial", amount: 1 },
-        { at: "H4", kind: "wasser", amount: n - 1 },
-        { at: "H8", kind: "baumaterial", amount: n - 1 },
-        { at: "C9", kind: "muell" },
+        { at: "D2", kind: "baumaterial", amount: 1 },
+        { at: "B2", kind: "wasser", amount: a.water },
+        { at: "F4", kind: "baumaterial", amount: a.material },
       ],
-      markers: ["E3", "H5"].map((at) => (danger.includes(at)
+      markers: places.map((at) => (danger.includes(at)
         ? { at, set: "gefahr", what: this.sensor[at], kind: "gefahr", hit: true, amount: 1, mayBeOpen: true }
         : { at, set: "gefahr", what: this.sensor[at], kind: "nichts", hit: false, mayBeOpen: true })),
       builds: [
-        { id: "bruecke", at: ["G3"], sides: ["reparieren"], cost: { baumaterial: 1 }, max: 1, team: true, text: "Die Brücke ist repariert" },
-        { id: "messstation", at: ["I3"], sides: ["gebaeude"], max: 1, text: "Die Mess-Station steht" },
-        { id: "warnung", at: ["E3", "H5"], sides: ["funk"], marker: "gefahr", text: "Die Warnung ist gesendet" },
+        // pile: Auf den Fluss kann man nichts legen, deshalb liegt das Material davor (D2)
+        { id: "bruecke", at: ["E2"], sides: ["reparieren"], cost: { baumaterial: 1 }, pile: "D2", max: 1, team: true, text: "Die Brücke ist repariert" },
+        { id: "messstation", at: ["E1"], sides: ["gebaeude"], max: 1, text: "Die Messstation steht" },
+        { id: "warnung", at: places, sides: ["funk"], marker: "gefahr", text: "Die Warnung ist gesendet" },
       ],
       limits: [
-        { type: "take", what: "baumaterial", max: MissionTools.fair(n, n - 1) },
-        { type: "take", what: "wasser", max: 1 },
+        { type: "take", what: "baumaterial", max: 2 },
+        { type: "take", what: "wasser", max: 2 },
       ],
     };
   },
   decisions: [{
     id: "triage", task: "7.4", kind: "choice", needsReason: true, first: true,
     title: "Wo helft ihr zuerst?",
-    text: "Ein KI-System hat keinen klaren Vorschlag. Die Entscheidung liegt bei euch.",
+    text: "Die Stadt-KI hat keinen klaren Vorschlag. Ihr müsst beides lösen, aber die Reihenfolge entscheidet ihr.",
     options: [
-      { value: "H4", label: "Feuer bei der Arbeiter-Siedlung (H4): Wasser bringen" },
-      { value: "H8", label: "Hochwasser bei der Flüchtlings-Siedlung (H8): Baumaterial bringen" },
+      { value: "B2", label: "Zuerst das Feuer beim Arbeiter-Dorf (B2): Wasser bringen" },
+      { value: "F4", label: "Zuerst das Hochwasser bei der Flüchtlings-Siedlung (F4): Baumaterial bringen" },
     ],
-    check: (s, value) => (["H4", "H8"].includes(value) ? null : "Wählt einen der beiden Orte."),
-    solution: () => "H8",
+    check: (s, value) => (["B2", "F4"].includes(value) ? null : "Wählt einen der beiden Orte."),
+    /* Am zweiten Ort kann man erst abladen, wenn am ersten Hilfe angekommen ist */
+    apply(s, value) {
+      const second = s.targets.find((t) => (value === "B2" ? t.at === "F4" : t.at === "B2"));
+      second.needs = [value === "B2" ? "B2:wasser" : "F4:baumaterial"];
+      second.needsText = `Ihr wolltet zuerst bei ${value} helfen. Dort ist noch nichts angekommen.`;
+    },
+    solution: () => "B2",
   }],
   tasks: [
-    { id: "7.1", groups: [1, 2, 3, 4], text: "Repariert die marode Brücke (G3) mit 1 Baumaterial (G6).", done: (s) => MissionTools.built(s, "bruecke") > 0 },
-    { id: "7.2", groups: [1, 4], text: "Baut die Mess-Station auf dem Weg zur Bergstation (I3).", hint: "Mit „Gebäude“.", done: (s) => MissionTools.built(s, "messstation") > 0 },
-    { id: "7.3", groups: [1, 2, 3, 4, 5], text: "Prüft Forst (E3) und Flussufer (H5): Wenn der Scanner Gefahr meldet, sendet ein Funksignal, sonst fahrt weiter.",
-      hint: "Im Forst „Prüfen“ und „Pflanze“, am Ufer „Prüfen“ und „Wasser“. Der Roboter steht davor und schaut hin.", done: (s) => MissionTools.isHandled(s, "gefahr") },
-    { id: "7.4", groups: [1, 2, 3], text: (n) => `Feuer bei der Arbeiter-Siedlung (H4) und Hochwasser bei der Flüchtlings-Siedlung (H8) kommen gleichzeitig. Entscheidet, wo ihr zuerst helft, begründet es und bringt dorthin ${n - 1} Wasser (Feuer) oder ${n - 1} Baumaterial (Hochwasser).`,
-      hint: "Wasser gibt es am Brunnen (G7), Baumaterial am Bauhof (G6). Es reicht, am Ziel abzuladen.",
-      done: (s) => MissionFruehwarnsystem.missing(s) === 0 },
+    { id: "7.1", groups: [1, 2, 3, 4], text: "Repariert die kaputte Brücke (E2). Legt dafür 1 Baumaterial vom Bauhof (C2) in den Forst (D2).", hint: "Ein anderer Roboter repariert: auf D2 mit Blick nach Osten.", done: (s) => MissionTools.built(s, "bruecke") > 0 },
+    { id: "7.2", groups: [1, 4], text: "Fahrt über die Brücke und baut die Messstation (E1).", hint: "Mit „Gebäude“, auf der Brücke (E2) mit Blick nach Norden.", done: (s) => MissionTools.built(s, "messstation") > 0 },
+    { id: "7.3", groups: [1, 2, 3, 4, 5], text: "Prüft Forst (D2) und Fluss (F3): Wenn der Scanner Gefahr meldet, sendet ein Funksignal, sonst fahrt weiter.",
+      hint: "Im Forst „Prüfen“ und „Pflanze“, am Fluss „Prüfen“ und „Wasser“. Der Roboter steht davor und schaut hin.", done: (s) => MissionTools.isHandled(s, "gefahr") },
+    { id: "7.4", groups: [1, 2, 3], text: (a) => `Entscheidet und begründet, wo ihr zuerst helft. Bringt dann ${a.water} Wasser zum Feuer beim Arbeiter-Dorf (B2) und ${a.material} Baumaterial zum Hochwasser bei der Flüchtlings-Siedlung (F4).`,
+      hint: "Wasser gibt es an der Quelle (von C1 oder D2 aus), Baumaterial am Bauhof (C2). Es reicht, am Ziel abzuladen.",
+      done: (s) => Boolean(s.decisions.triage) && MissionTools.delivered(s, "B2", "wasser") >= s.amounts.water && MissionTools.delivered(s, "F4", "baumaterial") >= s.amounts.material },
   ],
-  /* Wie viel fehlt noch am gewählten Ort? */
-  missing(s) {
-    if (!s.decisions.triage) return s.robots.length - 1;
-    const at = s.decisions.triage.value;
-    return Math.max(0, s.robots.length - 1 - MissionTools.delivered(s, at, at === "H4" ? "wasser" : "baumaterial"));
-  },
   plan(s) {
     const { built, delivered, repeat, carry, face, checkAndDo } = MissionTools;
     const jobs = [];
-    if (!delivered(s, "G3", "baumaterial")) jobs.push(carry("G6", "G3", "material"));
-    else if (!built(s, "bruecke")) jobs.push(face("G3", "reparieren"));
-    if (!built(s, "messstation")) jobs.push(face("I3", "gebaeude"));
+    if (!delivered(s, "D2", "baumaterial")) jobs.push(carry("C2", "D2", "material"));
+    if (!built(s, "bruecke")) jobs.push(face("E2", "reparieren"));
+    if (!built(s, "messstation")) jobs.push(face("E1", "gebaeude"));
     for (const m of s.markers) {
-      if (!m.open) jobs.push(checkAndDo(m.at, m.what, "funk"));
+      if (!m.scanned) jobs.push(checkAndDo(m.at, m.what, "funk"));
       else if (m.hit && m.amount > 0) jobs.push(face(m.at, "funk"));
     }
     if (s.decisions.triage) {
-      const fire = s.decisions.triage.value === "H4";
-      jobs.push(...repeat(this.missing(s), fire ? carry("G7", "H4", "wasser") : carry("G6", "H8", "material")));
+      jobs.push(...repeat(s.amounts.water - delivered(s, "B2", "wasser"), carry("D2", "B2", "wasser")));
+      jobs.push(...repeat(s.amounts.material - delivered(s, "F4", "baumaterial"), carry("C2", "F4", "material")));
     }
     return jobs;
   },

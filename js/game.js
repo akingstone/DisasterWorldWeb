@@ -12,13 +12,13 @@
    Zurücknehmen kann man nichts, damit die Katastrophen-Uhr zählt. */
 const Game = {
 
-  runs: SaveGame.load("runs", {}),
+  runs: SaveGame.load("runs5", {}),   // runs5: Spielstände der alten Karte passen nicht mehr
   key: SaveGame.load("run", ""),      // Kapitelnummer, "tutorial" oder "test"
   state: null,
   selected: -1,                       // ausgewählter Würfel im Programm, -1 = keiner
 
   settings: {
-    rules: { ...Rules.defaults, ...SaveGame.load("rules4", {}) },
+    rules: { ...Rules.defaults, ...SaveGame.load("rules5", {}) },
     heroes: SaveGame.load("heroes", [0, 1, 2, 3, 4, 5]),
     speed: SaveGame.load("speed", 600),   // Millisekunden pro Befehl
     readMissions: SaveGame.load("readMissions", true),     // jede neue Mission vorlesen
@@ -109,7 +109,7 @@ const Game = {
   },
 
   save() {
-    SaveGame.save("runs", this.runs);
+    SaveGame.save("runs5", this.runs);
     SaveGame.save("run", this.key);
   },
 

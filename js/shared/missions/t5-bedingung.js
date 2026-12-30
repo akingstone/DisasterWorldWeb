@@ -1,9 +1,9 @@
 const TutorialBedingung = {
   id: "t5", nr: 0, label: "T5", chapter: 0, area: 0, dice: [1, 2, 3, 4, 5], newDice: 5, title: "Lampen prüfen: der Bedingungs-Würfel", sdg: null,
-  lamps: ["F6", "D8", "B6", "F9", "C5", "G8"],
+  lamps: ["E4", "B4", "D4", "B2", "B5", "F4"],
   story: "Nach dem Gewitter sind manche Lampen kaputt, aber niemand weiß, welche. Euer Programm muss selbst entscheiden, ob es etwas zu reparieren gibt.",
   reward: "Alle Lampen leuchten. Eure Roboter können jetzt Entscheidungen treffen.",
-  setup(n, random) {
+  setup(a, random, n) {
     const lamps = this.lamps.slice(0, n);
     const broken = MissionTools.pick(lamps, Math.ceil(n / 2), random);
     return {
@@ -16,7 +16,7 @@ const TutorialBedingung = {
   },
   tasks: [{
     id: "T5.1", groups: [1, 2, 3, 4, 5],
-    text: (n) => `Jeder Roboter prüft 1 Lampe (${TutorialBedingung.lamps.slice(0, n).join(", ")}): Wenn er eine Störung findet, dann repariert er sie.`,
+    text: (a, n) => `Jeder Roboter prüft 1 Lampe (${TutorialBedingung.lamps.slice(0, n).join(", ")}): Wenn er eine Störung findet, dann repariert er sie.`,
     hint: "Stellt den Roboter vor das Feld mit der Lampe, Blick zur Lampe. Legt hinter „Prüfen“ und „Technik“ diese Würfel: Wenn, Gefunden?, Dann, Reparieren, Ende.",
     done: (s) => MissionTools.isHandled(s, "lampe"),
   }],

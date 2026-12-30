@@ -1,52 +1,54 @@
 const MissionDeiche = {
-  id: "m09", nr: 9, chapter: 3, area: 2, title: "Deiche bauen und Tiere schützen", sdg: { nr: 15, name: "Leben an Land" },
-  story: "Das Hochwasser hat das Ufer aufgeweicht. Viele Tiere haben ihren Lebensraum verloren.",
-  reward: "Das Tierschutzgebiet entsteht auf der Karte.",
-  forest: ["C4", "D4", "C5", "D5", "B4", "B5"],
-  setup(n, random) {
-    const bank = ["H6", "H7", "H8"];
-    const damaged = MissionTools.pick(bank, 2, random);
+  id: "m09", nr: 9, chapter: 3, area: 1, title: "Deiche bauen und Tiere schützen", sdg: { nr: 15, name: "Leben an Land" },
+  story: "Das Hochwasser hat die Küste aufgeweicht. Viele Tiere haben ihren Lebensraum verloren und irren umher.",
+  reward: "Die Küste ist sicher und das Schutzgebiet wächst.",
+  amounts: { dikes: [2, 2, 2, 3, 3], animals: [1, 1, 2, 2, 3], trees: [2, 2, 3, 3, 3] },
+  coast: ["D5", "E5", "F5"],               // drei Abschnitte in einer Reihe
+  forest: ["C1", "F2", "G1"],
+  spots: ["E5", "B5", "B2"],               // hier wird nach Tieren gescannt
+  setup(a, random) {
+    const damaged = MissionTools.pick(this.coast, a.dikes, random);
     return {
-      sources: [{ at: "G6", kind: "baumaterial" }],
+      sources: [{ at: "C2", kind: "baumaterial" }],
       targets: [
-        { at: "C9", kind: "muell" },
-        { at: "D4", kind: "tier", amount: 1 },
-        ...bank.map((at) => ({ at, kind: "baumaterial", amount: 1 })),
+        { at: "C5", kind: "muell" },
+        { at: "E3", kind: "tier", amount: a.animals },
+        ...this.coast.map((at) => ({ at, kind: "baumaterial", amount: 1 })),
       ],
-      searches: [{ at: "F10", what: "tier", kind: "tier" }],
-      markers: bank.map((at) => (damaged.includes(at)
-        ? { at, set: "schaden", what: "material", kind: "schaden", hit: true, amount: 1, mayBeOpen: true }
-        : { at, set: "schaden", what: "material", kind: "nichts", hit: false, mayBeOpen: true })),
+      obstacles: [{ at: "D5", kind: "muell" }],
+      searches: this.spots.slice(0, a.animals).map((at) => ({ at, what: "tier", kind: "tier" })),
+      markers: this.coast.map((at) => (damaged.includes(at)
+        ? { at, set: "schaden", what: "material", kind: "schaden", hit: true, amount: 1 }
+        : { at, set: "schaden", what: "material", kind: "nichts", hit: false })),
       builds: [
-        { id: "deich", at: bank, sides: ["gebaeude"], cost: { baumaterial: 1 }, marker: "schaden", text: "Der Deich steht" },
-        { id: "baum", at: this.forest.slice(0, n), sides: ["baum"], oncePerField: true, text: "Ein Baum ist gepflanzt" },
+        { id: "deich", at: this.coast, sides: ["gebaeude"], cost: { baumaterial: 1 }, marker: "schaden", team: true, text: "Der Deich steht" },
+        { id: "baum", at: this.forest.slice(0, a.trees), sides: ["baum"], oncePerField: true, text: "Ein Baum ist gepflanzt" },
       ],
-      limits: [{ type: "build", what: "baum", name: "Baum", max: MissionTools.fair(n, n - 1) }],
     };
   },
   tasks: [
-    { id: "9.1", groups: [1, 2, 3], text: "Räumt den Müll am Flussufer (H6) weg.", hint: "Mit „Bergen“ und „Material“. Der Müll wird zur Ladung. Bringt ihn zur Recyclinganlage (C9), dann ist der Roboter wieder frei.",
-      done: (s) => MissionTools.isFree(s, "H6") },
-    { id: "9.2", groups: [1, 2, 3], text: "Holt 2 Baumaterial vom Bauhof (G6) und bringt es zu den beschädigten Abschnitten.",
-      done: (s) => ["H6", "H7", "H8"].reduce((sum, at) => sum + MissionTools.delivered(s, at, "baumaterial"), 0) >= 2 },
-    { id: "9.3", groups: [1, 2, 3, 4, 5], text: "Fahrt das Ufer ab (H6, H7, H8): Wenn ein Abschnitt beschädigt ist, baut dort einen Deich, sonst fahrt weiter.",
-      hint: "Mit „Prüfen“ und „Material“, der Roboter schaut zum Abschnitt. Ein Deich braucht 1 Baumaterial und „Gebäude“.", done: (s) => MissionTools.isHandled(s, "schaden") },
-    { id: "9.4", groups: [1, 2, 3], text: "Sucht an der Küste (F10) nach einem Tier (Tiere scannen). Ein anderer Roboter bringt es ins Schutzgebiet (D4).",
-      hint: "Der 12-seitige Würfel legt fest, wo das Tier ist. Danach „Retten“ und „Tier“.", done: (s) => MissionTools.delivered(s, "D4", "tier") > 0 },
-    { id: "9.5", groups: [1, 4], text: (n) => `Pflanzt im Schutzgebiet ${n} Bäume: ${MissionDeiche.forest.slice(0, n).join(", ")}.`, hint: "Je Feld 1 Baum.",
-      done: (s) => MissionTools.built(s, "baum") >= s.robots.length },
+    { id: "9.1", groups: [1, 2, 3], text: "Räumt den Müll an der Kläranlage (D5) weg.", hint: "Mit „Bergen“ und „Material“. Der Müll wird zur Ladung. Bringt ihn zur Recyclinganlage (C5), dann ist der Roboter wieder frei.",
+      done: (s) => MissionTools.isFree(s, "D5") },
+    { id: "9.2", groups: [1, 2, 3, 6], text: "Prüft die 3 Küstenabschnitte D5, E5 und F5 (3× wiederholen: prüfen, vor).",
+      hint: "Mit „Prüfen“ und „Material“. Startet auf C5 mit Blick nach Osten.", done: (s) => s.markers.every((m) => m.scanned) },
+    { id: "9.3", groups: [1, 2, 3, 4], text: (a) => `${a.dikes} Abschnitte sind beschädigt. Bringt je 1 Baumaterial vom Bauhof (C2) dorthin und baut Deiche.`,
+      hint: "Zum Bauen steht ein anderer Roboter neben dem Abschnitt, schaut hin und nimmt „Gebäude“.", done: (s) => MissionTools.isHandled(s, "schaden") },
+    { id: "9.4", groups: [1, 2, 3], text: (a) => `Scannt nach Tieren, und zwar auf ${MissionDeiche.spots.slice(0, a.animals).join(", ")}. Andere Roboter bringen ${a.animals > 1 ? `die ${a.animals} Tiere` : "das Tier"} ins Schutzgebiet (E3).`,
+      hint: "Der 12-seitige Würfel legt fest, wo das Tier ist. Danach „Retten“ und „Tier“.", done: (s) => MissionTools.delivered(s, "E3", "tier") >= s.amounts.animals },
+    { id: "9.5", groups: [1, 4], text: (a) => `Pflanzt im Schutzgebiet ${a.trees} Bäume: ${MissionDeiche.forest.slice(0, a.trees).join(", ")}.`, hint: "Je Feld 1 Baum. Nach F2 und G1 kommt ihr nur über die Brücke (E2).",
+      done: (s) => MissionTools.built(s, "baum") >= s.amounts.trees },
   ],
   plan(s) {
-    const { isFree, builtAt, act, face, rescue } = MissionTools;
-    const jobs = [];
-    if (!isFree(s, "H6")) jobs.push({ steps: [[">H6", "bergen material"], ["C9", "abladen material"]] });
-    for (const m of s.markers) {
-      if (!m.open) jobs.push(face(m.at, "pruefen material"));
-      else if (m.hit && m.amount > 0) jobs.push({ steps: [["G6", "sammeln material"], [`>${m.at}`, "gebaeude"]] });
+    const { isFree, builtAt, delivered, act, face, carry, clearAndCarry, rescue } = MissionTools;
+    const jobs = isFree(s, "D5") ? [] : [clearAndCarry("D5", "C5")];
+    jobs.push(...s.markers.filter((m) => !m.scanned).map((m) => face(m.at, "pruefen material")));
+    jobs.push(...s.searches.filter((search) => !search.done).map((search) => act(search.at, "scannen tier")));
+    for (const m of s.markers.filter((marker) => marker.scanned && marker.hit && marker.amount > 0)) {
+      if (!delivered(s, m.at, "baumaterial")) jobs.push(carry("C2", m.at, "material"));
+      jobs.push(face(m.at, "gebaeude"));
     }
-    if (!s.searches[0].done) jobs.push(act("F10", "scannen tier"));
-    jobs.push(...rescue(s, "tier", "D4"));
-    for (const at of this.forest.slice(0, s.robots.length)) if (!builtAt(s, "baum", at)) jobs.push(face(at, "baum"));
+    jobs.push(...rescue(s, "tier", "E3"));
+    for (const at of this.forest.slice(0, s.amounts.trees)) if (!builtAt(s, "baum", at)) jobs.push(face(at, "baum"));
     return jobs;
   },
   fact: "SDG 15 heißt „Leben an Land“. Bäume halten mit ihren Wurzeln den Boden fest und geben vielen Tieren ein Zuhause.",

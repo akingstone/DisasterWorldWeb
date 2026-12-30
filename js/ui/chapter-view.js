@@ -79,6 +79,7 @@ const ChapterView = {
   offerTutorial(chapter) {
     const missions = chapter.tutorials.map((id) => Missions.byId(id));
     $("tutorialTitle").textContent = `Vor Kapitel ${chapter.nr}: Möchtet ihr üben?`;
+    $("tutorialIntro").textContent = chapter.intro;
     $("tutorialText").textContent = `Das Tutorial zeigt die Würfel, die ihr in diesem Kapitel braucht. Dort ist alles kostenlos und die Katastrophen-Uhr steht still.`;
     $("tutorialList").innerHTML = missions.map((mission) => `<li>${mission.title}</li>`).join("");
     const begin = (start) => () => {

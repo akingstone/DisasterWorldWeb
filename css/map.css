@@ -18,6 +18,11 @@
 .wasser.off .line-core { stroke: #2f7fb5; }
 .strom.off .line-core { stroke: #a87900; }
 
+/* ---------- Sichere Stadt: Kuppel, Mauer und Tore ---------- */
+.dome { fill: rgba(120,190,230,.22); pointer-events: none; }
+.wall { stroke: #3d3a45; stroke-width: 9; stroke-linecap: square; }
+.gate { stroke: #3fae5a; stroke-width: 9; stroke-dasharray: 9 6; }
+
 /* ---------- Blickrichtung ---------- */
 .gaze { fill: rgba(255,212,0,.35); stroke: #c79a00; stroke-width: 2.5; rx: 4; }
 .gaze-arrow { fill: #ffd400; stroke: #1f2a33; stroke-width: 1.5; stroke-linejoin: round; }

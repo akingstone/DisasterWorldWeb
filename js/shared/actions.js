@@ -6,12 +6,13 @@
 
    sources   Hier gibt es etwas:            { at, kind, needs, shore: [Felder am Ufer] }
    targets   Hierher wird etwas gebracht:   { at, kind, amount, needs, needsText, gives }
-   markers   Marker zum Prüfen:             { at, set, what, kind, hit, amount }   set = gehören zusammen
+   markers   Marker zum Prüfen:             { at, set, what, kind, hit, amount, needs, needsText }   set = gehören zusammen
    searches  Scannen mit 12-seitigem Würfel: { at, what, kind }
    builds    Hier wird gebaut:              { id, at: [Felder oder Leitungen wie "C2|D2"], line: "wasser"/"strom", sides, cost, max, needs, marker, gives, givesAmount, … }
    limits    So viel darf jeder Roboter:    { type, what, max }
 
-   needs nennt, was vorher fertig sein muss: der Name eines Bauwerks oder "Feld:Ding".
+   needs nennt, was vorher fertig sein muss: ein Bauwerk ("bruecke" oder nur auf einem Feld "gewaechshaus@B1") eine Lieferung ("B1:saatgut")
+   oder eine Entscheidung ("regeln").
 
    Teamregeln: Damit nicht ein Roboter alles macht, gilt je nach Mission
      - Wer etwas entdeckt, holt es nicht selbst.                       (items: notBy)
@@ -37,6 +38,7 @@ const Actions = {
     }
     const buried = this.buriedText(state, markers[0].at);
     if (buried) return Engine.fail(`${label}: ${buried}`);
+    if (!this.isReady(state, markers[0].needs)) return Engine.fail(`${label}: ${markers[0].needsText}`);
     const isNew = markers.some((m) => !m.scanned);
     const tooMuch = isNew && this.overLimit(state, robot, "check", markers[0].set);
     if (tooMuch) return Engine.fail(`${label}: ${tooMuch}`);
@@ -125,7 +127,8 @@ const Actions = {
   },
 
   /* ---------- Bergen: räumt das Hindernis VOR dem Roboter ----------
-     Geröll und Trümmer sind danach weg, Müll wird zur Ladung und muss zur Recyclinganlage. */
+     Geröll und Trümmer sind danach weg, Müll wird zur Ladung und muss zur Recyclinganlage.
+     gives = aus dem Hindernis wird Ladung, amount = so viel steckt darin, der Rest bleibt auf dem Feld liegen. */
   bergen(state, robot, what) {
     if (this.isInTheAir(state, robot)) return Engine.fail("Hier kann die Figur nicht landen, also auch nichts bergen.");
     const field = Engine.fieldInFront(robot);
@@ -141,7 +144,8 @@ const Actions = {
     state.cleared[field] = robot.id;
     this.count(robot, "clear", obstacle.kind);
     if (gives) this.load(robot, gives);
-    return Engine.success(`Räumt ${name} auf ${field} weg. Der Weg ist frei.${gives ? ` Der Roboter trägt jetzt ${Things[gives].name}.` : ""}`);
+    for (let i = 1; i < (obstacle.amount || 1); i++) state.items.push({ at: field, kind: gives });
+    return Engine.success(`Räumt ${name} auf ${field} weg. Der Weg ist frei.${gives ? ` Der Roboter trägt jetzt ${Things[gives].name}.` : ""}${obstacle.amount > 1 ? ` ${obstacle.amount - 1} weiteres liegt dort noch.` : ""}`);
   },
 
   /* ---------- Sammeln und Retten: aufnehmen, was auf dem Feld des Roboters liegt ---------- */
@@ -225,7 +229,8 @@ const Actions = {
   },
 
   isReady(state, needs = []) {
-    return needs.every((need) => (need.includes(":") ? state.delivered[need] > 0 : state.built.some((b) => b.id === need)));
+    return needs.every((need) => (need.includes(":") ? state.delivered[need] > 0
+      : Boolean(state.decisions[need]) || state.built.some((b) => b.id === need || `${b.id}@${b.at}` === need)));
   },
 
   /* ---------- Bauen ---------- side = "reparieren", "baum", … */

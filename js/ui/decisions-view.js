@@ -1,5 +1,5 @@
-/* Entscheidungen ohne Würfel: Ort wählen (7.4), Angebote lesen (10.4), Plan prüfen (14.2),
-   Felder wählen (17.1) und Präsentation bestätigen (17.5). */
+/* Entscheidungen ohne Würfel: Reihenfolge wählen (7.4), Angebote lesen (10.4), Plan prüfen (14.2),
+   Felder wählen (17.1), Präsentation bestätigen (17.5), Antworten und Regeln der KI ankreuzen (KI 1 und KI 4). */
 const DecisionsView = {
 
   shown: "",       // damit Eingaben nicht verloren gehen, wird nur bei Änderungen neu gezeichnet
@@ -47,7 +47,7 @@ const DecisionsView = {
     const { state } = Game;
     const made = state.decisions[decision.id];
     const card = this.createCard(decision.title);
-    createElement("p", { text: Missions.text(decision.text, state.robots.length) }, card);
+    createElement("p", { text: Missions.text(decision.text, state) }, card);
 
     if (decision.isOpen && !decision.isOpen(state)) {
       createElement("p", { class: "muted", text: `🔒 ${decision.lockedText}` }, card);
@@ -102,13 +102,16 @@ const DecisionsView = {
     return () => Object.fromEntries(decision.fields.map((field) => [field, Number(inputs[field].value)]));
   },
 
+  /* Mehrere Dinge ankreuzen. optionText liefert den Text dazu, null = steht gerade nicht zur Wahl. Ohne optionText steht dort das Feld. */
   fields(decision, card, value) {
-    const row = createElement("div", { class: "field-row" }, card);
+    const row = createElement("div", { class: decision.optionText ? "option-list" : "field-row" }, card);
     for (const field of decision.fields) {
+      const text = decision.optionText ? decision.optionText(field, Game.state) : field;
+      if (!text) continue;
       const label = createElement("label", { class: "option" }, row);
       const input = createElement("input", { type: "checkbox", value: field }, label);
       input.checked = Boolean(value) && value.includes(field);
-      createElement("span", { text: field }, label);
+      createElement("span", { text }, label);
     }
     return () => [...row.querySelectorAll("input:checked")].map((input) => input.value);
   },

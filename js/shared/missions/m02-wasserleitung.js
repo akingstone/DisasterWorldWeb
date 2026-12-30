@@ -1,38 +1,47 @@
 const MissionWasserleitung = {
-  id: "m02", nr: 2, chapter: 1, area: 1, title: "Wasserleitung reparieren", sdg: { nr: 6, name: "Sauberes Wasser" },
-  story: "Die Rebellen haben einen Erdrutsch ausgelöst. Er hat die Haupt-Wasserleitung verschüttet und beschädigt.",
-  reward: "Brunnen und Gärten haben wieder Wasser.",
-  setup(n) {
-    const [inE4, inE5] = MissionTools.share(n, 2);     // bei 2 Robotern je 1 Leck, dann abwechselnd mehr
+  id: "m02", nr: 2, chapter: 1, area: 0, title: "Wasserleitung reparieren", sdg: { nr: 6, name: "Sauberes Wasser" },
+  story: "Die Rebellen haben im Norden einen Erdrutsch ausgelöst. Er hat die Wasserleitung von der Quelle verschüttet und beschädigt.",
+  reward: "Alle Menschen draußen haben wieder Wasser.",
+  amounts: { rubble: [1, 1, 2, 2, 3], leaks: [2, 2, 3, 4, 4], water: [1, 1, 1, 2, 2] },
+  slide: ["D2", "C1", "B1"],
+  setup(a) {
+    const [atC2, atC1] = MissionTools.share(a.leaks, 2);
     return {
-      sources: [{ at: "F6", kind: "rohr" }],
-      targets: [{ at: "E4", kind: "rohr", amount: inE4 }, { at: "E5", kind: "rohr", amount: inE5 }],
+      sources: [{ at: "A2", kind: "rohr" }, { at: "D1", kind: "wasser", shore: ["C1", "D2"] }],
+      targets: [{ at: "C2", kind: "rohr", amount: atC2 }, { at: "C1", kind: "rohr", amount: atC1 }, { at: "B2", kind: "wasser", amount: a.water }],
+      obstacles: this.slide.slice(0, a.rubble).map((at) => ({ at, kind: "geroell" })),
       markers: [
-        { at: "E4|F4", set: "leck", what: "wasser", kind: "leck", hit: true, amount: inE4 },
-        { at: "E5|F5", set: "leck", what: "wasser", kind: "leck", hit: true, amount: inE5 },
+        { at: "C2|D2", set: "leck", what: "wasser", kind: "leck", hit: true, amount: atC2 },
+        { at: "C1|D1", set: "leck", what: "wasser", kind: "leck", hit: true, amount: atC1 },
       ],
-      builds: [{ id: "leitung", at: ["E4|F4", "E5|F5"], line: "wasser", sides: ["reparieren", "leitung"], cost: { rohr: 1 }, marker: "leck", team: true, text: "Das Rohrstück sitzt, ein Leck ist dicht" }],
-      limits: [{ type: "take", what: "rohr", max: MissionTools.fair(n, n - 1) }],
+      builds: [{ id: "leitung", at: ["C2|D2", "C1|D1"], line: "wasser", sides: ["reparieren", "leitung"], cost: { rohr: 1 }, marker: "leck", team: true, text: "Das Rohrstück sitzt, ein Leck ist dicht" }],
+      limits: [
+        { type: "take", what: "rohr", max: MissionTools.fair(a.leaks, 2) + (a.leaks === 2 ? 1 : 0) },
+        { type: "clear", what: "geroell", max: 1 },
+      ],
     };
   },
   tasks: [
-    { id: "2.1", groups: [1, 2, 3], text: "Räumt das Geröll neben der Leitung (E4) weg.", hint: "Von E5 oder D4 aus mit „Bergen“ und „Material“.",
-      done: (s) => MissionTools.isFree(s, "E4") },
-    { id: "2.2", groups: [1, 2, 3], text: (n) => `Findet die ${n} Lecks in der Wasserleitung. Sie liegt im Abstand zwischen E und F: Prüft das Wasser bei E4 und bei E5.`, hint: "Der Roboter prüft, was direkt vor ihm liegt. Auf E4 oder E5 muss er nach Osten schauen, auf F4 oder F5 nach Westen.",
+    { id: "2.1", groups: [1, 2, 3], text: (a) => `Räumt das Geröll neben der Leitung weg: ${MissionWasserleitung.slide.slice(0, a.rubble).join(", ")}.`, hint: "Mit „Bergen“ und „Material“, der Roboter steht davor und schaut hin.",
+      done: (s) => MissionWasserleitung.slide.slice(0, s.amounts.rubble).every((at) => MissionTools.isFree(s, at)) },
+    { id: "2.2", groups: [1, 2, 3], text: (a) => `Findet die ${a.leaks} Lecks in der Wasserleitung. Sie liegt im Abstand zwischen C und D: Prüft das Wasser bei C2 und bei C1.`, hint: "Der Roboter prüft, was direkt vor ihm liegt. Auf C1 oder C2 muss er nach Osten schauen.",
       done: (s) => MissionTools.isScanned(s, "leck") },
-    { id: "2.3", groups: [1, 2, 3], text: (n) => `Holt ${n} Rohrstücke aus der Fabrik (F6) und bringt sie neben die Lecks (E4 und E5).`, hint: "Rohrstücke gehören zu „Material“.",
-      done: (s) => MissionTools.delivered(s, "E4", "rohr") + MissionTools.delivered(s, "E5", "rohr") >= s.robots.length },
+    { id: "2.3", groups: [1, 2, 3], text: (a) => `Holt ${a.leaks} Rohrstücke aus der Fabrik (A2) und bringt sie neben die Lecks (C2 und C1).`, hint: "Rohrstücke gehören zu „Material“.",
+      done: (s) => MissionTools.delivered(s, "C2", "rohr") + MissionTools.delivered(s, "C1", "rohr") >= s.amounts.leaks },
     { id: "2.4", groups: [1, 4], text: "Setzt an jedem Leck ein Rohrstück ein.", hint: "„Reparieren“ oder „Leitung bauen“, mit Blick auf die Leitung.",
       done: (s) => MissionTools.isHandled(s, "leck") },
+    { id: "2.5", groups: [1, 2, 3], text: (a) => `Bringt den Arbeitern (B2) ${a.water} Wasser von der Quelle (D1).`, hint: "Wasser schöpft man vom Ufer aus: Der Roboter steht auf C1 oder D2.",
+      done: (s) => MissionTools.delivered(s, "B2", "wasser") >= s.amounts.water },
   ],
   plan(s) {
-    const { isFree, clear, face, carry, repeat, delivered } = MissionTools;
-    if (!isFree(s, "E4")) return [clear("E4")];
-    const unknown = s.markers.filter((m) => !m.open);
-    if (unknown.length > 0) return unknown.map((m) => face(m.at, "pruefen wasser"));
+    const { clear, face, carry, repeat, delivered } = MissionTools;
+    const pipes = s.targets.filter((t) => t.kind === "rohr");
     return [
-      ...s.targets.flatMap((t) => repeat(t.amount - delivered(s, t.at, "rohr"), carry("F6", t.at, "material"))),
+      ...s.obstacles.map((o) => clear(o.at)),
+      ...s.markers.filter((m) => !m.open).map((m) => face(m.at, "pruefen wasser")),
+      ...pipes.flatMap((t) => repeat(t.amount - delivered(s, t.at, "rohr"), carry("A2", t.at, "material"))),
       ...s.markers.filter((m) => m.amount > 0).map((m) => face(m.at, "reparieren")),
+      ...repeat(s.amounts.water - delivered(s, "B2", "wasser"), carry("D2", "B2", "wasser")),
     ];
   },
   fact: "SDG 6 heißt „Sauberes Wasser und Sanitäreinrichtungen“. Auch undichte Leitungen sind ein Problem: Dort geht Trinkwasser verloren, bevor es jemand nutzt.",

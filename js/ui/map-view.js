@@ -10,6 +10,7 @@ const MapView = {
 
   terrainStyle: {
     B: { fill: "#9a958e", glyph: "▲", glyphColor: "#6f6a64" },
+    G: { fill: "#bcd98f", glyph: "″", glyphColor: "#7fa552" },
     W: { fill: "#8fbd7a", glyph: "♣", glyphColor: "#5a8f47" },
     E: { fill: "#e3c693", glyph: "·", glyphColor: "#b8945c" },
     S: { fill: "#cdd3da", glyph: "▪", glyphColor: "#9aa3ad" },
@@ -20,12 +21,14 @@ const MapView = {
 
   /* Kurze Namen, damit sie in ein Feld passen */
   shortNames: {
-    "Reparatur-Station": "Reparatur", "Forschungszentrum": "Forschung", "Pflanzen-Labor": "Labor", "Krankenhaus": "Klinik",
+    "Forschungszentrum": "Forschung", "Pflanzen-Labor": "Labor", "Krankenhaus": "Klinik", "Gewächshaus": "Gewächsh.",
     "Recyclinganlage": "Recycling", "Arbeiter-Lager": "Arbeiter", "Arbeiter-Siedlung": "Arbeiter", "Arbeiter-Dorf": "Arbeiter",
-    "Flüchtlings-Lager": "Flüchtlinge", "Flüchtlings-Siedlung": "Flüchtlinge", "Mess-Station": "Messstation",
-    "Solarfläche": "Solar", "Solaranlage": "Solar", "Rationslager": "Rationen",
-    "Wasserkraftwerk": "Wasserkraft", "Ödland-Station": "Ödland-St.", "Alte-Stadt-Überreste": "Ruinen", "Container-Kolonie": "Kolonie",
-    "Kolonie-Siedlung": "Kolonie", "Kolonie-Dorf": "Kolonie", "Drittes Lager": "3. Lager", "Trümmerfeld": "Trümmer",
+    "Flüchtlings-Lager": "Flüchtlinge", "Flüchtlings-Siedlung": "Flüchtlinge",
+    "Solarfläche": "Solar", "Solaranlage": "Solar", "Rationslager": "Rationen", "Rationslager der Stadt": "Rationen",
+    "Geschlossener Bauhof": "Bauhof zu", "Biogasanlage": "Biogas", "Kompostplatz": "Kompost", "Kaputte Brücke": "Brücke",
+    "Hafen der neuen Stadt": "Hafen", "Neue Recyclinganlage": "Recycling",
+    "Wasserkraftwerk": "Wasserkraft", "Ödland-Station": "Ödland-St.", "Container-Kolonie": "Kolonie",
+    "Kolonie-Siedlung": "Kolonie", "Kolonie-Dorf": "Kolonie", "Trümmerfeld": "Trümmer",
     "Wüsten-Station": "Wüsten-St.", "Rebellen-Lager": "Rebellen", "Rebellen-Siedlung": "Rebellen", "Schutzgebiet": "Schutzgeb.",
   },
 
@@ -33,7 +36,7 @@ const MapView = {
   left(x) { return this.margin + (x - this.start.x) * (this.cell + this.gap); },
   top(y) { return this.margin + (y - this.start.y) * (this.cell + this.gap); },
 
-  /* Mittelpunkt eines Feldes ("G6") oder einer Leitung ("E4|F4"), optional verschoben */
+  /* Mittelpunkt eines Feldes ("C4") oder einer Leitung ("C2|D2"), optional verschoben */
   spot(site, dx = 0, dy = 0) {
     const fields = GameMap.fieldsOf(site).map((field) => GameMap.toPosition(field));
     const middle = (numbers) => numbers.reduce((sum, number) => sum + number, 0) / numbers.length + this.cell / 2;
@@ -74,18 +77,19 @@ const MapView = {
   },
 
   /* Cluster, Gelände, Orte und Leitungen. Ist die Mission geschafft, sieht man sofort die verbesserte Welt,
-     also die Karte, wie sie zu Beginn der nächsten Mission aussieht. */
+     also die Karte, wie sie zu Beginn der nächsten Mission aussieht (nr knapp über dieser Mission). */
   drawWorld(state) {
     const mission = Game.mission();
     const isBetter = state.status === "won" && mission.nr > 0;
     if (this.worldIsBetter === isBetter) return;
     this.worldIsBetter = isBetter;
-    this.world = isBetter ? { ...mission, nr: mission.nr + 1 } : mission;
+    this.world = isBetter ? { ...mission, nr: mission.nr + 0.1 } : mission;
     this.worldLayer.innerHTML = "";
     this.drawClusters(this.worldLayer);
     this.drawTerrain(this.worldLayer);
     this.drawPlaces(this.worldLayer);
     for (const { at, kind, works } of GameMap.linesFor(this.world)) this.drawLine(at, kind, works, this.worldLayer);
+    this.drawCity(this.worldLayer);
   },
 
   /* Je 2 × 2 Felder liegen auf einer gemeinsamen Platte */
@@ -103,6 +107,29 @@ const MapView = {
         }, map);
       }
     }
+  },
+
+  /* Die sichere Stadt: Schutzkuppel, Mauer und Tore, siehe GameMap.city */
+  drawCity(map) {
+    const { fields, gates } = GameMap.city;
+    const group = createElement("g", { class: "city" }, map);
+    for (const field of fields) createElement("rect", { ...this.box(field, -this.gap / 2), class: "dome" }, group);
+    for (const field of fields) {
+      for (const facing of Engine.directions) {
+        const next = Engine.nextField({ at: field, facing });
+        if (next && GameMap.hasWall(field, next)) this.drawWall(GameMap.between(field, next), "wall", "Stadtmauer", group);
+      }
+    }
+    for (const gate of gates) this.drawWall(gate, "gate", `Tor zwischen ${GameMap.fieldsOf(gate).join(" und ")}, offen für Roboter`, group);
+  },
+
+  /* Ein Stück Mauer oder ein Tor, so lang wie ein Feld mit dem Abstand an beiden Enden */
+  drawWall(site, className, title, parent) {
+    const { x, y } = this.spot(site);
+    const half = (this.cell + this.gap) / 2;
+    const [dx, dy] = this.isUpright(site) ? [0, half] : [half, 0];
+    const line = createElement("line", { x1: x - dx, y1: y - dy, x2: x + dx, y2: y + dy, class: className }, parent);
+    createElement("title", { text: title }, line);
   },
 
   /* Ein Stück Leitung im Abstand zwischen zwei Feldern. works = false: trocken oder ohne Strom */
@@ -198,7 +225,7 @@ const MapView = {
   /* Baustellen: gestrichelt = noch zu tun, grün = fertig */
   drawBuilds(state) {
     for (const option of state.builds) {
-      if (option.at === "frei" || option.marker) continue;
+      if (option.marker) continue;
       for (const field of option.at) {
         const done = state.built.filter((b) => b.id === option.id && (!option.oncePerField || b.at === field));
         const isDone = done.length >= (option.oncePerField ? 1 : option.max || 1);
@@ -209,8 +236,8 @@ const MapView = {
     for (const { id, at } of state.built) {
       const { line } = state.builds.find((option) => option.id === id);
       if (line) this.drawLine(at, line, true, this.changingLayer);
-      if (id === "baum" || id === "extrabaum" || id === "natur") this.drawBadge(at, 0, -4, id === "natur" ? "🌿" : "🌳");
-      if (id === "deich") this.drawBadge(at, 0, -4, "🧱");
+      if (id === "baum" || id === "natur") this.drawBadge(at, 0, -4, id === "natur" ? "🌿" : "🌳");
+      if (id === "deich" || id === "wall") this.drawBadge(at, 0, -4, "🧱");
     }
   },
 

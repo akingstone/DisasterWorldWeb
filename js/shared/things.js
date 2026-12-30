@@ -4,6 +4,7 @@ const Things = {
   wasser:         { name: "Wasser", icon: "💧", what: "wasser" },
   saatgut:        { name: "Saatgut", icon: "🌰", what: "pflanze" },
   nahrung:        { name: "Nahrung", icon: "🥕", what: "pflanze" },
+  pflanzenreste:  { name: "Pflanzenreste", icon: "🍂", what: "pflanze" },
   heilpflanze:    { name: "Heilpflanze", icon: "🌿", what: "pflanze" },
   setzling:       { name: "Setzling", icon: "🌱", what: "pflanze" },
   baumaterial:    { name: "Baumaterial", icon: "🧱", what: "material" },
@@ -32,5 +33,6 @@ const Findings = {
   menschen:  { name: "Menschen", icon: "👥" },
   plastik:   { name: "Plastik", icon: "🧴" },
   elektroschrott: { name: "Elektroschrott", icon: "📺" },
+  erkannt:   { name: "Plastik, sagt die KI", icon: "🤖" },
   nichts:    { name: "nichts", icon: "·" },
 };

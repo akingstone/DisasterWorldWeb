@@ -59,12 +59,13 @@ const Engine = {
       turn: null,                       // laufender Zug
       stats: { hints: 0, outages: 0 },
     };
-    const setup = mission.setup(count, () => this.randomNumber(state));
+    state.amounts = MissionTools.amounts(mission, count);     // Mengen für diese Gruppengröße
+    const setup = mission.setup(state.amounts, () => this.randomNumber(state), count);
     state.sources = setup.sources || [];
     state.targets = setup.targets || [];
     state.markers = setup.markers || [];
     state.searches = setup.searches || [];
-    state.builds = setup.builds || [];
+    state.builds = (setup.builds || []).filter((b) => b.max !== 0);        // Menge 0: gibt es erst mit mehr Robotern
     state.limits = setup.limits || [];  // Teamregeln: so viel darf jeder Roboter höchstens
     // Hindernisse der Mission ersetzen die bleibenden auf demselben Feld
     const extraObstacles = setup.obstacles || [];

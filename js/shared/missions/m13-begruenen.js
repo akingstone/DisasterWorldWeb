@@ -1,45 +1,42 @@
 const MissionBegruenen = {
-  id: "m13", nr: 13, chapter: 3, area: 3, title: "Container-Kolonie begrünen", sdg: { nr: 11, name: "Nachhaltige Stadt" },
+  id: "m13", nr: 13, chapter: 3, area: 2, title: "Container-Kolonie begrünen", sdg: { nr: 11, name: "Nachhaltige Stadt" },
   story: "Zwischen den Containern staut sich die Hitze. Bäume und Wasser sollen die Stadt kühlen.",
   reward: "Die neue Stadt wird grün. Hitzewellen schaden ihr nicht mehr. Die Roboter werden aufgewertet und tragen ab jetzt 2 Ressourcen.",
-  square: ["K8", "L8", "L9", "K9"],
-  setup(n) {
+  amounts: { trees: [4, 4, 4, 5, 5], water: [2, 2, 3, 3, 3], pipes: [2, 2, 3, 3, 4], coolRooms: [0, 0, 0, 0, 1] },
+  maxDice: 32,
+  fields: ["I3", "J3", "J4", "I4", "H3"],     // erst das Quadrat, dann die Kolonie
+  pipes: ["H3|H4", "I3|I4", "J3|J4", "H3|I3"],
+  setup(a) {
     return {
-      sources: [{ at: "J8", kind: "setzling" }],
-      targets: [{ at: "K8", kind: "setzling", amount: n + 2 }],
+      sources: [{ at: "H5", kind: "setzling" }, { at: "G5", kind: "wasser", shore: ["H5"] }],
+      targets: [{ at: "I3", kind: "setzling", amount: a.trees }, { at: "I3", kind: "wasser", amount: a.water }],
       builds: [
-        // pile: Die Setzlinge liegen am Platz (K8) bereit, auch für die anderen Felder
-        { id: "baum", at: this.square, sides: ["baum"], cost: { setzling: 1 }, pile: "K8", oncePerField: true, team: true, text: "Ein Baum ist gepflanzt" },
-        { id: "extrabaum", at: "frei", sides: ["baum"], cost: { setzling: 1 }, pile: "K8", oncePerField: true, team: true, max: n - 2, text: "Ein weiterer Baum ist gepflanzt" },
-        { id: "wasserleitung", at: ["J6|J7", "K6|K7"], line: "wasser", sides: ["leitung"], oncePerField: true, text: "Ein Stück Wasserleitung liegt" },
-        { id: "kuehlraum", at: ["K6"], sides: ["gebaeude"], max: 1, text: "Der Kühlraum ist fertig" },
+        // pile: Die Setzlinge liegen am Marktplatz (I3) bereit, auch für die anderen Felder
+        { id: "baum", at: this.fields.slice(0, a.trees), sides: ["baum"], cost: { setzling: 1 }, pile: "I3", oncePerField: true, team: true, text: "Ein Baum ist gepflanzt" },
+        { id: "wasserleitung", at: this.pipes.slice(0, a.pipes), line: "wasser", sides: ["leitung"], oncePerField: true, text: "Ein Stück Wasserleitung liegt" },
+        { id: "kuehlraum", at: ["H3"], sides: ["gebaeude"], max: a.coolRooms, text: "Der Kühlraum ist fertig" },
       ],
-      limits: [{ type: "take", what: "setzling", max: MissionTools.fair(n + 2, n - 1) }],
     };
   },
   tasks: [
-    { id: "13.1", groups: [1, 2, 3, 6], text: (n) => `Das Schiff hat ${n + 2} Setzlinge aus dem Forst gebracht. Bringt sie einzeln vom Hafen (J8) zum Platz (K8).`, hint: "Mit „Sammeln“, „Abladen“ und „Pflanze“.",
-      done: (s) => MissionTools.delivered(s, "K8", "setzling") >= s.robots.length + 2 },
-    { id: "13.2", groups: [1, 4, 6], text: (n) => `Pflanzt 4 Setzlinge im Quadrat auf dem Platz (K8, L8, L9, K9)${n > 2 ? ` und ${n - 2} auf freien Feldern` : ""}. Wiederholt: pflanzen, vor, drehen.`,
-      hint: "Gepflanzt wird auf dem Feld vor dem Roboter. Die Setzlinge müssen auf dem Platz liegen. Je Feld 1 Baum. Freie Felder sind Felder ohne Ort, zum Beispiel L10 oder L6.",
-      done: (s) => MissionTools.built(s, "baum") >= 4 && MissionTools.built(s, "extrabaum") >= s.robots.length - 2 },
-    { id: "13.3", groups: [1, 4], text: "Verlegt eine Wasserleitung vom Fluss in die Kolonie: im Abstand zwischen J6 und J7 und zwischen K6 und K7.", hint: "Zum Beispiel auf J6 und K6 mit Blick nach Süden.", done: (s) => MissionTools.built(s, "wasserleitung") >= 2 },
-    { id: "13.4", groups: [1, 4], text: "Baut einen Kühlraum für heiße Tage (K6).", hint: "Mit „Gebäude“.", done: (s) => MissionTools.built(s, "kuehlraum") > 0 },
+    { id: "13.1", groups: [1, 2, 3, 6], text: (a) => `Das Schiff hat ${a.trees} Setzlinge aus dem Forst gebracht. Bringt sie einzeln vom Hafen (H5) zum Marktplatz (I3).`, hint: "Mit „Sammeln“, „Abladen“ und „Pflanze“.",
+      done: (s) => MissionTools.delivered(s, "I3", "setzling") >= s.amounts.trees },
+    { id: "13.2", groups: [1, 4, 6], text: (a) => `Pflanzt 4 Setzlinge im Quadrat (I3, J3, J4, I4)${a.trees > 4 ? " und einen in der Kolonie (H3)" : ""}. Wiederholt: pflanzen, vor, drehen.`,
+      hint: "Gepflanzt wird auf dem Feld vor dem Roboter, die Setzlinge liegen auf dem Marktplatz bereit. Je Feld 1 Baum.",
+      done: (s) => MissionTools.built(s, "baum") >= s.amounts.trees },
+    { id: "13.3", groups: [1, 2, 3, 6], text: (a) => `Gießt die Bäume: Bringt ${a.water}-mal Wasser vom Hafen (H5) zum Marktplatz (I3).`, hint: "„Sammeln“ und „Wasser“, dann „Abladen“ und „Wasser“.",
+      done: (s) => MissionTools.delivered(s, "I3", "wasser") >= s.amounts.water },
+    { id: "13.4", groups: [1, 4], text: (a) => `Verlegt ${a.pipes} Stücke Wasserleitung, jeweils im Abstand zwischen zwei Feldern: ${MissionBegruenen.pipes.slice(0, a.pipes).map((site) => site.replace("|", " und ")).join(", ")}${a.coolRooms ? ". Baut dazu einen Kühlraum für heiße Tage (H3)" : ""}.`,
+      hint: "„Leitung bauen“, zum Beispiel auf H4 und I4 mit Blick nach Norden.", done: (s) => MissionTools.built(s, "wasserleitung") >= s.amounts.pipes && MissionTools.built(s, "kuehlraum") >= s.amounts.coolRooms },
   ],
   plan(s) {
     const { delivered, built, builtAt, repeat, carry, face } = MissionTools;
     const jobs = [];
-    const missing = s.robots.length + 2 - delivered(s, "K8", "setzling");
-    const free = ["L10", "L6", "L5", "L4"].slice(0, s.robots.length - 2);
-    const fields = [
-      ...this.square.filter((at) => !builtAt(s, "baum", at)),
-      ...free.filter((at) => !builtAt(s, "extrabaum", at)),
-    ];
-    jobs.push(...repeat(missing, carry("J8", "K8", "pflanze")));
-    // Bäume gehen, sobald Setzlinge auf dem Platz liegen
-    if ((s.placed["K8:setzling"] || []).length > 0) jobs.push(...fields.map((at) => face(at, "baum")));
-    for (const at of ["J6|J7", "K6|K7"]) if (!builtAt(s, "wasserleitung", at)) jobs.push(face(at, "leitung"));
-    if (!built(s, "kuehlraum")) jobs.push(face("K6", "gebaeude"));
+    jobs.push(...repeat(s.amounts.trees - delivered(s, "I3", "setzling"), carry("H5", "I3", "pflanze")));
+    for (const at of this.fields.slice(0, s.amounts.trees)) if (!builtAt(s, "baum", at)) jobs.push(face(at, "baum"));
+    jobs.push(...repeat(s.amounts.water - delivered(s, "I3", "wasser"), carry("H5", "I3", "wasser")));
+    for (const at of this.pipes.slice(0, s.amounts.pipes)) if (!builtAt(s, "wasserleitung", at)) jobs.push(face(at, "leitung"));
+    jobs.push(...repeat(s.amounts.coolRooms - built(s, "kuehlraum"), face("H3", "gebaeude")));
     return jobs;
   },
   fact: "SDG 11 heißt „Nachhaltige Städte und Gemeinden“. Bäume kühlen Städte, weil sie Schatten geben und Wasser verdunsten.",
