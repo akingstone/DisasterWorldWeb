@@ -451,3 +451,43 @@ test("KI 2: Vor dem Training kann die Stadt-KI nichts erkennen", () => {
   place(state, 0, "C5", "S");
   assert.match(run(state, 0, "pruefen technik")[0].msg, /noch nicht trainiert/);
 });
+
+test("Mit einem Menschen oder Tier an Bord bleiben die Stadttore zu", () => {
+  const drive = (missionId, kind, program = "vor") => {
+    const state = newGame(missionId);
+    place(state, 0, "E4", "W");                              // vor dem Ost-Tor
+    if (kind) state.robots[0].load.push(kind);
+    const [result] = run(state, 0, program);
+    return { ...result, at: state.robots[0].at };
+  };
+  assert.equal(drive("m04", "").at, "D4");
+  assert.equal(drive("m04", "baumaterial").at, "D4");
+  for (const [mission, kind] of [["m04", "person"], ["m09", "tier"]]) {
+    const { ok, msg, at } = drive(mission, kind);
+    assert.deepEqual([ok, at], [false, "E4"]);
+    assert.match(msg, /außen um die Stadt herum/);
+    assert.equal(drive(mission, kind, "basis").at, "E4");    // auch „Zur Basis“ führt nicht hinein
+  }
+  assert.equal(drive("m17", "person").at, "D4");             // nach KI 4 stehen die Tore allen offen
+});
+
+test("Der Lösungsvorschlag fährt mit einem Tier um die Stadt herum", () => {
+  const state = newGame("t2");
+  place(state, 0, "B4");
+  const fields = (load) => {
+    const robot = { ...state.robots[0], load, trail: [] };
+    for (const key of Planner.route(state, robot, "E3")) Engine.move(state, robot, key);
+    assert.equal(robot.at, "E3");
+    return robot.trail;
+  };
+  assert.ok(fields([]).some((field) => GameMap.isInCity(field)));
+  assert.ok(fields(["tier"]).every((field) => !GameMap.isInCity(field)));
+});
+
+test("Bewegungs-Tutorial: so viele Ziele wie Roboter", () => {
+  for (const count of [2, 3, 6]) {
+    const state = newGame("t1", { robots: [0, 1, 2, 3, 4, 5].slice(0, count) });
+    const text = Missions.text(Missions.byId("t1").tasks[0].text, state);
+    assert.equal(text.match(/\([A-F]\d\)/g).length, count);
+  }
+});

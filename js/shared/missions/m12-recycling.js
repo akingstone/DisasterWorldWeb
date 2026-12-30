@@ -3,7 +3,7 @@ const MissionRecycling = {
   story: "In der neuen Stadt türmen sich Müll und Trümmer. Darin stecken wertvolle Rohstoffe.",
   reward: "Die Recyclinganlage macht aus Elektroschrott Technik.",
   amounts: { rubbish: [1, 1, 2, 2, 3], scrap: [2, 2, 2, 2, 2], trades: [3, 3, 3, 3, 3] },
-  maxDice: 40,
+  maxDice: 28,
   rubbish: ["I4", "I3", "H3"],
   row: ["J4", "J3", "J2"],                 // drei Felder in einer Reihe
   setup(a, random) {

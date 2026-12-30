@@ -2,11 +2,11 @@
    s = Spielzustand, a = Mengen dieser Mission (siehe amounts) */
 const MissionTools = {
 
-  /* Jede Mission nennt unter "amounts" ihre Mengen für 2, 3, 4, 5 und 6 Roboter:
+  /* Jede Mission nennt unter "amounts" ihre Mengen für 2, 3, 4, 5 und 6 Roboter (2 nur, falls Rules.minRobots wieder 2 ist):
        amounts: { rubble: [1, 1, 2, 2, 3] }     bei 4 Robotern also 2 Trümmer
      Daraus wird für die Gruppe im Spiel { rubble: 2 }. Wer eine Mission leichter oder schwerer machen will, ändert nur diese Zahlen. */
   amounts({ amounts = {} }, robotCount) {
-    return Object.fromEntries(Object.entries(amounts).map(([name, row]) => [name, row[robotCount - Rules.minRobots]]));
+    return Object.fromEntries(Object.entries(amounts).map(([name, row]) => [name, row[robotCount - 2]]));
   },
 
   /* ---------- Für die Aufgaben: Was ist geschafft? ---------- */

@@ -11,6 +11,7 @@ const SettingsView = {
     for (const id of [...Object.values(this.ruleSelects), ...Object.values(this.ruleChecks)]) {
       $(id).addEventListener("change", () => this.applyRules());
     }
+    this.initReset();
     for (const id of ["setSpeed", "setReadMissions", "setGrid"]) $(id).addEventListener("change", () => this.applyDisplay());
   },
 
@@ -65,6 +66,25 @@ const SettingsView = {
     for (const [rule, id] of Object.entries(this.ruleSelects)) rules[rule] = Number($(id).value);
     for (const [rule, id] of Object.entries(this.ruleChecks)) rules[rule] = $(id).checked;
     SaveGame.save("rules5", rules);
+  },
+
+  /* Das ganze Spiel auf Anfang: Spielstände, Statistik, Roboterzahl, Regeln, Figuren und Anzeige.
+     Das lässt sich nicht zurücknehmen, deshalb fragt der Knopf nach. */
+  initReset() {
+    const ask = (isAsking) => {
+      $("btnReset").hidden = isAsking;
+      $("resetQuestion").hidden = !isAsking;
+    };
+    $("btnReset").addEventListener("click", () => {
+      ask(true);
+      $("btnResetNo").focus();
+    });
+    $("btnResetNo").addEventListener("click", () => ask(false));
+    $("settingsDialog").addEventListener("close", () => ask(false));
+    $("btnResetYes").addEventListener("click", () => {
+      SaveGame.clear();
+      location.reload();
+    });
   },
 
   /* Der Regler zeigt Tempo (rechts = schnell), gespeichert wird die Wartezeit. */

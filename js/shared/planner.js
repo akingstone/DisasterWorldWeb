@@ -1,5 +1,5 @@
 /* Findet einen Lösungsweg für eine Mission. Gebraucht für „Lösungsvorschlag“ im Spiel
-   und für den Test, dass jede Mission mit 2 bis 6 Robotern lösbar ist.
+   und für den Test, dass jede Mission mit jeder Zahl von Robotern lösbar ist.
 
    Jede Mission nennt in plan() die Aufträge, die gerade noch offen sind, zum Beispiel
      { steps: [["C2", "sammeln material"], ["F4", "abladen material"]] }
@@ -18,7 +18,7 @@ const Planner = {
     const field = isLookingAt ? target.slice(1) : target;
     const reached = (r) => !Actions.isInTheAir(state, r)                 // im Flug kann die Figur nichts tun
       && (isLookingAt ? Engine.isFacing(r, field) : r.at === field);
-    const queue = [{ at: robot.at, facing: robot.facing, hero: robot.hero, path: [] }];
+    const queue = [{ at: robot.at, facing: robot.facing, hero: robot.hero, load: robot.load, path: [] }];
     const seen = new Set([robot.at + robot.facing]);
 
     for (const place of queue) {
@@ -57,11 +57,11 @@ const Planner = {
   },
 
   /* ---------- Ein ganzer Zug: mehrere Aufträge hintereinander ----------
-     quota = höchstens so viele Aufträge
+     quota = höchstens so viele Aufträge, limit = höchstens so viele Würfel (0 = nur die Grenze der Mission)
      Die Würfel-Grenze gilt für das fertige Programm mit Schleifen, deshalb ist sie beim Ausprobieren aus. */
-  planTurn(state, robotId, quota, backwards) {
-    const { maxDice } = state.rules;
-    const fits = (dice) => !maxDice || this.shorten(state, dice).length <= maxDice;
+  planTurn(state, robotId, quota, backwards, limit = 0) {
+    const maxDice = Math.min(state.rules.maxDice || Infinity, limit || Infinity);
+    const fits = (dice) => maxDice === Infinity || this.shorten(state, dice).length <= maxDice;
     let current = { ...state, rules: { ...state.rules, maxDice: 0 } };
     const program = [];
     for (let count = 0; count < quota && current.status === "playing"; count++) {
@@ -124,8 +124,9 @@ const Planner = {
      order = Reihenfolge der Roboter
      quota(place, jobs, waiting) = so viele Aufträge darf der Roboter in diesem Zug übernehmen
      backwards = mit dem letzten Auftrag der Liste anfangen
+     limit = so viele Würfel soll ein Programm höchstens haben, siehe planTurn
      Ergebnis: { state, events, days, solved } */
-  play(start, order, quota, backwards) {
+  play(start, order, quota, backwards, limit = 0) {
     const state = Engine.copy(start);
     const events = [];
     const send = (event) => {
@@ -140,7 +141,7 @@ const Planner = {
         this.openDecisions(state).forEach(send);
         if (state.status !== "playing") return;
         const jobs = Engine.mission(state).plan(state, state.robots[id]).length;
-        const program = this.planTurn(state, id, quota(place, jobs, waiting.length - place), backwards);
+        const program = this.planTurn(state, id, quota(place, jobs, waiting.length - place), backwards, limit);
         if (program.length > 0) send({ type: "turn", robot: id, program });
       });
       if (state.status === "playing") this.openDecisions(state).forEach(send);
@@ -154,18 +155,23 @@ const Planner = {
     fair: (place, jobs, waiting) => Math.ceil(jobs / waiting),
   },
 
-  /* Probiert viele Verteilungen aus: erst vier feste, dann zufällige (höchstens "tries").
-     Am besten ist: gelöst, wenige Tage, alle Roboter helfen mit, keiner macht viel mehr als die anderen. */
+  /* Probiert viele Verteilungen aus: erst vier feste, dann mit kurzen Programmen, dann zufällige (höchstens "tries").
+     Am besten ist: gelöst, wenige Tage, alle Roboter helfen mit, kein Programm ist viel länger als die anderen. */
   solve(start, order = start.robots.map((r) => r.id), tries = 40) {
     let best = null;
-    const attempt = (quota, backwards) => {
-      const result = this.play(start, order, quota, backwards);
+    const attempt = (quota, backwards, limit) => {
+      const result = this.play(start, order, quota, backwards, limit);
       result.score = this.score(start, result);
       if (!best || result.score < best.score) best = result;
     };
     for (const backwards of [false, true]) {
       attempt(this.quotas.fair, backwards);
       attempt(this.quotas.everything, backwards);
+    }
+    for (const limit of [20, 25, 30, 35]) {                        // jeder macht so viel, wie in ein kurzes Programm passt
+      for (const backwards of [false, true]) {
+        if (!this.isGood(start, best)) attempt(this.quotas.everything, backwards, limit);
+      }
     }
     const random = { random: 7 };                                  // immer dieselbe Zufallsfolge
     const until = Date.now() + this.maxTime;
@@ -184,17 +190,22 @@ const Planner = {
       .map((robot) => robot.stats.actions - start.robots[robot.id].stats.actions);
   },
 
+  goodLength: 25,        // so lange Programme sind in Ordnung, bei längeren sucht der Planer weiter
+
+  /* Würfel im längsten Programm */
+  longest: ({ events }) => Math.max(0, ...events.filter((e) => e.type === "turn").map((e) => e.program.length)),
+
   /* Kleiner ist besser */
   score(start, result) {
     const idle = result.state.robots.filter((robot) => robot.stats.actions === 0).length;
-    return (result.solved ? 0 : 1e6) + result.days * 1e4 + idle * 100 + Math.max(0, ...this.shares(start, result));
+    return (result.solved ? 0 : 1e6) + result.days * 1e4 + idle * 1000 + this.longest(result) + Math.max(0, ...this.shares(start, result));
   },
 
   /* Gut genug: an einem Tag gelöst, und die Arbeit ist etwa gleich verteilt */
   isGood(start, result) {
     const shares = this.shares(start, result);
     const average = shares.reduce((sum, share) => sum + share, 0) / (shares.length || 1);
-    return result.solved && result.days === 1 && Math.max(...shares) <= Math.ceil(average) + 1
+    return result.solved && result.days === 1 && this.longest(result) <= this.goodLength && Math.max(...shares) <= Math.ceil(average) + 1
       && (average === 0 || Math.min(...shares) > 0);
   },
 

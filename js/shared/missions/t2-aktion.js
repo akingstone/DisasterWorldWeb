@@ -15,7 +15,7 @@ const TutorialAktion = {
     { id: "T2.1", groups: [1, 2, 3], text: (a) => `Scannt die Umgebung nach Tieren, und zwar auf ${TutorialAktion.spots.slice(0, a.animals).join(", ")}.`,
       hint: "„Scannen“ und „Tier“. Der 12-seitige Würfel legt fest, wo das Tier ist.", done: (s) => s.searches.every((search) => search.done) },
     { id: "T2.2", groups: [1, 2, 3], text: (a) => (a.animals === 1 ? "Der andere Roboter rettet das Tier und bringt es auf die Wiese (E3)." : `Die anderen Roboter retten die ${a.animals} Tiere und bringen sie auf die Wiese (E3).`),
-      hint: "Beim Tier „Retten“ und „Tier“, dort „Abladen“ und „Tier“.", done: (s) => MissionTools.delivered(s, "E3", "tier") >= s.amounts.animals },
+      hint: "Beim Tier „Retten“ und „Tier“, dort „Abladen“ und „Tier“. Mit einem Tier an Bord lassen die Stadttore den Roboter nicht durch, er muss außen um die Stadt herum.", done: (s) => MissionTools.delivered(s, "E3", "tier") >= s.amounts.animals },
   ],
   plan(s) {
     const { act, rescue } = MissionTools;

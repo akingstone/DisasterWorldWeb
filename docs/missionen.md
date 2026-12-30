@@ -4,42 +4,42 @@ Stand 30.12.2026. Ein Kapitel pro Klassenstufe, jedes Kapitel hat 5 Missionen un
 Alle 20 Missionen sind im Web spielbar, je eine Datei in `js/shared/missions/`. Die Nummern 1 bis 17 gehören zu den 17 UN-Nachhaltigkeitszielen,
 dazu kommen drei Missionen rund um die Stadt-KI: KI 1, KI 2 und KI 4 (nach dem Kapitel benannt).
 
-Die Spalte „2 → 6 Roboter“ zeigt, was mit mehr Robotern wächst. Die Zwischenwerte stehen in jeder Missionsdatei bei `amounts`.
+Die Spalte „3 → 6 Roboter“ zeigt, was mit mehr Robotern wächst. Gespielt wird mit mindestens 3. Die Zwischenwerte stehen in jeder Missionsdatei bei `amounts`.
 „Grenze“ ist die Zahl der Würfel, die höchstens in ein Programm passt.
 
-| Nr. | Mission | SDG | Wo | 2 → 6 Roboter | Grenze |
+| Nr. | Mission | SDG | Wo | 3 → 6 Roboter | Grenze |
 | --- | --- | --- | --- | --- | --- |
 | | **Tutorial**, eine Übung je Würfelgruppe | | rund um die Stadt | | |
-| T1 | Losfahren (Bewegung) | – | | | |
-| T2 | Tiere retten (Aktion) | – | Wiese E3 | Tiere 1 → 5 | |
+| T1 | Losfahren (Bewegung) | – | | Ziele 3 → 6 | |
+| T2 | Tiere retten (Aktion) | – | Wiese E3 | Tiere 2 → 5 | |
 | T3 | Vorräte holen (Was) | – | Basis C4 | | |
-| T4 | Schule reparieren (Bauen) | – | B4 | Material 1 → 5 | |
+| T4 | Schule reparieren (Bauen) | – | B4 | Material 2 → 5 | |
 | T5 | Lampen prüfen (Bedingung) | – | | | |
 | T6 | Bäume in Reihen (Schleife) | – | | | |
 | | **Kapitel 1 (Klasse 5): Den Menschen draußen helfen** | | | | |
-| 1 | Fabrik reparieren | 8 | Westen, A2 | Trümmer 1 → 3, Material 1 → 4, Reparaturen 1 → 3 | |
+| 1 | Fabrik reparieren | 8 | Westen, A2 | Trümmer 1 → 3, Material 2 → 4, Reparaturen 1 → 3 | |
 | 2 | Wasserleitung reparieren | 6 | Norden, C1 bis D2 | Geröll 1 → 3, Lecks 2 → 4, Wasser 1 → 2 | |
-| 3 | Gewächshaus bauen | 2 | Nordwesten, B1, und E4 | Gewächshäuser 1 → 2, Nahrung 1 → 3 | |
+| 3 | Gewächshaus bauen | 2 | Nordwesten, B1, und E4 | Gewächshäuser 1 → 2, Nahrung 2 → 3 | |
 | 4 | Notunterkünfte errichten | 1 | Osten, F4 und F5 | Verletzte 1 → 2, Unterkünfte 2 → 3, Schutzwall 0 → 1 | |
-| KI 1 | Stadt-KI reparieren | 9 | D4 und draußen | Technik 2 → 3, Prüfstellen 2 → 4, Stromleitung 0 → 1 | |
+| KI 1 | Stadt-KI reparieren | 9 | D4 und draußen | Technik 2 → 3, Prüfstellen 3 → 4, Stromleitung 0 → 1 | |
 | | **Kapitel 2 (Klasse 6): Katastrophenschutz**, ab hier Bedingungen | | | | |
-| 5 | Solaranlage errichten | 7 | Südwesten, B5 und A5 | Module 2 → 3, Pflanzenreste 1 → 2, Windrad 0 → 1 | |
+| 5 | Solaranlage errichten | 7 | Südwesten, B5 und A5 | Module 1 → 3, Pflanzenreste 1 → 2, Windrad 0 → 1 | |
 | 6 | Internet wiederherstellen | 4 | Westen, A4 und B4 | Ersatzteile 2 → 3, Prüfstellen 3 → 5, Nachrichten 1 → 2 | |
-| 7 | Frühwarnsystem aufbauen | 13 | Nordosten, E2 und E1 | Wasser 1 → 3, Material 1 → 2 | |
+| 7 | Frühwarnsystem aufbauen | 13 | Nordosten, E2 und E1 | Wasser 2 → 3, Material 1 → 2 | |
 | KI 2 | KI anlernen | 14 | Küste und D4 | Fundstellen 3 → 5, Beispiele 2 → 3, Tests 1 → 3 | |
-| 8 | Meer säubern | 14 | Süden, Küste | Fundstellen 3 → 5, Plastik 2 → 4, Filter 1 → 2, Messungen 1 → 3 | |
+| 8 | Meer säubern | 14 | Süden, Küste | Fundstellen 3 → 5, Plastik 3 → 4, Filter 1 → 2, Messungen 1 → 3 | |
 | | **Kapitel 3 (Klasse 7): Die neue Stadt**, ab hier Schleifen | | | | |
 | 9 | Deiche bauen und Tiere schützen | 15 | Küste D5 bis F5, Schutzgebiet | Deiche 2 → 3, Tiere 1 → 3, Bäume 2 → 3 | |
-| 10 | Handel mit der neuen Stadt | 9 | Südosten, E5 und F5 | Trümmer 2 → 3, Leitung 2 → 4, Technik 1 → 3 | 40 |
-| 11 | Medizin liefern | 3 | H3, J3, H5 | Heilpflanzen 4 → 6, Medizin 1 → 3 | 30 |
-| 12 | Recycling-Markt aufbauen | 12 | I5 und J5 | Müll 1 → 3 | 40 |
-| 13 | Container-Kolonie begrünen | 11 | I3 bis J4 | Bäume 4 → 5, Wasser 2 → 3, Leitung 2 → 4, Kühlraum 0 → 1 | 32 |
+| 10 | Handel mit der neuen Stadt | 9 | Südosten, E5 und F5 | Trümmer 2 → 3, Leitung 2 → 4, Technik 2 → 3 | 36 |
+| 11 | Medizin liefern | 3 | H3, J3, H5 | Heilpflanzen 4 → 6, Medizin 1 → 3 | 22 |
+| 12 | Recycling-Markt aufbauen | 12 | I5 und J5 | Müll 1 → 3 | 28 |
+| 13 | Container-Kolonie begrünen | 11 | I3 bis J4 | Bäume 4 → 5, Wasser 2 → 3, Leitung 2 → 4, Kühlraum 0 → 1 | 28 |
 | | **Kapitel 4 (Klasse 8): Frieden mit den Rebellen schließen**, Roboter tragen 2 Ressourcen | | | | |
-| 14 | Rationslager gerecht füllen | 5 | C3, E4, H3, I4, J4 | Nahrung 11 → 14 | 50 |
-| 15 | Rebellen stoppen: Sabotage aufklären | 10 | Nordosten, J4 bis J1 | Prüfstellen 3 → 5, Geröll 1 → 3, Leitung 2 → 3, Gespräche 1 → 3 | 22 |
-| 16 | Friedensverhandlungen | 16 | Norden, J1 und I2 | Medizin 1 → 3, Wasser 1 → 2, Häuser 2 → 3 | 38 |
+| 14 | Rationslager gerecht füllen | 5 | C3, E4, H3, I4, J4 | Nahrung 11 → 14 | 40 |
+| 15 | Rebellen stoppen: Sabotage aufklären | 10 | Nordosten, J4 bis J1 | Prüfstellen 3 → 5, Geröll 1 → 3, Leitung 2 → 3, Gespräche 1 → 3 | 18 |
+| 16 | Friedensverhandlungen | 16 | Norden, J1 und I2 | Medizin 1 → 3, Wasser 1 → 2, Häuser 2 → 3 | 28 |
 | KI 4 | Regeln für die Stadt-KI | 16 | beide Städte | Befragungen 4 → 6, Technik 1 → 2 | |
-| 17 | Den Planeten retten | 17 | ganze Karte | Felder 3 → 7 | |
+| 17 | Den Planeten retten | 17 | ganze Karte | Felder 4 → 7 | |
 
 Was man über KI lernt:
 

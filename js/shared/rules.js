@@ -3,7 +3,7 @@
 const Rules = {
 
   /* Hochzählen, wenn alte Programme nach einer Regeländerung nicht mehr passen (siehe Game.open) */
-  version: 4,
+  version: 5,
 
   defaults: {
     maxDice: -1,         // höchstens so viele Würfel im Programm: -1 = jede Mission hat ihre eigene Grenze, 0 = keine Grenze
@@ -20,7 +20,7 @@ const Rules = {
 
   diceByMission: -1,
 
-  minRobots: 2,
+  minRobots: 3,          // so viele Roboter sind mindestens im Spiel. Mit 2 geht es auch, dann hier 2 eintragen
   maxRobots: 6,
 
   energyByRobots: { 2: 10, 3: 9, 4: 8, 5: 7, 6: 6 },

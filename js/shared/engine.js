@@ -350,7 +350,7 @@ const Engine = {
     if (key === "links") return this.turnRobot(robot, -1, "Dreht nach links");
     if (key === "rechts") return this.turnRobot(robot, 1, "Dreht nach rechts");
     if (key === "um") return this.turnRobot(robot, 2, "Dreht sich um");
-    if (key === "basis") return this.returnToBase(robot);
+    if (key === "basis") return this.returnToBase(state, robot);
     return this.drive(state, robot, key === "vor2" ? 2 : 1);
   },
 
@@ -359,7 +359,10 @@ const Engine = {
     return this.success(`${text}, Blick nach ${this.directionNames[robot.facing]}.`);
   },
 
-  returnToBase(robot) {
+  returnToBase(state, robot) {
+    if (this.isGateClosed(state, robot, robot.base)) {
+      return this.fail(`Zur Basis geht es nur durch ein Stadttor. ${this.gateText} Der Roboter bleibt auf ${robot.at}.`);
+    }
     robot.at = robot.base;
     robot.facing = GameMap.startFacing;
     robot.trail.push(robot.at);
@@ -372,7 +375,7 @@ const Engine = {
       const problem = this.whyBlocked(state, robot, front);
       if (problem) {
         return this.fail(`Weg blockiert: Vor dem Roboter liegt ${problem}. ` +
-          `${moved ? `Nur ${moved} Feld gefahren, ` : ""}der Roboter bleibt auf ${robot.at}.`);
+          `${moved ? `Nur ${moved} Feld gefahren, der` : "Der"} Roboter bleibt auf ${robot.at}.`);
       }
       if (this.needsAbility(state, front)) robot.usedAbility = true;
       robot.at = front;
@@ -415,12 +418,25 @@ const Engine = {
     if (!field) return this.nextField(robot) ? "die Stadtmauer. Hinein und hinaus geht es nur durch die Tore" : "der Rand der Karte";
     const { x, y } = GameMap.toPosition(field);
     if (!GameMap.isInArea(x, y, this.mission(state).area)) return "der Rand der Karte";
+    if (this.isGateClosed(state, robot, field)) return `ein Stadttor. ${this.gateText.slice(0, -1)}`;
     const hero = state.rules.abilities ? Heroes[robot.hero] : {};
     if (hero.flies) return null;
     const terrain = GameMap.terrainAt(x, y);
     if (!this.isDrivable(state, field) && !(hero.enters || "").includes(terrain)) return `${GameMap.terrainNames[terrain]} auf ${field}`;
     const obstacle = this.obstacleAt(state, field);
     return obstacle ? `${GameMap.obstacleNames[obstacle.kind]} auf ${field}` : null;
+  },
+
+  gateText: "Mit einem Menschen oder Tier lässt es niemanden durch, fahrt außen um die Stadt herum.",
+
+  /* Bleibt das Stadttor auf dem Weg zu diesem Feld zu, weil der Roboter einen Menschen oder ein Tier trägt? */
+  isGateClosed(state, robot, field) {
+    if (GameMap.isInCity(robot.at) === GameMap.isInCity(field)) return false;
+    return this.mission(state).nr <= GameMap.city.openAfter && this.carriesPassenger(robot);
+  },
+
+  carriesPassenger(robot) {
+    return (robot.load || []).some((kind) => ["mensch", "tier"].includes(Things[kind].what));
   },
 
   /* Festes Land oder ein fertiger Weg über Berg oder Fluss (siehe GameMap.paths) */

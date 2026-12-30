@@ -21,7 +21,7 @@ const MissionNotunterkuenfte = {
   tasks: [
     { id: "4.1", groups: [1, 2, 3], text: (a) => `Sucht vom Rationslager (E4) aus nach ${a.injured} verletzten Person${a.injured > 1 ? "en" : ""} (Menschen scannen).`, hint: "Der 12-seitige Würfel legt fest, wo die Person ist.",
       done: (s) => s.searches.every((search) => search.done) },
-    { id: "4.2", groups: [1, 2, 3], text: (a) => `Ein anderer Roboter bringt ${a.injured > 1 ? "die gefundenen Personen" : "die gefundene Person"} ins Krankenhaus (B3).`, hint: "Aufnehmen mit „Retten“ und „Mensch“, absetzen mit „Abladen“ und „Mensch“.",
+    { id: "4.2", groups: [1, 2, 3], text: (a) => `Ein anderer Roboter bringt ${a.injured > 1 ? "die gefundenen Personen" : "die gefundene Person"} ins Krankenhaus (B3).`, hint: "Aufnehmen mit „Retten“ und „Mensch“, absetzen mit „Abladen“ und „Mensch“. Mit einem Menschen an Bord lassen die Stadttore den Roboter nicht durch: Fahrt im Süden um die Stadt herum. Dafür muss E5 frei von Trümmern sein.",
       done: (s) => MissionTools.delivered(s, "B3", "person") >= s.amounts.injured },
     { id: "4.3", groups: [1, 2, 3], text: (a) => `Gewinnt aus den Trümmern (F5 und E5) ${a.shelters + a.walls} Baumaterial und bringt es zum Lager (F4).`, hint: "Mit „Bergen“ und „Material“ vor dem Feld. Liegt dort danach noch Baumaterial, nehmt „Sammeln“ und „Material“.",
       done: (s) => MissionTools.delivered(s, "F4", "baumaterial") >= s.amounts.shelters + s.amounts.walls },

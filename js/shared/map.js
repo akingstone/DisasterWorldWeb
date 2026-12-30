@@ -46,8 +46,10 @@ const GameMap = {
 
   /* Die Mauer der sicheren Stadt läuft außen um diese Felder. Nur durch die Tore kommt ein Roboter hinein und hinaus.
      Ein Tor heißt wie eine Leitung nach den beiden Feldern. Wer ein Tor versetzen will, ändert nur diese Zeile.
+     Wer einen Menschen oder ein Tier trägt, kommt nicht durch die Tore und muss außen um die Stadt herum.
+     openAfter = erst nach der Mission mit dieser Nummer (KI 4) stehen die Tore allen offen. 0 = von Anfang an.
      Durch die Mauer kann man auch nicht prüfen, bergen oder bauen, und wegen der Schutzkuppel nicht darüberfliegen. */
-  city: { fields: ["C3", "D3", "C4", "D4"], gates: ["B4|C4", "D4|E4"] },
+  city: { fields: ["C3", "D3", "C4", "D4"], gates: ["B4|C4", "D4|E4"], openAfter: 16.5 },
 
   /* Hier wird jede Ladung zum Gruppenvorrat: Forschungszentrum und neue Basis */
   depots: ["D4", "H4"],

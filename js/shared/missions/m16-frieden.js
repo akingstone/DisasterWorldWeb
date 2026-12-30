@@ -3,7 +3,7 @@ const MissionFrieden = {
   story: "Die Welt erholt sich. Für dauerhaften Frieden brauchen auch die Rebellen im Norden ein besseres Leben.",
   reward: "Das Rebellen-Lager wird zur Rebellen-Siedlung.",
   amounts: { food: [6, 6, 6, 6, 6], medicine: [1, 1, 2, 2, 3], water: [1, 1, 1, 2, 2], houses: [2, 2, 3, 3, 3] },
-  maxDice: 38,
+  maxDice: 28,
   setup: (a) => ({
     sources: [{ at: "H4", kind: "nahrung" }, { at: "H3", kind: "medizin" }, { at: "H2", kind: "wasser", shore: ["I2"] }],
     targets: [{ at: "J1", kind: "nahrung", amount: a.food }, { at: "J1", kind: "medizin", amount: a.medicine }, { at: "J1", kind: "wasser", amount: a.water }],

@@ -1,7 +1,7 @@
 const MissionKiRegeln = {
   id: "ki4", nr: 16.5, label: "KI 4", chapter: 4, area: 3, title: "Regeln für die Stadt-KI", sdg: { nr: 16, name: "Gerechtigkeit" },
   story: "Bisher hat die Stadt-KI entschieden, für wen sich die Tore öffnen. Das soll sich ändern. Alle, die es betrifft, reden jetzt mit.",
-  reward: "Die Stadt-KI hat Regeln, und beide Tore stehen allen Menschen offen.",
+  reward: "Die Stadt-KI hat Regeln, und beide Tore stehen allen Menschen und Tieren offen.",
   amounts: { people: [4, 4, 5, 5, 6], tech: [1, 1, 1, 2, 2] },
   people: [
     { at: "J1", name: "Rebellen", text: "Die Rebellen sagen: Niemand soll ausgesperrt werden, nur weil eine KI es so berechnet" },

@@ -3,7 +3,7 @@ const MissionMedizin = {
   story: "Im Krankenhaus der alten Heimatstadt gehen die Medikamente aus, und die neue Stadt hat noch gar keine Krankenstation.",
   reward: "Die neue Stadt hat eine Krankenstation.",
   amounts: { herbs: [4, 4, 5, 5, 6], medicine: [1, 1, 2, 2, 3] },
-  maxDice: 30,
+  maxDice: 22,
   setup: (a) => ({
     sources: [{ at: "J3", kind: "heilpflanze" }, { at: "G5", kind: "wasser", shore: ["H5"] }],
     targets: [

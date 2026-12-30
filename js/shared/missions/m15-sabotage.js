@@ -3,7 +3,7 @@ const MissionSabotage = {
   story: "Wieder ist eine Leitung zerstört. Im Netz heißt es sofort: „Die Rebellen waren es!“ Stimmt das?",
   reward: "Die Rebellen sind zu Verhandlungen bereit.",
   amounts: { places: [3, 3, 4, 4, 5], rubble: [1, 1, 2, 2, 3], cables: [2, 2, 3, 3, 3], talks: [1, 1, 2, 2, 3] },
-  maxDice: 22,
+  maxDice: 18,
   places: ["J4", "J3", "J2", "I4", "J5"],     // die ersten drei liegen in einer Reihe
   rubble: ["J2", "I5", "I3"],
   cables: ["I4|J4", "I3|J3", "J2|J3"],

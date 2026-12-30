@@ -1,10 +1,10 @@
-/* Prüft jede Mission mit 2 bis 6 Robotern und mehreren Zufallslagen (Marker, 12-seitiger Würfel, Angebotskarten):
+/* Prüft jede Mission mit jeder Zahl von Robotern und mehreren Zufallslagen (Marker, 12-seitiger Würfel, Angebotskarten):
      - Sie ist an einem Tag lösbar, und im Lösungsweg hilft jeder Roboter mit.
      - Ein Roboter allein schafft sie nicht an einem Tag.
    Die Tabelle am Ende zeigt, wie viel Energie der gefundene Lösungsweg übrig lässt. */
 const test = require("node:test");
 const assert = require("node:assert");
-const { Engine, Missions, Planner } = require("./load-game.js");
+const { Engine, Missions, Planner, Rules } = require("./load-game.js");
 
 const seeds = [1, 2, 3, 4];
 const table = {};
@@ -12,9 +12,9 @@ const table = {};
 for (const mission of Missions.list) {
   const name = `${Missions.label(mission)} ${mission.title}`;
 
-  test(`${name}: mit 2 bis 6 Robotern lösbar, alle helfen mit`, () => {
+  test(`${name}: mit jeder Zahl von Robotern lösbar, alle helfen mit`, () => {
     table[Missions.label(mission)] = {};
-    for (let count = 2; count <= 6; count++) {
+    for (let count = Rules.minRobots; count <= Rules.maxRobots; count++) {
       const rest = seeds.map((seed) => {
         const options = {
           missionId: mission.id, robots: [0, 1, 2, 3, 4, 5].slice(0, count), seed,
@@ -34,7 +34,7 @@ for (const mission of Missions.list) {
   });
 
   test(`${name}: ein Roboter allein schafft es nicht an einem Tag`, () => {
-    for (let count = 2; count <= 6; count++) {
+    for (let count = Rules.minRobots; count <= Rules.maxRobots; count++) {
       for (const [seed, abilities] of [[1, false], [2, true]]) {
         const start = Engine.createState({ missionId: mission.id, robots: [0, 1, 2, 3, 4, 5].slice(0, count), seed, rules: { abilities, clockOn: false } });
         for (const backwards of [false, true]) {
@@ -46,7 +46,7 @@ for (const mission of Missions.list) {
   });
 
   test(`${name}: auch mit Fähigkeiten lösbar`, () => {
-    for (let count = 2; count <= 6; count++) {
+    for (let count = Rules.minRobots; count <= Rules.maxRobots; count++) {
       for (const heroes of [[0, 1, 2, 3, 4, 5], [5, 4, 3, 2, 1, 0]]) {
         const { solved, days } = Planner.solve(Engine.createState({ missionId: mission.id, robots: heroes.slice(0, count), seed: 1, rules: { abilities: true } }));
         assert.ok(solved, `${count} Roboter`);

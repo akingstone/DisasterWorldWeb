@@ -22,7 +22,7 @@ const Game = {
     heroes: SaveGame.load("heroes", [0, 1, 2, 3, 4, 5]),
     speed: SaveGame.load("speed", 600),   // Millisekunden pro Befehl
     readMissions: SaveGame.load("readMissions", true),     // jede neue Mission vorlesen
-    robotCount: SaveGame.load("robotCount", Rules.minRobots),   // gilt für alle Kapitel, die neu beginnen
+    robotCount: Math.max(Rules.minRobots, SaveGame.load("robotCount", Rules.minRobots)),   // gilt für alle Kapitel, die neu beginnen
     grid: SaveGame.load("grid", true),
   },
 

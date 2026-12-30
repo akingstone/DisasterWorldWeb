@@ -40,7 +40,8 @@ Alles dazu steht in `js/shared/map.js`.
 - **Stadtmauer:** Der Stadtkern (C3, D3, C4, D4) ist ummauert. Hinein und hinaus geht es nur durch das West-Tor (zwischen B4 und C4) und das Ost-Tor
   (zwischen D4 und E4). Durch die Mauer kann man auch nicht prüfen, bergen oder bauen, und wegen der Schutzkuppel fliegt auch Kim nicht darüber.
   Wer ein Tor versetzen will, ändert nur die Zeile `city`.
-- **Tore (Annahme):** Sie öffnen sich nur für Roboter, für alle Menschen erst in KI 4.
+- **Tore:** Sie öffnen sich nur für Roboter. Trägt ein Roboter einen Menschen oder ein Tier, kommt er nicht hindurch und muss außen um die Stadt herum,
+  auch „Zur Basis“ geht dann nicht. Das gilt in T2, 4 und 9. Nach KI 4 stehen die Tore allen offen (`openAfter` in der Zeile `city`).
 - **Wege:** Zur Bergseite (E1, F1, F2, G1) kommt man nur über die Brücke (E2, ab Mission 7), in die neue Stadt nur mit der Bahn über G4 (nach Mission 10).
 - **Vorrat:** Ladung lässt sich im Forschungszentrum (D4) und in der neuen Basis (H4) in den Gruppenvorrat legen.
 - **Funde:** Was man beim Scannen findet, liegt nie hinter der Mauer.
@@ -77,7 +78,7 @@ Die drei KI-Missionen verändern kein Cluster (Annahme).
 ## Mengen und Würfel-Grenze
 
 - **Mengen:** Jede Mission legt für 2, 3, 4, 5 und 6 Roboter fest, wie viel zu tun ist (`amounts` in der Missionsdatei). Mit mehr Robotern wachsen mehrere Aufgaben gleichmäßig.
-- **Würfel-Grenze (Annahme):** Nur die Missionen 10 bis 16 haben eine, je eine Zahl bei `maxDice` in der Missionsdatei. Schleifen helfen, sie einzuhalten.
+- **Würfel-Grenze (Annahme):** Nur die Missionen 10 bis 16 haben eine, je eine Zahl bei `maxDice` in der Missionsdatei. Mit 3 Robotern geht es nur knapp, Schleifen helfen dann. Die Zahlen sind mit 3 bis 6 Robotern gemessen.
   Unter „Einstellungen“ lässt sich stattdessen „keine Grenze“ oder eine feste Zahl wählen.
 
 ## Energie
@@ -129,8 +130,9 @@ T1 braucht keine eigene Regel, dort hat jeder Roboter ein eigenes Ziel.
 | --- | --- | --- |
 | Kapitel | eigener Spielstand, Missionen der Reihe nach, am Ende Statistik. Alle Kapitel sind frei wählbar. | `game.js` |
 | Tutorial | wird vor jedem Kapitel angeboten, mit den Würfeln, die dort neu sind: vor 1 T1 bis T4, vor 2 T5, vor 3 T6, vor 4 T5 und T6 zum Auffrischen (Annahme). | `missions.js` |
-| Zahl der Roboter | gilt für alle Kapitel, die neu beginnen, und bleibt gespeichert. | `game.js` |
+| Zahl der Roboter | 3 bis 6. Wer wieder mit 2 spielen will, trägt bei `minRobots` in `rules.js` eine 2 ein, die Mengen dafür sind noch da. Die Zahl gilt für alle Kapitel, die neu beginnen, und bleibt gespeichert. | `game.js` |
 | Tag und Züge | Jeder Roboter führt einmal pro Tag sein Programm aus, einer nach dem anderen, in freier Reihenfolge. | `engine.js` |
+| Zurücksetzen | nur das ganze Spiel, unter „Einstellungen“ und mit Rückfrage. Einzelne Missionen lassen sich nicht zurücksetzen, damit die Uhr zählt. | `settings-view.js` |
 | Zurücknehmen | geht nicht. Ein Zug ist gespeichert, sobald er startet. Rückgängig, Neustart einer Mission und „Uhr auf 0“ gibt es nicht mehr. | `game.js` |
 | Nacht (Annahme) | Uhr +1 je offener Aufgabe (einstellbar: immer nur +1), +2 Energie je Roboter (höchstens 10). Die Roboter bleiben stehen. | `engine.js` |
 | Stromausfall | Uhr sofort +1 | `engine.js` |

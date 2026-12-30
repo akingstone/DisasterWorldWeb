@@ -2,7 +2,7 @@ const MissionSolaranlage = {
   id: "m05", nr: 5, chapter: 2, area: 0, title: "Solaranlage errichten", sdg: { nr: 7, name: "Saubere Energie" },
   story: "Draußen gibt es kaum Strom und die alte Solaranlage liegt in Trümmern. Baut sie wieder auf. Auch aus Pflanzenresten lässt sich Energie gewinnen.",
   reward: "Solaranlage und Biogasanlage versorgen die Siedlungen mit Strom.",
-  amounts: { modules: [2, 2, 2, 3, 3], remains: [1, 1, 2, 2, 2], windmills: [0, 0, 0, 0, 1] },
+  amounts: { modules: [1, 1, 1, 2, 3], remains: [1, 1, 1, 2, 2], windmills: [0, 0, 0, 0, 1] },
   cables: ["A4|A5", "B4|B5"],
   setup(a, random) {
     const [broken] = MissionTools.pick(this.cables, 1, random);
@@ -32,7 +32,7 @@ const MissionSolaranlage = {
     { id: "5.1", groups: [1, 2, 3], text: "Sucht an der Solarfläche (B5) nach Elektroschrott (Technik scannen). Ein anderer Roboter sammelt ihn ein und bringt ihn zur Recyclinganlage (C5).",
       hint: "Der 12-seitige Würfel legt fest, wo der Marker liegt. Elektroschrott gehört zu „Technik“.",
       done: (s) => MissionTools.delivered(s, "C5", "elektroschrott") > 0 },
-    { id: "5.2", groups: [1, 2, 3, 4], text: (a) => `Repariert dort das alte Solarmodul (C5) und bringt es zurück zur Solarfläche (B5). Holt ${a.modules} neue Module aus der Fabrik (A2) dazu.`, hint: "Solarmodule gehören zu „Technik“.",
+    { id: "5.2", groups: [1, 2, 3, 4], text: (a) => `Repariert dort das alte Solarmodul (C5) und bringt es zurück zur Solarfläche (B5). Holt ${a.modules} ${a.modules > 1 ? "neue Module" : "neues Modul"} aus der Fabrik (A2) dazu.`, hint: "Solarmodule gehören zu „Technik“.",
       done: (s) => MissionTools.delivered(s, "B5", "altmodul") > 0 && MissionTools.delivered(s, "B5", "solarmodul") >= s.amounts.modules },
     { id: "5.3", groups: [1, 4], text: (a) => `Baut die Solaranlage (B5) mit allen ${a.modules + 1} Modulen${a.windmills ? " und ein Windrad vor der Küste (C6)" : ""}.`, hint: "Mit „Gebäude“. Der Roboter steht daneben und schaut hin.",
       done: (s) => MissionTools.built(s, "solaranlage") > 0 && MissionTools.built(s, "windrad") >= s.amounts.windmills },

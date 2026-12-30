@@ -55,4 +55,10 @@ const SaveGame = {
       localStorage.setItem("dw_" + key, JSON.stringify(value));
     } catch { /* im privaten Modus nicht möglich */ }
   },
+  /* Alles löschen, was dieses Spiel gespeichert hat */
+  clear() {
+    try {
+      Object.keys(localStorage).filter((key) => key.startsWith("dw_")).forEach((key) => localStorage.removeItem(key));
+    } catch { /* im privaten Modus ist nichts gespeichert */ }
+  },
 };

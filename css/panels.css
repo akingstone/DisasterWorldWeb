@@ -159,6 +159,7 @@
 }
 /* Schmaler Laptop, iPad quer: Kopf und Knöpfe bleiben in einer Zeile */
 @media (min-width: 1000px) and (max-width: 1400px) {
+  .long { display: none; }      /* kurze Namen auf den Knöpfen, die Schrift auf dem iPad ist etwas breiter */
   .program-head { flex-wrap: nowrap; }
   .program-head h2 { font-size: 15px; white-space: nowrap; }
   .prog-info { font-size: 12px; white-space: nowrap; }
@@ -169,7 +170,6 @@
   .run-bar button { font-size: 12px; padding: 4px 6px; }
 }
 @media (min-width: 1000px) and (max-width: 1250px) {
-  .long { display: none; }
   .robots { grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 4px; }
   .robot-tab { font-size: 12px; }
   .program-head { gap: 4px; }

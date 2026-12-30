@@ -178,7 +178,7 @@
     <h3>Gut zu wissen</h3>
     <ul class="help-list">
       <li>Je 4 Felder gehören als Cluster zusammen und verändern sich gemeinsam: grau und gestrichelt umrandet heißt zerstört, gelb im Aufbau, grün umrandet aufgeblüht. In den Abständen zwischen den Feldern liegen Leitungen: blau für Wasser, gelb für Strom, gestrichelt heißt außer Betrieb.</li>
-      <li>Eine hohe Mauer umgibt die sichere Stadt. Roboter kommen nur durch die beiden grünen Tore hinein und hinaus, im Westen und im Osten. Durch die Mauer lässt sich auch nichts prüfen oder bauen.</li>
+      <li>Eine hohe Mauer umgibt die sichere Stadt. Roboter kommen nur durch die beiden grünen Tore hinein und hinaus, im Westen und im Osten. Trägt ein Roboter einen Menschen oder ein Tier, bleiben die Tore zu und er muss außen um die Stadt herum. Durch die Mauer lässt sich auch nichts prüfen oder bauen.</li>
       <li>Berge, Fluss und Meer kann ein Roboter nicht befahren. Trümmer, Geröll und Müll blockieren den Weg.</li>
       <li>Ein Roboter trägt 1 Ressource, in Kapitel 4 sind es 2.</li>
       <li>Allein schafft es kein Roboter: Die Teamregeln stehen bei jeder Mission. Sie gelten für einen Tag, am nächsten darf jeder Roboter weitermachen.</li>
@@ -199,7 +199,7 @@
     <p class="muted">Regeln und Figuren gelten, sobald ein Kapitel oder eine Testmission neu beginnt.</p>
     <label class="setting">Start-Energie
       <select id="setEnergy">
-        <option value="0">nach Zahl der Roboter (2 = 10 … 6 = 6)</option>
+        <option value="0">nach Zahl der Roboter (3 = 9 … 6 = 6)</option>
         <option value="6">immer 6</option>
         <option value="8">immer 8</option>
         <option value="10">immer 10</option>
@@ -235,6 +235,15 @@
     </label>
     <label class="setting check"><input id="setReadMissions" type="checkbox"> Neue Missionen automatisch vorlesen</label>
     <label class="setting check"><input id="setGrid" type="checkbox"> Feldnamen auf der Karte zeigen</label>
+    <h3>Neu anfangen</h3>
+    <button id="btnReset" class="small-btn">Spiel zurücksetzen</button>
+    <div id="resetQuestion" hidden>
+      <p>Wirklich alles zurücksetzen? Die Spielstände und Statistiken aller Kapitel, die Zahl der Roboter und alle Einstellungen gehen verloren.</p>
+      <div class="run-row">
+        <button id="btnResetYes" class="small-btn">Ja, alles löschen</button>
+        <button id="btnResetNo" class="small-btn">Abbrechen</button>
+      </div>
+    </div>
     <div class="dialog-actions"><button class="primary" data-close>Fertig</button></div>
   </dialog>
 

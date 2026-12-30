@@ -7,7 +7,7 @@ und der Roboter fährt Schritt für Schritt über die Weltkarte. Jede Mission ge
 
 Die iPad-Version zum Brettspiel liegt im Repository `DisasterWorldAR`.
 
-**Stand:** Alle 20 Missionen in 4 Kapiteln und 6 Tutorials sind in 2D spielbar, mit 2 bis 6 Robotern, die eine Person nacheinander steuert.
+**Stand:** Alle 20 Missionen in 4 Kapiteln und 6 Tutorials sind in 2D spielbar, mit 3 bis 6 Robotern, die eine Person nacheinander steuert.
 Später kommen Mehrspieler mit Lobby, 3D-Karte und AR dazu. Missionsplan: [docs/missionen.md](docs/missionen.md),
 Regeln und Annahmen im Code: [docs/regeln.md](docs/regeln.md).
 
@@ -21,7 +21,7 @@ Online über den Link oben oder ohne Internet: `index.html` doppelklicken. Es br
   Die Zahl der Roboter bleibt für alle Kapitel gespeichert.
 - Vor jedem Kapitel fragt das Spiel, ob ihr das passende **Tutorial** spielen möchtet.
 - Oben stehen Karte und Mission, darunter Programmierraster und Code-Würfel. Roboter-Status und Protokoll stehen unter der Karte.
-- Eine Mauer umgibt die sichere Stadt. Hinein und hinaus geht es nur durch die beiden grünen Tore.
+- Eine Mauer umgibt die sichere Stadt. Hinein und hinaus geht es nur durch die beiden grünen Tore. Mit einem Menschen oder Tier an Bord geht es außen herum.
 - Die Blickrichtung zählt: Prüfen, Bergen und Bauen wirken auf das Feld oder die Leitung direkt vor dem Roboter (auf der Karte gelb).
 - Code-Würfel von rechts ins Programmierraster ziehen oder antippen.
 - Züge lassen sich nicht zurücknehmen, damit die Katastrophen-Uhr zählt.
@@ -29,7 +29,7 @@ Online über den Link oben oder ohne Internet: `index.html` doppelklicken. Es br
   Jeder weitere Vorschlag in derselben Mission wird teurer, bis zu einer Obergrenze.
 - Neue Missionen werden vorgelesen. Das lässt sich unter **Einstellungen** abschalten.
 - Unter **Einstellungen** lässt sich jede Mission einzeln testen, ohne dass es für ein Kapitel zählt. Dort stehen auch die Regeln
-  zum Umstellen. Sie gelten, sobald ein Kapitel neu beginnt.
+  zum Umstellen. Sie gelten, sobald ein Kapitel neu beginnt. Ganz unten setzt **Spiel zurücksetzen** alles auf Anfang.
 
 ## Aufbau
 
@@ -82,7 +82,7 @@ Mit installiertem Node.js im Projektordner:
 node --test tests/
 ```
 
-Sie prüfen die Regeln und für jede Mission mit 2 bis 6 Robotern, dass sie an einem Tag lösbar ist, dass alle mithelfen und dass ein Roboter allein sie nicht schafft.
+Sie prüfen die Regeln und für jede Mission mit 3 bis 6 Robotern, dass sie an einem Tag lösbar ist, dass alle mithelfen und dass ein Roboter allein sie nicht schafft.
 Das dauert zwei bis drei Minuten.
 Eine Tabelle zeigt, wie viel Energie dabei übrig bleibt.
 

@@ -3,7 +3,7 @@ const MissionHandel = {
   story: "Hafen und Magnetschwebebahn sollen beide Städte verbinden. Aber nicht jedes Handelsangebot ist echt: Eines hat eine KI erfunden.",
   reward: "Hafen und Bahn verbinden beide Städte. Die Karte wächst: Weiter geht es in der neuen Stadt.",
   amounts: { rubble: [2, 2, 3, 3, 3], extra: [3, 3, 3, 3, 3], cables: [2, 2, 3, 3, 4], tech: [1, 2, 2, 3, 3] },
-  maxDice: 40,
+  maxDice: 36,
   ruins: ["F5", "D5", "E5"],
   cables: ["F4|F5", "E4|E5", "E5|F5", "D5|E5"],
   setup(a, random) {

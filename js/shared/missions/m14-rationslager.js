@@ -3,7 +3,7 @@ const MissionRationslager = {
   story: "Die Stadt-KI hat den Verteilplan aus alten Daten berechnet, in denen nur Männer vorkommen. Frauen und Mädchen gehen leer aus. In der sicheren Stadt quillt das Lager dagegen über.",
   reward: "In beiden Städten hungert niemand mehr.",
   amounts: { outside: [4, 4, 4, 5, 5], third: [3, 3, 4, 4, 5] },       // so viele Menschen leben am Lager E4 und am Außenlager (J4)
-  maxDice: 50,
+  maxDice: 40,
   people: { 2: "1 Frau, 1 Mann", 3: "2 Frauen, 1 Mann", 4: "2 Frauen, 1 Mädchen, 1 Mann", 5: "2 Frauen, 2 Mädchen, 1 Mann" },
   camps: ["E4", "H3", "I4", "J4"],
   setup(a) {
