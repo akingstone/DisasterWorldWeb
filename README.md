@@ -90,5 +90,4 @@ Eine Tabelle zeigt, wie viel Energie dabei übrig bleibt.
 
 ## Gemeinsame Dateien mit DisasterWorldAR
 
-`js/shared/` ist für beide Repositories gedacht. **Im Moment bitte nicht nach DisasterWorldAR kopieren:**
-Die Spiellogik hier ist neu aufgebaut, und die Seite dort nutzt noch die alte Fassung. Sie wird umgestellt, wenn die AR-Variante an der Reihe ist.
+`js/shared/` wird hier geändert und dann nach DisasterWorldAR kopiert, dort danach `node --test` starten.

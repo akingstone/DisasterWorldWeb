@@ -1,4 +1,4 @@
-/* Entscheidungen ohne Würfel: Reihenfolge wählen (7.4), Angebote lesen (10.4), Plan prüfen (15.2),
+/* Entscheidungen ohne Würfel: Nachricht prüfen (6.5), Reihenfolge wählen (7.4), Angebote lesen (10.4), Plan prüfen (15.2),
    Felder wählen (17.1), Präsentation bestätigen (17.5), Antworten und Regeln der KI ankreuzen (KI 1 und KI 4). */
 const DecisionsView = {
 
@@ -78,7 +78,8 @@ const DecisionsView = {
   /* Jede Art von Entscheidung zeichnet ihre Eingabe und gibt eine Funktion zurück, die den Wert liest. */
 
   choice(decision, card, value) {
-    for (const option of decision.options) {
+    const options = typeof decision.options === "function" ? decision.options(Game.state) : decision.options;
+    for (const option of options) {
       const label = createElement("label", { class: "option" }, card);
       const input = createElement("input", { type: "radio", name: decision.id, value: option.value }, label);
       input.checked = option.value === value;

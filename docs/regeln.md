@@ -190,11 +190,12 @@ Dass sie bei 3, 6 und 9 kommen und immer schwerer werden, ist von Annika. Was si
 | 5.5 | Bis die Biogasanlage steht, heißt A5 „Kompostplatz“. |
 | 6.3, 7 | Es gibt 1 oder 2 Treffer, die Lage ist zufällig. |
 | 7 | Feuer (Wasser nach B2) und Hochwasser (Material nach F4) werden beide gelöst, die Gruppe entscheidet die Reihenfolge. |
+| 6.5 | Zwei Nachrichten kommen an, die Reihenfolge ist zufällig. Eine falsche Wahl kostet nichts, die Gruppe prüft noch einmal. |
 | 9 | Gesucht wird auf E5, B5 und B2. |
 | 10 | Baumaterial und Technik kommen aus der Recyclinganlage (C5), damit die Wege kurz sind. Stromleitung zwischen E4 und E5, F4 und F5 und weiteren Feldern |
 | 12 | Die Marktstraße (J4, J3, J2) ist zum Erproben der Schleifen da: Ein Roboter räumt alle drei Felder und baut dort drei Marktstände, allein oder zu zweit. Müll lässt sich auf I5 schon abladen, bevor die Recyclinganlage steht. |
-| 14 | Vier Strommasten im Abstand zwischen den Spalten I und J (Zeile 5 bis 2) zum Erproben von Schleife und Bedingung, von beiden Seiten. 1 oder 2 sind defekt, ab 5 Robotern immer 1. Die Lage wechselt bei jedem Start. |
-| 9 | Das Baumaterial für die Deiche kommt aus der Recyclinganlage (C5), damit die Wege kurz sind. |
+| 14 | Vier Strommasten im Abstand zwischen den Spalten I und J (Zeile 5 bis 2) für Schleife und Bedingung, von beiden Seiten. Dazu je 3 Laternen zwischen H und I und ab 4 Robotern auch zwischen G und H (Zeile 5 bis 3). In jeder Reihe sind 1 oder 2 defekt, ab 5 Robotern immer 1. Die Lage wechselt bei jedem Start. |
+| 9 | Das Baumaterial für die Deiche kommt aus der Recyclinganlage (C5) und wird für beide Deiche auf D5 abgelegt. Gleiche Fuhren hintereinander gehen mit einer Schleife. |
 | 11, 13 | Wasser und Setzlinge kommen von H5. Dort ist bis Mission 11 eine Baustelle, dann steht der Hafen der neuen Stadt. |
 | 15 | Das Lager I4 ist schon voll. Der Plan der Stadt-KI schickt trotzdem Nahrung dorthin, die Gruppe trägt dort 0 ein. |
 | 12.4, 12.5 | Elektroschrott wird an der Recyclinganlage zu Recyclingmaterial. |

@@ -2,7 +2,7 @@ const MissionBegruenen = {
   id: "m13", nr: 13, chapter: 3, area: 2, title: "Container-Kolonie begrünen", sdg: { nr: 11, name: "Nachhaltige Stadt" },
   story: "Zwischen den Containern staut sich die Hitze. Bäume und Wasser sollen die Stadt kühlen.",
   reward: "Die neue Stadt wird grün. Hitzewellen schaden ihr nicht mehr. Die Roboter werden aufgewertet und tragen ab jetzt 2 Ressourcen.",
-  amounts: { trees: [4, 4, 4, 5, 5], water: [2, 2, 3, 3, 3], pipes: [2, 2, 3, 3, 4], coolRooms: [0, 0, 0, 0, 1] },
+  amounts: { trees: [4, 4, 4, 5, 5], water: [2, 3, 4, 5, 6], pipes: [2, 2, 2, 2, 2], coolRooms: [0, 0, 0, 0, 1] },
   fields: ["I3", "J3", "J4", "I4", "H3"],     // erst das Quadrat, dann die Kolonie
   pipes: ["H3|H4", "I3|I4", "J3|J4", "H3|I3"],
   setup(a) {

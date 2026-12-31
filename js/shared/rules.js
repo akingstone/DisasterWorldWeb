@@ -3,7 +3,7 @@
 const Rules = {
 
   /* Hochzählen, wenn alte Programme nach einer Regeländerung nicht mehr passen (siehe Game.open) */
-  version: 10,
+  version: 11,
 
   defaults: {
     maxDice: -1,         // höchstens so viele Würfel im Programm: -1 = je nach Kapitel (siehe missions.js), 0 = keine Grenze

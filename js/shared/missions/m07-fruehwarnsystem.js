@@ -32,7 +32,7 @@ const MissionFruehwarnsystem = {
   decisions: [{
     id: "triage", task: "7.4", kind: "choice", needsReason: true, first: true,
     title: "Wo helft ihr zuerst?",
-    text: "Die Stadt-KI hat keinen klaren Vorschlag. Ihr müsst beides lösen, aber die Reihenfolge entscheidet ihr.",
+    text: "Die Stadt-KI schlägt vor: zuerst das Feuer beim Arbeiter-Dorf (B2), dort wohnen mehr Menschen. Ihre Zahlen zur Flüchtlings-Siedlung (F4) sind aber eine Woche alt. Folgt ihr dem Vorschlag? Beides müsst ihr lösen, die Reihenfolge entscheidet ihr.",
     options: [
       { value: "B2", label: "Zuerst das Feuer beim Arbeiter-Dorf (B2): Wasser bringen" },
       { value: "F4", label: "Zuerst das Hochwasser bei der Flüchtlings-Siedlung (F4): Baumaterial bringen" },
@@ -45,6 +45,7 @@ const MissionFruehwarnsystem = {
       second.needsText = `Ihr wolltet zuerst bei ${value} helfen. Dort ist noch nichts angekommen.`;
     },
     solution: () => "B2",
+    answer: "Die KI schlägt vor, ihr entscheidet und tragt die Verantwortung.",
   }],
   tasks: [
     { id: "7.1", groups: [1, 2, 3, 4], text: "Repariert die kaputte Brücke (E2). Legt dafür 1 Baumaterial vom Bauhof (C2) in den Forst (D2).", hint: "Auf der kaputten Brücke kann niemand stehen. Ein anderer Roboter repariert sie von D2 aus mit Blick nach Osten.", done: (s) => MissionTools.built(s, "bruecke") > 0 },

@@ -23,8 +23,30 @@ const MissionInternet = {
         { id: "testnachricht", at: this.senders.slice(0, a.messages), sides: ["funk"], oncePerField: true, needs: ["sendemast"], needsText: "Der Sendemast (A4) ist noch kaputt.", text: "Die Testnachricht ist angekommen" },
       ],
       limits: [{ type: "take", what: "technik", max: 2 }],
+      extra: { realFirst: random() < 0.5 },        // welche der zwei Nachrichten oben steht
     };
   },
+  decisions: [{
+    id: "nachricht", task: "6.5", kind: "choice", needsReason: true,
+    title: "Welche Nachricht ist echt?",
+    text: "Das Netz läuft, und sofort kommen zwei Nachrichten an.",
+    lockedText: "Sendet zuerst alle Testnachrichten (Aufgabe 6.4).",
+    isOpen: (s) => MissionTools.built(s, "testnachricht") >= s.amounts.messages,
+    options(s) {
+      const messages = [
+        { value: "echt", label: "Krankenhaus (B3), heute 9 Uhr: Morgen von 10 bis 12 Uhr kostenlose Impfung. Fragen an die Anmeldung." },
+        { value: "falsch", label: "EILMELDUNG!!! Das Wasser ist vergiftet! Sofort an alle weiterleiten! Ein Freund hat es gehört." },
+      ];
+      return s.extra.realFirst ? messages : messages.reverse();
+    },
+    check(s, value) {
+      if (!this.isOpen(s)) return this.lockedText;
+      if (!value) return "Wählt eine der beiden Nachrichten.";
+      return value === "echt" ? null : "Prüft noch einmal: Wer schreibt das, wann, und woher weiß die Person das?";
+    },
+    solution: () => "echt",
+    answer: "Echt ist die Nachricht mit Absender, Datum und Kontakt. Die andere macht Angst, nennt keine Quelle und drängt zum Weiterleiten.",
+  }],
   tasks: [
     { id: "6.1", groups: [1, 2, 3], text: (a) => `Holt ${a.parts} Ersatzteile (Technik) aus der Fabrik (A2) und bringt sie zum Sendemast (A4).`, hint: "„Sammeln“ und „Technik“, am Ziel „Abladen“ und „Technik“.",
       done: (s) => MissionTools.delivered(s, "A4", "technik") >= s.amounts.parts },
@@ -32,6 +54,7 @@ const MissionInternet = {
     { id: "6.3", groups: [1, 2, 3, 4, 5], text: (a) => `Prüft ${a.places} Orte: ${MissionInternet.places.slice(0, a.places).map(({ at, name }) => `${name} (${at})`).join(", ")}. Wenn dort eine Störung liegt, repariert sie, sonst fahrt weiter.`,
       hint: "Stellt den Roboter vor den Ort: Wenn, Prüfen, Technik, Gefunden?, Dann, Vorwärts, Reparieren, Ende. Repariert wird auf dem Feld, deshalb fährt er erst vor.", done: (s) => MissionTools.isHandled(s, "stoerung") },
     { id: "6.4", groups: [1, 4], text: (a) => `Sendet von der Schule (B4)${a.messages > 1 ? " und von der Flüchtlings-Siedlung (F4)" : ""} eine Testnachricht (Funksignal).`, done: (s) => MissionTools.built(s, "testnachricht") >= s.amounts.messages },
+    { id: "6.5", groups: [], text: "Entscheidet, welche der zwei neuen Nachrichten echt ist, und begründet eure Wahl (ohne Würfel).", done: (s) => Boolean(s.decisions.nachricht) },
   ],
   plan(s) {
     const { delivered, built, builtAt, repeat, carry, act, checkAndDo, build } = MissionTools;
