@@ -1,7 +1,7 @@
 /* Der gemeinsame Stand des Spiels. Alle UI-Dateien lesen dieses Objekt.
 
    Jedes Kapitel ist ein eigenes, abgeschlossenes Spiel mit eigenem Spielstand (run):
-     { chapter, missions: [ids], heroes, rules, clock, status, results: [je Mission ein Ergebnis], game }
+     { chapter, missions: [ids], heroes, rules, clock, disaster, status, results: [je Mission ein Ergebnis], game }
      status: playing, done (geschafft) oder lost (Mitternacht)
    Dazu kommen zwei Spielstände, die für kein Kapitel zählen:
      "tutorial"  die Übungen vor einem Kapitel, next nennt dieses Kapitel
@@ -73,8 +73,9 @@ const Game = {
     this.newRun("tutorial", 0, Missions.chapter(chapterNr).tutorials, this.settings.robotCount, chapterNr);
   },
 
-  startTest(missionId, robotCount) {
-    this.newRun("test", Missions.byId(missionId).chapter, [missionId], robotCount);
+  /* disaster = Katastrophe am ersten Tag, zum Ausprobieren. Die Uhr steht dann schon auf ihrer Stunde. */
+  startTest(missionId, robotCount, disaster = null) {
+    this.newRun("test", Missions.byId(missionId).chapter, [missionId], robotCount, null, disaster);
   },
 
   setRobotCount(count) {
@@ -83,11 +84,13 @@ const Game = {
   },
 
   /* Regeln und Figuren gelten für das ganze Kapitel */
-  newRun(key, chapter, missions, robotCount = this.settings.robotCount, next = null) {
+  newRun(key, chapter, missions, robotCount = this.settings.robotCount, next = null, disaster = null) {
     const rules = { ...this.settings.rules };
     if (chapter === 0) Object.assign(rules, { clockOn: false, hintCost: 0 });     // im Tutorial darf man üben
+    if (!rules.clockOn) disaster = null;
+    const clock = disaster ? Disasters.byId(disaster).hour : 0;
     this.key = key;
-    this.runs[key] = { chapter, next, missions, heroes: this.settings.heroes.slice(0, robotCount), rules, clock: 0, status: "playing", results: [], game: null };
+    this.runs[key] = { chapter, next, missions, heroes: this.settings.heroes.slice(0, robotCount), rules, clock, disaster, status: "playing", results: [], game: null };
     this.startMission();
   },
 
@@ -100,6 +103,7 @@ const Game = {
       seed: 1 + Math.floor(Math.random() * 1e9),
       rules: run.rules,
       clock: run.clock,
+      disaster: run.disaster,          // in der letzten Mission fällig geworden
       bonus: (run.results[run.results.length - 1] || {}).bonus,       // Energie für gesparte Würfel
       version: Rules.version,
     };
@@ -149,6 +153,7 @@ const Game = {
         robots: state.robots.map((robot) => ({ ...robot.stats })), bonus: state.robots.map((robot) => robot.bonus),
       });
       run.clock = state.clock;
+      run.disaster = state.nextDisaster;
       if (state.status === "lost") run.status = "lost";
       else if (run.results.length === run.missions.length) run.status = "done";
     }

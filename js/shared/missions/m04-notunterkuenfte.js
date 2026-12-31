@@ -1,7 +1,7 @@
 const MissionNotunterkuenfte = {
   id: "m04", nr: 4, chapter: 1, area: 0, title: "Notunterkünfte errichten", sdg: { nr: 1, name: "Keine Armut" },
   story: "Ein Sandsturm hat das Flüchtlings-Lager im Osten verwüstet. Die Menschen brauchen ein Dach über dem Kopf. Aus den Trümmern der Alten Stadt lässt sich Baumaterial gewinnen.",
-  reward: "Das Lager wird zur Flüchtlings-Siedlung.",
+  reward: "Das Lager wird zur Flüchtlings-Siedlung, und daneben entsteht ein Rationslager (E4).",
   amounts: { injured: [1, 1, 1, 2, 2], shelters: [2, 2, 3, 3, 3], walls: [0, 0, 0, 0, 1] },
   ruins: ["F5", "E5"],
   setup(a) {
@@ -19,7 +19,7 @@ const MissionNotunterkuenfte = {
     };
   },
   tasks: [
-    { id: "4.1", groups: [1, 2, 3], text: (a) => `Sucht vom Rationslager (E4) aus nach ${a.injured} verletzten Person${a.injured > 1 ? "en" : ""} (Menschen scannen).`, hint: "Der 12-seitige Würfel legt fest, wo die Person ist.",
+    { id: "4.1", groups: [1, 2, 3], text: (a) => `Sucht von der Wiese (E4) aus nach ${a.injured} verletzten Person${a.injured > 1 ? "en" : ""} (Menschen scannen).`, hint: "Der 12-seitige Würfel legt fest, wo die Person ist.",
       done: (s) => s.searches.every((search) => search.done) },
     { id: "4.2", groups: [1, 2, 3], text: (a) => `Ein anderer Roboter bringt ${a.injured > 1 ? "die gefundenen Personen" : "die gefundene Person"} ins Krankenhaus (B3).`, hint: "Aufnehmen mit „Retten“ und „Mensch“, absetzen mit „Abladen“ und „Mensch“. Mit einem Menschen an Bord lassen die Stadttore den Roboter nicht durch: Fahrt im Süden um die Stadt herum. Dafür muss E5 frei von Trümmern sein.",
       done: (s) => MissionTools.delivered(s, "B3", "person") >= s.amounts.injured },

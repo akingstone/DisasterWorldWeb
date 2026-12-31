@@ -28,6 +28,7 @@
         <span class="hud-label">Katastrophen-Uhr</span>
         <span id="clockText" class="hud-value"></span>
         <div id="clockBar" class="clock-bar" aria-hidden="true"></div>
+        <span id="clockNext" class="clock-next"></span>
       </div>
       <div class="points">
         <span class="hud-label">Gruppenpunkte</span>
@@ -60,6 +61,7 @@
           <span id="missionBadge" class="badge"></span>
           <span id="dayText" class="day"></span>
         </div>
+        <p id="disasterText" class="disaster-text" hidden></p>
         <h2 id="missionTitle"></h2>
         <p id="story" class="story"></p>
         <h3>Aufgaben</h3>
@@ -157,28 +159,35 @@
     </div>
   </dialog>
 
+  <!-- Eine Katastrophe bricht aus -->
+  <dialog id="disasterDialog" class="dialog disaster-card">
+    <div id="disasterBody"></div>
+    <div class="dialog-actions"><button class="primary" data-close>Neu planen</button></div>
+  </dialog>
+
   <dialog id="helpDialog" class="dialog">
     <h2>So geht's</h2>
     <ol class="help-list">
       <li><strong>Planen:</strong> Wählt unter der Karte einen Roboter. Zieht Code-Würfel von rechts in sein Programmierraster oder tippt sie an. Im Raster könnt ihr sie verschieben, hinausgezogene Würfel sind weg.</li>
       <li><strong>Ausführen:</strong> Der Roboter führt sein Programm Schritt für Schritt aus. Danach ist der nächste dran. Jeder Roboter fährt einmal pro Tag, die Reihenfolge bestimmt ihr. Ein Zug lässt sich nicht zurücknehmen, prüft das Programm also vorher.</li>
       <li><strong>Nacht:</strong> Sind noch Aufgaben offen, beendet ihr den Tag. Jeder Roboter bekommt 2 Energie und bleibt stehen, wo er ist. Die Katastrophen-Uhr rückt vor, normalerweise 1 Stunde für jede offene Aufgabe. Um 12 Uhr ist das Kapitel verloren.</li>
+      <li><strong>Katastrophen:</strong> Erreicht die Uhr 3, 6 oder 9, kommt am nächsten Morgen eine Katastrophe: 🔥 Hitzewelle (1 Feld gesperrt), 🌊 Starkregen (2 Felder am Wasser gesperrt) oder 🌪️ Wirbelsturm (2 Felder gesperrt, jeder Roboter verliert 2 Energie). Sie dauert einen Tag. Auf gesperrten Feldern darf niemand anhalten, plant einen Weg darum herum. Nur Kim und bei Hochwasser auch Thabo kommen darüber: mit „Zwei Felder“, wenn das Feld dahinter frei ist.</li>
     </ol>
     <h3>Würfel</h3>
     <ul class="help-list">
       <li><strong>Aktion und Was</strong> gehören zusammen: erst blau, dann orange, zum Beispiel „Sammeln“ und „Material“.</li>
       <li><strong>Blickrichtung:</strong> Nur <strong>Prüfen</strong> und <strong>Bergen</strong> wirken auf das, was direkt <em>vor</em> dem Roboter liegt: das nächste Feld oder die Leitung dazwischen. Auf der Karte ist dieses Feld gelb, ein Pfeil zeigt dorthin.</li>
-      <li><strong>Bau-Würfel</strong> wirken auf das Feld, auf dem der Roboter <em>steht</em>. Eine Leitung baut er von einem der beiden Felder daneben. Auf Fluss, Meer und der kaputten Brücke kann er nicht stehen, dort baut er vom Feld davor und schaut hin.</li>
+      <li><strong>Bau-Würfel</strong> wirken auf das Feld, auf dem der Roboter <em>steht</em>. Leitungen und Tore liegen zwischen zwei Feldern: Er steht auf einem davon und schaut zum anderen, beim Bauen und beim Reparieren. Auf Fluss, Meer und der kaputten Brücke kann er nicht stehen, dort baut er vom Feld davor und schaut hin.</li>
       <li><strong>Scannen</strong> sucht die Umgebung ab: Ein 12-seitiger Würfel legt fest, wo der Fund liegt.</li>
       <li><strong>Sammeln</strong> und <strong>Retten</strong> (Menschen und Tiere) nehmen etwas vom Feld des Roboters auf, <strong>Abladen</strong> legt es am Ziel ab. <strong>Bergen</strong> räumt Hindernisse weg.</li>
-      <li><strong>Bedingung:</strong> Wenn ( Gefunden? ) Dann [ … ] Sonst [ … ] Ende. Die Klammern zeigt das Raster an, „Sonst“ darf fehlen. „Nicht“ hinter „Gefunden?“ dreht die Frage um. Gefragt wird nach dem letzten Prüfen oder Scannen.</li>
+      <li><strong>Bedingung:</strong> Wenn ( Prüfen Technik Gefunden? ) Dann [ … ] Sonst [ … ] Ende. In Scratch heißt das „falls &lt;Technik gefunden?&gt;, dann … sonst …“. Die Klammern zeigt das Raster an, „Sonst“ darf fehlen. „Nicht“ hinter „Gefunden?“ dreht die Frage um.</li>
       <li><strong>Schleife:</strong> 3× wiederholen [ … ] Ende Schleife. Je 10 Würfel, die ein Roboter mit eigenen Schleifen spart, bekommt er am nächsten Tag oder in der nächsten Mission 1 Energie mehr, höchstens 2.</li>
     </ul>
     <h3>Energie</h3>
     <p>Aktionen kosten 1, Bauen kostet 2. Fahren, Abladen, Bedingungen und Schleifen kosten nichts, „Zur Basis“ kostet 1. Ein Lösungsvorschlag kostet auch Energie, und jeder weitere in derselben Mission kostet mehr, höchstens 3. Die Vorschläge der Stadt-KI sind vorsichtig: Folgt ihr alle nur ihnen, braucht ihr einen Tag länger als mit eigenen Ideen. Jede Figur hat eine Aktion und einen Bau-Würfel kostenlos, das steht unter der Karte. Reicht sie nicht, gibt es einen Stromausfall: Das Programm bricht ab und die Uhr rückt 1 Stunde vor.</p>
     <h3>Gut zu wissen</h3>
     <ul class="help-list">
-      <li>Je 4 Felder gehören als Cluster zusammen und verändern sich gemeinsam: grau und gestrichelt umrandet heißt zerstört, gelb im Aufbau, grün umrandet aufgeblüht. In den Abständen zwischen den Feldern liegen Leitungen: blau für Wasser, gelb für Strom, gestrichelt heißt außer Betrieb.</li>
+      <li>Je 4 Felder gehören als Cluster zusammen und verändern sich gemeinsam: Risse und trübe Farben heißen kaputt, helle, aufgeräumte Felder repariert, und mit Pflanzen und Tieren ist es super grün. Die sichere Stadt ist von Anfang an super grün. In den Abständen zwischen den Feldern liegen Leitungen: blau für Wasser, gelb für Strom, gestrichelt heißt außer Betrieb.</li>
       <li>Eine hohe Mauer umgibt die sichere Stadt. Roboter kommen nur durch die beiden grünen Tore hinein und hinaus, im Westen und im Osten. Trägt ein Roboter einen Menschen oder ein Tier, bleiben die Tore zu und er muss außen um die Stadt herum. Durch die Mauer lässt sich auch nichts prüfen oder bauen.</li>
       <li>Berge, Fluss und Meer kann ein Roboter nicht befahren. Trümmer, Geröll und Müll blockieren den Weg.</li>
       <li>Ein Roboter trägt 1 Ressource, in Kapitel 4 sind es 2.</li>
@@ -194,6 +203,7 @@
     <div class="run-row">
       <select id="testMission" aria-label="Mission"></select>
       <select id="testRobots" aria-label="Zahl der Roboter"></select>
+      <select id="testDisaster" aria-label="Katastrophe am ersten Tag"><option value="">ohne Katastrophe</option></select>
       <button id="btnTest" class="small-btn">Testen</button>
     </div>
     <h3>Regeln zum Ausprobieren</h3>
@@ -217,7 +227,7 @@
     </label>
     <label class="setting">Max. Würfel im Programm
       <select id="setMaxDice">
-        <option value="-1">je nach Mission</option>
+        <option value="-1">je nach Kapitel</option>
         <option value="0">keine Grenze</option>
         <option value="12">12</option>
         <option value="20">20</option>
@@ -261,6 +271,7 @@
   <script src="js/shared/missions/t4-bauen.js"></script>
   <script src="js/shared/missions/t5-bedingung.js"></script>
   <script src="js/shared/missions/t6-schleife.js"></script>
+  <script src="js/shared/missions/t7-schleife-bedingung.js"></script>
   <script src="js/shared/missions/m01-fabrik.js"></script>
   <script src="js/shared/missions/m02-wasserleitung.js"></script>
   <script src="js/shared/missions/m03-gewaechshaus.js"></script>
@@ -276,19 +287,21 @@
   <script src="js/shared/missions/m11-medizin.js"></script>
   <script src="js/shared/missions/m12-recycling.js"></script>
   <script src="js/shared/missions/m13-begruenen.js"></script>
-  <script src="js/shared/missions/m14-rationslager.js"></script>
-  <script src="js/shared/missions/m15-sabotage.js"></script>
+  <script src="js/shared/missions/m14-sabotage.js"></script>
+  <script src="js/shared/missions/m15-rationslager.js"></script>
   <script src="js/shared/missions/m16-frieden.js"></script>
   <script src="js/shared/missions/ki4-regeln.js"></script>
   <script src="js/shared/missions/m17-planet.js"></script>
   <script src="js/shared/missions.js"></script>
   <script src="js/shared/actions.js"></script>
+  <script src="js/shared/disasters.js"></script>
   <script src="js/shared/engine.js"></script>
   <script src="js/shared/planner.js"></script>
 
   <!-- Oberfläche -->
   <script src="js/ui/helpers.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/ui/world-look.js"></script>
   <script src="js/ui/map-view.js"></script>
   <script src="js/ui/program-view.js"></script>
   <script src="js/ui/drag-dice.js"></script>

@@ -35,8 +35,9 @@ const SettingsView = {
     }
     for (let n = Rules.minRobots; n <= Rules.maxRobots; n++) createElement("option", { value: n, text: `${n} Roboter` }, $("testRobots"));
     $("testRobots").value = String(Game.settings.robotCount);
+    for (const { id, icon, name, hour } of Disasters.list) createElement("option", { value: id, text: `${icon} ${name} (${hour} Uhr)` }, $("testDisaster"));
     $("btnTest").addEventListener("click", () => {
-      Game.startTest($("testMission").value, Number($("testRobots").value));
+      Game.startTest($("testMission").value, Number($("testRobots").value), $("testDisaster").value || null);
       $("settingsDialog").close();
       App.beginMission();
     });

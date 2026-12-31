@@ -44,3 +44,7 @@ th:first-child { text-align: left; }
 .saved { margin-top: 12px; padding: 10px 12px; background: #fff4d6; border-radius: 10px; line-height: 1.4; }
 .saved p { margin: 0; }
 .saved p + p { margin-top: 6px; }
+
+/* ---------- Katastrophe ---------- */
+.disaster-card { text-align: center; border-top: 10px solid #c43c00; line-height: 1.45; }
+.disaster-icon { margin: 0; font-size: 64px; line-height: 1.2; }

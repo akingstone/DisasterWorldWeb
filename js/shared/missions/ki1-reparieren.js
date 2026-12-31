@@ -47,7 +47,7 @@ const MissionKiReparieren = {
     answer: "Eine KI kann überzeugend klingen und trotzdem falsch liegen. Deshalb prüft man nach.",
   }],
   tasks: [
-    { id: "KI1.1", groups: [1, 2, 3, 4], text: (a) => `Holt ${a.tech} Technik aus der Recyclinganlage (C5), bringt sie ins Forschungszentrum (D4) und repariert dort die Stadt-KI${a.cables ? ". Verlegt auch eine Stromleitung zwischen C4 und D4" : ""}.`, hint: "Hinter der Mauer kommt ihr nur durch die Tore. Repariert wird auf D4.",
+    { id: "KI1.1", groups: [1, 2, 3, 4], text: (a) => `Holt ${a.tech} Technik aus der Recyclinganlage (C5), bringt sie ins Forschungszentrum (D4) und repariert dort die Stadt-KI${a.cables ? ". Verlegt auch eine Stromleitung zwischen C4 und D4" : ""}.`, hint: "Hinter der Mauer kommt ihr nur durch die Tore. Repariert wird auf D4, die Leitung verlegt ihr mit Blick vom einen Feld zum anderen.",
       done: (s) => MissionTools.built(s, "ki") > 0 && MissionTools.built(s, "strom") >= s.amounts.cables },
     { id: "KI1.2", groups: [1, 2, 3], text: (a) => `Prüft draußen nach, ob ihre Antworten stimmen: ${MissionKiReparieren.answers.slice(0, a.places).map(({ at }) => at).join(", ")}.`, hint: "Mit „Prüfen“ und „Mensch“. Das Protokoll zeigt, was ihr dort seht.",
       done: (s) => MissionTools.isScanned(s, "menschen") },

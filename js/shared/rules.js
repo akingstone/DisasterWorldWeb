@@ -3,10 +3,10 @@
 const Rules = {
 
   /* Hochzählen, wenn alte Programme nach einer Regeländerung nicht mehr passen (siehe Game.open) */
-  version: 6,
+  version: 10,
 
   defaults: {
-    maxDice: -1,         // höchstens so viele Würfel im Programm: -1 = jede Mission hat ihre eigene Grenze, 0 = keine Grenze
+    maxDice: -1,         // höchstens so viele Würfel im Programm: -1 = je nach Kapitel (siehe missions.js), 0 = keine Grenze
     startEnergy: 0,      // Energie zu Beginn der Mission, 0 = nach Zahl der Roboter (siehe unten)
     scanCost: 1,         // Energie für einmal Prüfen oder Scannen
     hintCost: 2,         // Energie für den ersten Lösungsvorschlag der Mission (im Tutorial kostenlos)
@@ -18,7 +18,7 @@ const Rules = {
     abilities: true,     // Fähigkeiten der Held:innen
   },
 
-  diceByMission: -1,
+  diceByChapter: -1,
 
   minRobots: 3,          // so viele Roboter sind mindestens im Spiel. Mit 2 geht es auch, dann hier 2 eintragen
   maxRobots: 6,

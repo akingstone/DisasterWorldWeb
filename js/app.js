@@ -27,6 +27,7 @@ const App = {
   beginMission() {
     this.showMission();
     if (Game.settings.readMissions) Panels.readMission();
+    Player.showDisaster();
   },
 
   /* Weiter nach dem Ergebnis: nächste Mission, nach dem Tutorial das Kapitel, sonst Abschluss des Kapitels */

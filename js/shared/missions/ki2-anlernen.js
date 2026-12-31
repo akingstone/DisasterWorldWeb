@@ -38,7 +38,7 @@ const MissionKiAnlernen = {
       done: (s) => MissionTools.delivered(s, "D4", "plastik") >= s.amounts.examples },
     { id: "KI2.3", groups: [1, 4], text: "Trainiert die Stadt-KI (D4) mit den Beispielen.", hint: "Aus Beispielen entsteht ein KI-Modell, deshalb nehmt ihr „Herstellen“.", done: (s) => MissionTools.built(s, "training") > 0 },
     { id: "KI2.4", groups: [1, 2, 3, 4, 5], text: (a) => `Testet die Stadt-KI an ${a.tests > 1 ? "neuen Stellen" : "einer neuen Stelle"}: ${MissionKiAnlernen.tests.slice(0, a.tests).map(({ at, name }) => `${name} (${at})`).join(", ")}. Wenn sie Plastik erkennt, dann sendet ein Funksignal.`,
-      hint: "Mit „Prüfen“ und „Technik“. Der Roboter steht am Ufer und schaut aufs Wasser, auch beim Funksignal.", done: (s) => MissionTools.isHandled(s, "test") },
+      hint: "Der Roboter steht am Ufer und schaut aufs Wasser, auch beim Funksignal: Wenn, Prüfen, Technik, Gefunden?, Dann, Funksignal, Ende.", done: (s) => MissionTools.isHandled(s, "test") },
   ],
   plan(s) {
     const { built, repeat, carry, face, checkAndDo, build } = MissionTools;

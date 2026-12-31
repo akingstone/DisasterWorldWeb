@@ -3,13 +3,12 @@ const MissionHandel = {
   story: "Hafen und Magnetschwebebahn sollen beide Städte verbinden. Aber nicht jedes Handelsangebot ist echt: Eines hat eine KI erfunden.",
   reward: "Hafen und Bahn verbinden beide Städte. Die Karte wächst: Weiter geht es in der neuen Stadt.",
   amounts: { rubble: [2, 2, 3, 3, 3], extra: [3, 3, 3, 3, 3], cables: [2, 2, 3, 3, 4], tech: [1, 2, 2, 3, 3] },
-  maxDice: 36,
   ruins: ["F5", "D5", "E5"],
   cables: ["F4|F5", "E4|E5", "E5|F5", "D5|E5"],
   setup(a, random) {
     const material = a.rubble + a.extra;
     return {
-      sources: [{ at: "C2", kind: "baumaterial" }, { at: "A2", kind: "technik" }],
+      sources: [{ at: "C5", kind: "baumaterial" }, { at: "C5", kind: "technik" }],
       targets: [{ at: "F5", kind: "baumaterial", amount: material }, { at: "F5", kind: "technik", amount: a.tech }],
       obstacles: this.ruins.slice(0, a.rubble).map((at) => ({ at, kind: "truemmer", gives: "baumaterial" })),
       builds: [
@@ -53,18 +52,18 @@ const MissionHandel = {
     { id: "10.1", groups: [1, 2, 3], text: (a) => `Räumt die Trümmer der Alten Stadt weg (${MissionHandel.ruins.slice(0, a.rubble).join(", ")}) und gewinnt daraus ${a.rubble} Baumaterial (Urban Mining).`,
       hint: "Mit „Bergen“ und „Material“ vor dem Feld. Das Baumaterial ist dann eure Ladung.",
       done: (s) => MissionHandel.ruins.slice(0, s.amounts.rubble).every((at) => MissionTools.isFree(s, at)) },
-    { id: "10.2", groups: [1, 2, 3, 4, 6], text: (a) => `Holt ${a.extra} weitere Baumaterial vom Bauhof (C2) und baut den Hafen (F5) mit allen ${a.rubble + a.extra}.`, hint: "Auf F5 „Abladen“ und „Material“. Danach stellt sich ein Roboter auf F5 und nimmt „Gebäude“. Gleiche Wege lassen sich wiederholen.", done: (s) => MissionTools.built(s, "hafen") > 0 },
-    { id: "10.3", groups: [1, 4], text: (a) => `Verlegt ${a.cables} Stücke der Stromleitung zum Hafen, jeweils im Abstand zwischen zwei Feldern: ${MissionHandel.cables.slice(0, a.cables).map((site) => site.replace("|", " und ")).join(", ")}.`, hint: "Mit „Leitung bauen“ auf einem der beiden Felder daneben. Neben der Leitung dürfen keine Trümmer liegen.", done: (s) => MissionTools.built(s, "strom") >= s.amounts.cables },
+    { id: "10.2", groups: [1, 2, 3, 4, 6], text: (a) => `Holt ${a.extra} weitere Baumaterial aus der Recyclinganlage (C5) und baut den Hafen (F5) mit allen ${a.rubble + a.extra}.`, hint: "Auf F5 „Abladen“ und „Material“. Danach stellt sich ein Roboter auf F5 und nimmt „Gebäude“. Gleiche Wege lassen sich wiederholen.", done: (s) => MissionTools.built(s, "hafen") > 0 },
+    { id: "10.3", groups: [1, 4], text: (a) => `Verlegt ${a.cables} Stücke der Stromleitung zum Hafen, jeweils im Abstand zwischen zwei Feldern: ${MissionHandel.cables.slice(0, a.cables).map((site) => site.replace("|", " und ")).join(", ")}.`, hint: "Mit „Leitung bauen“. Der Roboter steht auf einem der beiden Felder und schaut zum anderen. Neben der Leitung dürfen keine Trümmer liegen.", done: (s) => MissionTools.built(s, "strom") >= s.amounts.cables },
     { id: "10.4", groups: [1, 4], text: "An der Ödland-Station (E5) und am Hafen (F5) liegt je ein Angebot. Lest beide, prüft die Quelle und entscheidet, welches echt ist. Fahrt dorthin und sendet eine Zusage (Funksignal).",
       hint: "Ihr habt nur einen Versuch.", done: (s) => MissionTools.builtAt(s, "zusage", MissionHandel.offer(s).real) },
-    { id: "10.5", groups: [1, 2, 3, 6], text: (a) => `Liefert ${a.tech} Technik aus der Fabrik (A2) an den Hafen (F5).`, done: (s) => MissionTools.delivered(s, "F5", "technik") >= s.amounts.tech },
+    { id: "10.5", groups: [1, 2, 3, 6], text: (a) => `Liefert ${a.tech} Technik aus der Recyclinganlage (C5) an den Hafen (F5).`, hint: "Die Recyclinganlage gewinnt Technik aus alten Geräten.", done: (s) => MissionTools.delivered(s, "F5", "technik") >= s.amounts.tech },
   ],
   plan(s) {
     const { delivered, built, builtAt, repeat, carry, act, clearAndCarry, build } = MissionTools;
     const jobs = s.obstacles.map((o) => clearAndCarry(o.at, "F5"));
     const missing = s.amounts.rubble + s.amounts.extra - delivered(s, "F5", "baumaterial") - jobs.length;
-    jobs.push(...repeat(missing, carry("C2", "F5", "material")));
-    jobs.push(...repeat(s.amounts.tech - delivered(s, "F5", "technik"), carry("A2", "F5", "technik")));
+    jobs.push(...repeat(missing, carry("C5", "F5", "material")));
+    jobs.push(...repeat(s.amounts.tech - delivered(s, "F5", "technik"), carry("C5", "F5", "technik")));
     if (!built(s, "hafen")) jobs.push(build("F5", "gebaeude"));
     for (const at of this.cables.slice(0, s.amounts.cables)) if (!builtAt(s, "strom", at)) jobs.push(build(at, "leitung"));
     if (!built(s, "zusage")) jobs.push(act(this.offer(s).real, "funk"));

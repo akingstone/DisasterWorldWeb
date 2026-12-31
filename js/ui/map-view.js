@@ -8,15 +8,8 @@ const MapView = {
   gap: 15,      // Abstand zwischen den Feldern für Leitungen (auf dem Brett 0,5 cm)
   angles: [],   // aktuelle Drehung je Roboter
 
-  terrainStyle: {
-    B: { fill: "#9a958e", glyph: "▲", glyphColor: "#6f6a64" },
-    G: { fill: "#bcd98f", glyph: "″", glyphColor: "#7fa552" },
-    W: { fill: "#8fbd7a", glyph: "♣", glyphColor: "#5a8f47" },
-    E: { fill: "#e3c693", glyph: "·", glyphColor: "#b8945c" },
-    S: { fill: "#cdd3da", glyph: "▪", glyphColor: "#9aa3ad" },
-    F: { fill: "#5ea6d8", glyph: "≈", glyphColor: "#3f86bb" },
-    M: { fill: "#3f7db5", glyph: "≈", glyphColor: "#2d6599" },
-  },
+  /* Kleines Zeichen für das Gelände oben rechts im Feld. Die Farben stehen in world-look.js */
+  glyphs: { B: "▲", G: "″", W: "♣", E: "·", S: "▪", F: "≈", M: "≈" },
   obstacleIcons: { truemmer: "🧱", geroell: "🪨", muell: "🗑️" },
 
   /* Kurze Namen, damit sie in ein Feld passen */
@@ -26,7 +19,7 @@ const MapView = {
     "Flüchtlings-Lager": "Flüchtlinge", "Flüchtlings-Siedlung": "Flüchtlinge",
     "Solarfläche": "Solar", "Solaranlage": "Solar", "Rationslager": "Rationen", "Rationslager der Stadt": "Rationen",
     "Geschlossener Bauhof": "Bauhof zu", "Biogasanlage": "Biogas", "Kompostplatz": "Kompost", "Kaputte Brücke": "Brücke",
-    "Hafen der neuen Stadt": "Hafen", "Neue Recyclinganlage": "Recycling",
+    "Hafen-Baustelle": "Baustelle", "Hafen der neuen Stadt": "Hafen", "Neue Recyclinganlage": "Recycling",
     "Wasserkraftwerk": "Wasserkraft", "Ödland-Station": "Ödland-St.", "Container-Kolonie": "Kolonie",
     "Kolonie-Siedlung": "Kolonie", "Kolonie-Dorf": "Kolonie", "Trümmerfeld": "Trümmer",
     "Wüsten-Station": "Wüsten-St.", "Rebellen-Lager": "Rebellen", "Rebellen-Siedlung": "Rebellen", "Schutzgebiet": "Schutzgeb.",
@@ -92,6 +85,9 @@ const MapView = {
     this.drawCity(this.worldLayer);
   },
 
+  /* Zustand des Clusters, in dem dieses Feld liegt. Alle 4 Felder sehen gleich aus. */
+  lookOf(field) { return GameMap.clusterState(GameMap.clusterOf(field), this.world); },
+
   /* Je 2 × 2 Felder liegen auf einer gemeinsamen Platte */
   drawClusters(map) {
     const size = GameMap.clusterSize;
@@ -100,9 +96,9 @@ const MapView = {
       for (let y = this.start.y - this.start.y % size; y <= this.end.y; y += size) {
         const [x1, y1] = [Math.max(x, this.start.x), Math.max(y, this.start.y)];
         const [x2, y2] = [Math.min(x + size - 1, this.end.x), Math.min(y + size - 1, this.end.y)];
+        const look = this.lookOf(GameMap.toField(x, y));
         createElement("rect", {
-          x: this.left(x1) - edge, y: this.top(y1) - edge, rx: 9,
-          class: `cluster ${GameMap.clusterState(GameMap.clusterOf(GameMap.toField(x, y)), this.world)}`,
+          x: this.left(x1) - edge, y: this.top(y1) - edge, rx: 9, fill: WorldLook.colors[look].gap, class: `cluster ${look}`,
           width: this.left(x2) - this.left(x1) + this.cell + 2 * edge, height: this.top(y2) - this.top(y1) + this.cell + 2 * edge,
         }, map);
       }
@@ -156,18 +152,17 @@ const MapView = {
 
   drawTile(map, x, y) {
     const terrain = GameMap.terrainAt(x, y);
-    const style = this.terrainStyle[terrain];
     const field = GameMap.toField(x, y);
-    const cluster = GameMap.clusterOf(field);
-    const look = GameMap.clusterState(cluster, this.world);      // alle 4 Felder eines Clusters sehen gleich aus
+    const look = this.lookOf(field);
+    const place = GameMap.placesFor(this.world).find(({ at }) => at === field);
     const tile = createElement("g", {}, map);
-    createElement("rect", {
-      x: this.left(x), y: this.top(y), width: this.cell, height: this.cell,
-      rx: 4, fill: style.fill, class: `tile ${look}`,
-    }, tile);
-    createElement("text", { x: this.left(x) + this.cell - 9, y: this.top(y) + 14, class: "glyph", fill: style.glyphColor, text: style.glyph }, tile);
-    createElement("title", { text: `${field} · ${GameMap.terrainNames[terrain]} · Cluster „${cluster.name}“${look ? ` (${GameMap.clusterStates[look]})` : ""}` }, tile);
-    if (Game.settings.grid) createElement("text", { x: this.left(x) + 3, y: this.top(y) + 11, class: "cellname", text: field }, tile);
+    const area = { left: this.left(x), top: this.top(y), cell: this.cell, terrain, nr: y * GameMap.columns.length + x };
+    createElement("rect", { x: area.left, y: area.top, width: this.cell, height: this.cell, rx: 4, fill: WorldLook.colors[look][terrain] }, tile);
+    if (look === "ruined") WorldLook.drawDamage(tile, area);
+    if (look === "thriving") WorldLook.drawLife(tile, area, Boolean(place));
+    else createElement("text", { x: area.left + this.cell - 9, y: area.top + 14, class: "glyph", text: this.glyphs[terrain] }, tile);
+    createElement("title", { text: `${field} · ${GameMap.terrainNames[terrain]} · Cluster „${GameMap.clusterOf(field).name}“ (${GameMap.clusterStates[look]})` }, tile);
+    if (Game.settings.grid) createElement("text", { x: area.left + 3, y: area.top + 11, class: "cellname", text: field }, tile);
   },
 
   drawPlaces(map) {
@@ -178,7 +173,9 @@ const MapView = {
       const center = this.spot(place.at);
       const group = createElement("g", {}, map);
       if (bases.includes(place.at)) this.drawFrame(place.at, "base-frame", group);
-      createElement("text", { x: center.x, y: center.y + 7, class: "st-icon", text: place.icon }, group);
+      const look = this.lookOf(place.at);
+      const icon = WorldLook.icons[place.at]?.[look] || place.icon;
+      createElement("text", { x: center.x, y: center.y + 7, class: `st-icon ${look}`, text: icon }, group);
       createElement("text", { x: center.x, y: this.top(y) + this.cell - 4, class: "st-label", text: this.shortNames[place.name] || place.name }, group);
       createElement("title", { text: `${place.at} · ${place.name}` }, group);
     }
@@ -205,6 +202,7 @@ const MapView = {
     for (const obstacle of state.obstacles) this.drawObstacle(obstacle);
     for (const marker of state.markers) this.drawMarker(marker);
     this.drawPiles(state);
+    this.drawDisaster(state);
     this.drawTrail(Game.robot());
     state.robots.forEach((robot) => this.placeRobot(robot, animate));
   },
@@ -247,6 +245,20 @@ const MapView = {
     createElement("circle", { cx: x, cy: y, r: 20, class: "ob-disc" }, group);
     createElement("text", { x, y: y + 7, class: "ob-icon", text: this.obstacleIcons[obstacle.kind] }, group);
     createElement("title", { text: `${obstacle.at} · ${GameMap.obstacleNames[obstacle.kind]}` }, group);
+  },
+
+  /* Felder, die heute wegen einer Katastrophe gesperrt sind */
+  drawDisaster({ disaster }) {
+    if (!disaster) return;
+    const { name, icon } = Disasters.byId(disaster.id);
+    for (const field of disaster.at) {
+      const { x, y } = this.spot(field);
+      const group = createElement("g", { class: `disaster ${disaster.id}` }, this.changingLayer);
+      createElement("rect", { ...this.box(field, -3), rx: 7 }, group);
+      createElement("text", { x, y: y + 6, text: icon }, group);
+      createElement("text", { x, y: y + 24, class: "disaster-label", text: "gesperrt" }, group);
+      createElement("title", { text: `${field} · ${name}, heute gesperrt` }, group);
+    }
   },
 
   /* Verdeckte Marker zeigen ein Fragezeichen, erledigte einen Haken */

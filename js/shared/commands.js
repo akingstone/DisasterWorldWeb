@@ -9,7 +9,8 @@
 
    Zusammengehörige Würfel bilden einen Befehl:
      Aktion + Was                          Sammeln Material
-     Wenn Gefunden? Dann … Ende            Wenn Gefunden? Dann Reparieren Ende
+     Wenn Prüfen Technik Gefunden? Dann … Ende
+   Das ist wie in Scratch: falls <Technik gefunden?>, dann …
    Hinter „Gefunden?“ darf „Nicht“ stehen, vor „Ende“ ein Sonst-Teil. */
 const Commands = {
 
@@ -117,7 +118,7 @@ const Commands = {
      blocks    zu jedem „Wenn“ und „Wiederholen“ das Ende: { Startstelle: { otherwise, end } }
      depth     so tief steckt jeder Würfel in Blöcken
      brackets  Klammern für die Anzeige, je Würfel { before, after }:
-               Wenn ( Gefunden? Nicht ) Dann [ … ] Sonst [ … ] Ende      3× wiederholen [ … ] Ende Schleife
+               Wenn ( Prüfen Technik Gefunden? Nicht ) Dann [ … ] Sonst [ … ] Ende      3× wiederholen [ … ] Ende Schleife
      error     der erste Fehler als Text oder null */
   parse(program) {
     const keys = program.map((code) => this.key(code));
@@ -143,16 +144,20 @@ const Commands = {
       } else if (type === "object") {
         fail(index, `Vor „${this.label(key)}“ fehlt ein blauer Aktions-Würfel.`);
       } else if (key === "wenn") {
-        const question = this.question(keys, index);
+        const question = this.question(keys, types, index);
         size[index] = question.size;
         brackets[index].after = "(";
-        if (question.close) brackets[question.close].after = ")";
         if (question.problem) fail(index, question.problem);
-        else brackets[index + question.size - 1].after = "[";          // hinter „Dann“
+        // Klammern auch bei einer falschen Frage: Sie reicht bis vor das nächste „Dann“
+        const next = keys.findIndex((other, i) => i > index && ["dann", "sonst", "ende", "wenn"].includes(other));
+        const then = keys[next] === "dann" ? next : 0;
+        const close = then ? then - 1 : question.close;
+        if (close > index) brackets[close].after = ")";
+        if (then) brackets[then].after = "[";
       } else if (["gefunden", "nicht", "dann"].includes(key)) {
         fail(index, `Vor „${this.label(key)}“ fehlt „Wenn“. Die Reihenfolge ist: ${this.order}.`);
       } else if (key === "sonst") {
-        if (!open.some((block) => block.key === "wenn")) fail(index, "Vor „Sonst“ fehlen „Wenn“, „Gefunden?“ und „Dann“.");
+        if (!open.some((block) => block.key === "wenn")) fail(index, "Vor „Sonst“ fehlen „Wenn“, die Frage und „Dann“.");
         else if (top.key !== "wenn") fail(index, "Vor „Sonst“ ist noch eine Schleife offen. Setzt zuerst „Ende Schleife“.");
         else if (blocks[top.index].otherwise >= 0) fail(index, "Dieses „Wenn“ hat schon ein „Sonst“.");
         else {
@@ -184,22 +189,38 @@ const Commands = {
     return { size, blocks, depth, brackets, error: errors[0] || null };
   },
 
-  order: "Wenn, Gefunden?, Dann … Ende. „Nicht“ steht direkt hinter „Gefunden?“",
+  order: "Wenn, Prüfen, Was-Würfel, Gefunden?, Dann … Ende",
 
-  /* Die Frage hinter „Wenn“: „Gefunden?“, vielleicht „Nicht“, dann „Dann“.
+  /* Die Frage hinter „Wenn“: Prüfen Technik Gefunden?, vielleicht Nicht, dann „Dann“.
+     Auch „Scannen“ geht. Fehlt beides, fragt „Gefunden?“ nach dem letzten Prüfen oder Scannen davor.
      size = Würfel bis einschließlich „Dann“, close = hier schließt die Klammer der Frage, problem = was fehlt */
-  question(keys, index) {
-    if (keys[index + 1] === "nicht") return { size: 1, problem: "„Nicht“ steht hinter „Gefunden?“, nicht davor: Wenn, Gefunden?, Nicht, Dann." };
-    if (keys[index + 1] !== "gefunden") return { size: 1, problem: "Nach „Wenn“ fehlt die Frage „Gefunden?“." };
-    const close = keys[index + 2] === "nicht" ? index + 2 : index + 1;
-    const size = close + 1 - index;
-    if (keys[close + 1] !== "dann") return { size, close, problem: "Die Frage ist fertig, aber danach fehlt „Dann“." };
-    return { size: size + 1, close, problem: null };
+  question(keys, types, index) {
+    let next = index + 1;
+    const stop = (problem, close) => ({ size: next - index, close, problem });
+    if (types[next] === "action") {
+      const action = this.label(keys[next]);
+      if (!this.checks.includes(keys[next])) return stop(`In die Frage hinter „Wenn“ gehört „Prüfen“ oder „Scannen“, nicht „${action}“.`);
+      next++;
+      if (types[next] !== "object") return stop(`Nach „${action}“ fehlt ein orangener Was-Würfel.`);
+      next++;
+    }
+    if (keys[next] === "nicht") return stop("„Nicht“ steht hinter „Gefunden?“, nicht davor.");
+    if (keys[next] !== "gefunden") {
+      return stop(next > index + 1 ? "In der Frage fehlt noch „Gefunden?“ hinter dem Was-Würfel." : `Nach „Wenn“ fehlt die Frage. Die Reihenfolge ist: ${this.order}.`);
+    }
+    if (keys[next + 1] === "nicht") next++;
+    const close = next++;
+    if (this.checks.includes(keys[next])) return stop(`„${this.label(keys[next])}“ gehört vor „Gefunden?“.`, close);
+    if (keys[next] !== "dann") return stop("Die Frage ist fertig, aber danach fehlt „Dann“.", close);
+    next++;
+    return stop(null, close);
   },
+
+  checks: ["pruefen", "scannen"],
 
   /* Passt dieses Ende zum zuletzt geöffneten Block (top)? Ergebnis: Fehler oder null */
   whyNoEnd(key, top) {
-    if (!top) return key === "ende" ? "Vor „Ende“ fehlen „Wenn“, „Gefunden?“ und „Dann“." : "Vor „Ende Schleife“ fehlt ein „Wiederholen“.";
+    if (!top) return key === "ende" ? "Vor „Ende“ fehlen „Wenn“, die Frage und „Dann“." : "Vor „Ende Schleife“ fehlt ein „Wiederholen“.";
     if (key === "ende" && top.key !== "wenn") return "Hier ist noch eine Schleife offen. Setzt zuerst „Ende Schleife“.";
     if (key === "schleifenende" && top.key === "wenn") return "Hier ist noch ein „Wenn“ offen. Setzt zuerst das rote „Ende“.";
     return null;

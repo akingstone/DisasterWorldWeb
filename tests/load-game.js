@@ -9,4 +9,4 @@ const files = [...html.matchAll(/src="(js\/shared\/[^"]+)"/g)].map((match) => ma
 const code = files.map((file) => fs.readFileSync(path.join(root, file), "utf8")).join("\n");
 
 module.exports = vm.runInThisContext(
-  `(() => { ${code}\nreturn { GameMap, Heroes, Things, Rules, Commands, Actions, Engine, Missions, MissionTools, Planner }; })()`);
+  `(() => { ${code}\nreturn { GameMap, Heroes, Things, Rules, Commands, Actions, Disasters, Engine, Missions, MissionTools, Planner }; })()`);

@@ -33,17 +33,17 @@ test("Jeder Würfel hat genau 6 Seiten, jeder Name kommt nur einmal vor", () => 
   assert.equal(new Set(keys).size, 36);
 });
 
-test("Jedes Kapitel hat 5 Missionen, dazu gibt es 6 Tutorials", () => {
+test("Jedes Kapitel hat 5 Missionen, dazu gibt es 7 Tutorials", () => {
   assert.deepEqual(Missions.chapters.map(({ nr }) => Missions.inChapter(nr).length), [5, 5, 5, 5]);
-  assert.equal(Missions.inChapter(0).length, 6);
-  const missions = Missions.list.filter((m) => m.nr);
+  assert.equal(Missions.inChapter(0).length, 7);
+  const missions = Missions.list.filter((m) => m.chapter > 0);
   assert.deepEqual(missions.filter((m) => !m.label).map((m) => m.nr), Array.from({ length: 17 }, (_, i) => i + 1));
   assert.deepEqual(missions.filter((m) => m.label).map((m) => m.label), ["KI 1", "KI 2", "KI 4"]);
   assert.deepEqual(missions.map((m) => m.nr), missions.map((m) => m.nr).sort((a, b) => a - b));       // die Reihenfolge stimmt
 });
 
 test("Im Tutorial kommt mit jeder Mission eine Würfelgruppe dazu", () => {
-  assert.deepEqual(Missions.inChapter(0).map((m) => m.newDice), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(Missions.inChapter(0).map((m) => m.newDice || 0), [1, 2, 3, 4, 5, 6, 0]);      // T7 verbindet Bekanntes
   assert.match(Engine.startTurn(newGame("t1"), 0, Commands.codes("reparieren")), /noch nicht gibt/);
 });
 
@@ -52,7 +52,7 @@ test("Vor jedem Kapitel übt das Tutorial genau die neuen Würfelgruppen", () =>
   for (const { nr, tutorials } of Missions.chapters) {
     const groups = Missions.diceGroups(Missions.inChapter(nr)[0]).map((group) => group.id);
     const added = groups.filter((id) => !known.includes(id));
-    const trained = tutorials.map((id) => Missions.byId(id).newDice);
+    const trained = tutorials.map((id) => Missions.byId(id).newDice).filter(Boolean);
     assert.ok(added.every((id) => trained.includes(id)), `Kapitel ${nr}`);
     assert.ok(trained.every((id) => groups.includes(id)), `Kapitel ${nr}`);
     known = groups;
@@ -79,17 +79,24 @@ test("Grammatik: Aktion und Was gehören zusammen", () => {
   assert.equal(parseError("sammeln material"), null);
 });
 
-test("Grammatik: Wenn Gefunden? (Nicht) Dann … Sonst … Ende", () => {
-  assert.equal(parseError("wenn gefunden dann vor ende"), null);
-  assert.equal(parseError("mal3 wenn gefunden nicht dann vor sonst links ende schleifenende"), null);
+test("Grammatik: Wenn Prüfen Technik Gefunden? (Nicht) Dann … Sonst … Ende", () => {
+  assert.equal(parseError("wenn pruefen technik gefunden dann reparieren ende"), null);
+  assert.equal(parseError("wenn scannen mensch gefunden dann vor ende"), null);
+  assert.equal(parseError("mal3 wenn pruefen technik gefunden nicht dann vor sonst links ende schleifenende"), null);
+  assert.equal(parseError("pruefen technik wenn gefunden dann vor ende"), null);       // geht weiterhin: fragt nach dem letzten Prüfen
 });
 
 test("Grammatik: Jede falsche Reihenfolge bekommt eine eigene Meldung", () => {
   const wrong = {
     "wenn dann vor ende": /Nach „Wenn“ fehlt die Frage/,
+    "wenn pruefen gefunden dann vor ende": /Nach „Prüfen“ fehlt ein orangener/,
+    "wenn pruefen technik dann vor ende": /fehlt noch „Gefunden\?“/,
+    "wenn gefunden pruefen technik dann vor ende": /„Prüfen“ gehört vor „Gefunden\?“/,
+    "wenn sammeln technik gefunden dann vor ende": /nicht „Sammeln“/,
     "wenn nicht gefunden dann vor ende": /„Nicht“ steht hinter „Gefunden\?“/,
-    "wenn gefunden vor ende": /danach fehlt „Dann“/,
-    "wenn gefunden dann vor": /schließt den Dann-Teil/,
+    "wenn pruefen technik nicht gefunden dann vor ende": /„Nicht“ steht hinter „Gefunden\?“/,
+    "wenn pruefen technik gefunden vor ende": /danach fehlt „Dann“/,
+    "wenn pruefen technik gefunden dann vor": /schließt den Dann-Teil/,
     "wenn gefunden dann vor sonst links": /schließt den Sonst-Teil/,
     "gefunden dann vor ende": /Vor „Gefunden\?“ fehlt „Wenn“/,
     "sonst": /Vor „Sonst“ fehlen/,
@@ -107,9 +114,34 @@ test("Klammern: rund um die Frage, eckig um Dann-Teil, Sonst-Teil und Schleife",
     const { brackets } = Commands.parse(Commands.codes(names));
     return names.split(" ").map((name, i) => `${brackets[i].before}${name}${brackets[i].after}`).join(" ");
   };
-  assert.equal(show("wenn gefunden dann vor ende"), "wenn( gefunden) dann[ vor ]ende");
-  assert.equal(show("wenn gefunden nicht dann vor sonst links ende"), "wenn( gefunden nicht) dann[ vor ]sonst[ links ]ende");
+  assert.equal(show("wenn pruefen technik gefunden dann reparieren ende"), "wenn( pruefen technik gefunden) dann[ reparieren ]ende");
+  assert.equal(show("wenn pruefen technik gefunden nicht dann vor sonst links ende"), "wenn( pruefen technik gefunden nicht) dann[ vor ]sonst[ links ]ende");
   assert.equal(show("mal3 vor schleifenende"), "mal3[ vor ]schleifenende");
+  // auch bei einem Fehler stehen sie an der richtigen Stelle
+  assert.equal(show("wenn sammeln technik gefunden dann vor ende"), "wenn( sammeln technik gefunden) dann[ vor ]ende");
+  assert.equal(show("wenn pruefen technik gefunden"), "wenn( pruefen technik gefunden)");
+});
+
+test("Das Prüfen in der Frage kostet Energie und entscheidet, wie es weitergeht", () => {
+  const program = "wenn pruefen technik gefunden dann links sonst rechts ende";
+  for (const isBroken of [true, false]) {
+    for (const negated of [false, true]) {
+      const state = newGame("t5");
+      Object.assign(state.markers.find((m) => m.at === "E4"), { hit: isBroken, amount: 1, kind: isBroken ? "stoerung" : "nichts" });
+      place(state, 0, "D4", "E");
+      const [result] = run(state, 0, negated ? program.replace("dann", "nicht dann") : program);
+      assert.deepEqual([result.ok, result.cost], [true, 1]);
+      assert.equal(state.robots[0].facing, isBroken !== negated ? "N" : "S");       // links = Dann-Teil, rechts = Sonst-Teil
+    }
+  }
+});
+
+test("Reicht die Energie für das Prüfen in der Frage nicht, gibt es einen Stromausfall", () => {
+  const state = newGame("t5");
+  state.robots[0].energy = 0;
+  const results = run(state, 0, "wenn pruefen technik gefunden dann vor sonst vor ende");
+  assert.equal(results.length, 1);
+  assert.ok(results[0].outage);
 });
 
 test("„Nicht“ dreht die Bedingung um", () => {
@@ -304,21 +336,43 @@ test("Je 10 gesparte Würfel gibt es am nächsten Tag 1 Energie mehr, für fremd
   assert.equal(helped.robots[0].bonus, 0);
 });
 
-test("Mission 15: Ein kurzes Programm repariert jede Verteilung, die Bedingung spart Energie", () => {
-  const layouts = new Set();
-  for (let seed = 1; seed <= 12; seed++) {
-    const state = newGame("m15", { seed });
-    state.obstacles = [];
-    place(state, 0, "J5", "N");
-    const broken = state.markers.filter((m) => m.set === "mast" && m.hit);
-    layouts.add(broken.map((m) => m.at).join());
-    run(state, 0, "mal4 pruefen technik vor wenn gefunden dann reparieren ende schleifenende");
-    assert.ok(broken.every((m) => m.amount === 0), `Zufall ${seed}`);
-    assert.equal(state.robots[0].energy, 10 - 4 - 2 * broken.length);
-    assert.equal(state.stats.savedEnergy, 2 * (4 - broken.length));
-    assert.deepEqual([state.stats.loopDice, state.stats.plainDice], [10, 32]);
+/* Annikas Testprogramm vom 31.12.2026: auf der I-Seite entlang, Start in der neuen Basis (H4) */
+const alongI = "vor rechts vor links mal4 wenn pruefen technik gefunden dann reparieren ende links vor rechts schleifenende";
+const alongJ = "vor2 rechts vor rechts mal4 wenn pruefen technik gefunden dann leitung ende rechts vor links schleifenende";
+
+test("Mission 14: Ein kurzes Programm repariert jede Verteilung, von beiden Seiten der Leitung", () => {
+  for (const program of [alongI, alongJ]) {
+    const layouts = new Set();
+    for (let seed = 1; seed <= 12; seed++) {
+      const state = newGame("m14", { seed });
+      state.obstacles = [];
+      const broken = state.markers.filter((m) => m.set === "mast" && m.hit);
+      layouts.add(broken.map((m) => m.at).join());
+      const failed = run(state, 0, program).filter((r) => !r.ok);
+      assert.ok(state.tasks["14.2"], `Zufall ${seed}`);
+      assert.ok(failed.length <= (program === alongI ? 1 : 0));              // auf der I-Seite endet die Reihe am Berg (I1)
+      assert.equal(state.robots[0].energy, 10 - 4 - 2 * broken.length);
+      assert.equal(state.stats.savedEnergy, 2 * (4 - broken.length));
+    }
+    assert.ok(layouts.size > 3);
   }
-  assert.ok(layouts.size > 3);
+});
+
+test("Mission 12: Ein Roboter darf mit einer Schleife hin und zurück liefern", () => {
+  const state = newGame("m12", { robots: [0, 1, 2, 3] });
+  state.obstacles = [];
+  state.built.push({ id: "recyclinganlage", at: "I5" });
+  place(state, 0, "J5", "W");
+  const results = run(state, 0, "mal4 sammeln technik vor abladen technik sammeln material um vor abladen material um schleifenende");
+  assert.ok(results.every((r) => r.ok));
+  assert.ok(state.tasks["12.4"] && state.tasks["12.5"]);
+});
+
+test("Mission 12: Müll lässt sich abladen, bevor die Recyclinganlage steht", () => {
+  const state = newGame("m12", { robots: [0, 1, 2, 3] });
+  state.obstacles = state.obstacles.filter((o) => o.at !== "I5");
+  place(state, 0, "I4", "N");
+  assert.ok(run(state, 0, "bergen material um vor abladen material").every((r) => r.ok));
 });
 
 test("Bau-Würfel wirken auf das Feld, auf dem der Roboter steht", () => {
@@ -329,13 +383,23 @@ test("Bau-Würfel wirken auf das Feld, auf dem der Roboter steht", () => {
   assert.equal(run(state, 1, "baum")[0].ok, true);
 });
 
-test("Eine Leitung baut man von beiden Feldern daneben, die Blickrichtung ist egal", () => {
-  for (const at of ["C4", "D4"]) {
-    const state = newGame("ki1", { robots: [0, 1, 2, 3, 4, 5] });
-    const site = state.builds.find((b) => b.id === "strom");
-    place(state, 0, at, "N");
-    assert.equal(Actions.isAtSite(state, state.robots[0], site.at[0]), true);
+test("Was zwischen zwei Feldern liegt, baut und repariert man von beiden Seiten mit Blick dorthin", () => {
+  for (const mission of Missions.list) {
+    const state = newGame(mission.id, { robots: [0, 1, 2, 3, 4, 5] });
+    for (const site of state.builds.flatMap((b) => b.at).filter((at) => GameMap.isLine(at))) {
+      for (const at of GameMap.fieldsOf(site)) {
+        const works = Engine.directions.filter((facing) => Actions.isAtSite(state, { at, facing }, site));
+        assert.equal(works.length, 1, `${mission.id} ${site} von ${at}`);
+        assert.ok(Engine.isFacing({ at, facing: works[0] }, site));
+      }
+    }
   }
+});
+
+test("Schaut der Roboter an der Leitung vorbei, sagt das Spiel, was fehlt", () => {
+  const state = newGame("ki1", { robots: [0, 1, 2, 3, 4, 5] });
+  place(state, 0, "C4", "N");
+  assert.match(run(state, 0, "leitung")[0].msg, /hinschauen/);
 });
 
 test("Auf der kaputten Brücke kann man nicht stehen: Gebaut wird vom Ufer aus", () => {
@@ -392,6 +456,8 @@ test("Die 4 Felder eines Clusters verändern sich gemeinsam", () => {
   assert.notEqual(GameMap.clusterOf("C1"), cluster);
   const look = (nr) => GameMap.clusterState(cluster, { nr });
   assert.deepEqual([look(1), look(2), look(4)], ["ruined", "growing", "thriving"]);
+  for (const mission of Missions.list) assert.equal(GameMap.clusterState(GameMap.clusterOf("C4"), mission), "thriving");     // die sichere Stadt
+  for (const c of GameMap.clusters) assert.equal(GameMap.clusterState(c, { nr: 18 }), "thriving", c.name);                   // am Ende ist alles grün
   for (const mission of Missions.list.filter((m) => m.nr && !m.label)) assert.ok(GameMap.improvedBy(mission).length > 0, `Mission ${mission.nr} verbessert kein Cluster`);
 });
 
@@ -505,10 +571,11 @@ test("Menge 0: Ein Bauwerk, das erst mit 6 Robotern gebraucht wird, gibt es vorh
   assert.ok(newGame("m05", { robots: [0, 1, 2, 3, 4, 5] }).builds.some((b) => b.id === "windrad"));
 });
 
-test("Die Würfel-Grenze richtet sich nach der Mission, eine feste Zahl gilt überall", () => {
+test("Die Würfel-Grenze richtet sich nach dem Kapitel, eine feste Zahl gilt überall", () => {
   assert.equal(newGame("m01").rules.maxDice, 0);
-  assert.equal(newGame("m15").rules.maxDice, Missions.byId("m15").maxDice);
-  assert.equal(newGame("m15", { rules: { maxDice: 0 } }).rules.maxDice, 0);
+  assert.equal(newGame("m14").rules.maxDice, 28);
+  assert.equal(newGame("m14", { rules: { maxDice: 0 } }).rules.maxDice, 0);
+  assert.equal(newGame("t7").rules.maxDice, 0);
   assert.equal(newGame("m01", { rules: { maxDice: 12 } }).rules.maxDice, 12);
 });
 
@@ -566,5 +633,38 @@ test("Bewegungs-Tutorial: so viele Ziele wie Roboter", () => {
     const state = newGame("t1", { robots: [0, 1, 2, 3, 4, 5].slice(0, count) });
     const text = Missions.text(Missions.byId("t1").tasks[0].text, state);
     assert.equal(text.match(/\([A-F]\d\)/g).length, count);
+  }
+});
+
+test("Klammern und Energie-Vorschau vertragen auch halbfertige Bedingungen", () => {
+  const full = Commands.codes("mal3 wenn pruefen technik gefunden nicht dann vor sonst links ende schleifenende");
+  const { rules } = newGame("t5");
+  for (let length = 0; length <= full.length; length++) {
+    const part = full.slice(0, length);
+    assert.equal(Commands.parse(part).brackets.length, length);
+    assert.ok(Engine.programCost(part, rules, null) >= 0);
+  }
+});
+
+test("Das Rationslager E4 gibt es erst nach Mission 4", () => {
+  const hasCamp = (id) => GameMap.placesFor(Missions.list.find((m) => m.id === id)).some((place) => place.at === "E4");
+  for (const id of ["t3", "m01", "m03", "m04"]) assert.equal(hasCamp(id), false, id);
+  for (const id of ["ki1", "m05", "m15"]) assert.equal(hasCamp(id), true, id);
+});
+
+test("Tutorial 7: Jeder Roboter schafft seinen Weg mit einer Schleife und einer Bedingung", () => {
+  // je Weg das Startfeld und die Anfahrt, wie man sie von Hand legt
+  const starts = [["H4", "vor2 rechts vor um"], ["H4", "um"], ["C4", "vor2 links"], ["C4", "vor2 rechts vor links vor um"], ["C4", "um vor2 rechts"], ["C4", "um vor rechts"]];
+  for (const count of [3, 4, 5, 6]) {
+    for (let seed = 1; seed <= 6; seed++) {
+      const state = newGame("t7", { seed, robots: [0, 1, 2, 3, 4, 5].slice(0, count) });
+      state.robots.forEach((robot, i) => {
+        const [base, way] = starts[i];
+        Engine.apply(state, { type: "base", robot: i, at: base });
+        const results = run(state, i, `${way} mal3 wenn pruefen technik gefunden dann reparieren ende vor schleifenende`);
+        assert.ok(results.every((r) => r.ok), `${count} Roboter, Weg ${i + 1}`);
+      });
+      assert.ok(state.tasks["T7.1"]);
+    }
   }
 });

@@ -57,29 +57,30 @@ const GameMap = {
   /* Die 5 × 3 Cluster, Zeile für Zeile von Nordwesten nach Südosten. Die 4 Felder eines Clusters
      gehören zusammen, auf dem Spielbrett sind sie später ein drehbares Kartenteil.
      missions = diese Missionen verbessern das Cluster. Alle 4 Felder verändern sich gemeinsam:
-     erst zerstört, dann im Aufbau, nach der letzten Mission aufgeblüht. Ohne missions bleibt es, wie es ist. */
+     erst kaputt, nach der ersten Mission repariert, nach der letzten super grün. Bei nur einer Mission wird es gleich super grün.
+     Ohne missions ist es von Anfang an super grün. Auf dem Brett liegt dafür je Cluster eine Karte (vorn kaputt, hinten repariert). */
   clusterSize: 2,
   clusters: [
     // Zeile 1–2, Spalten A–B, C–D, E–F, G–H, I–J
     { name: "Fabrik und Arbeiter", missions: [1, 3] },
     { name: "Quelle und Forst", missions: [2, 9] },
     { name: "Brücke und Bergstation", missions: [7, 9] },
-    { name: "Stausee", missions: [9] },
-    { name: "Rebellen", missions: [15, 16] },
+    { name: "Stausee", missions: [9, 17] },
+    { name: "Rebellen", missions: [14, 16] },
     // Zeile 3–4
     { name: "Gärten, Schule und Sendemast", missions: [3, 6] },
     { name: "Sichere Stadt" },
-    { name: "Flüchtlinge", missions: [4, 14] },
+    { name: "Flüchtlinge", missions: [4, 15] },
     { name: "Kolonie und neue Basis", missions: [11, 13] },
-    { name: "Marktplatz und Lager", missions: [13, 14] },
+    { name: "Marktplatz und Lager", missions: [13, 15] },
     // Zeile 5–6
     { name: "Solaranlage und Biogasanlage", missions: [5, 8] },
     { name: "Recycling und Kläranlage", missions: [5, 8] },
     { name: "Ödland und Alte Stadt", missions: [9, 10, 17] },
-    { name: "Hafen der neuen Stadt", missions: [10] },
+    { name: "Hafen der neuen Stadt", missions: [11, 13] },
     { name: "Wüste", missions: [12, 17] },
   ],
-  clusterStates: { ruined: "zerstört", growing: "im Aufbau", thriving: "aufgeblüht" },
+  clusterStates: { ruined: "kaputt", growing: "repariert", thriving: "super grün" },
 
   /* Leitungen, die über mehrere Missionen auf der Karte liegen. area = ab dieser Stufe sichtbar,
      after = in Betrieb, sobald die Mission mit dieser Nummer gelöst ist, vorher trocken oder ohne Strom,
@@ -90,7 +91,7 @@ const GameMap = {
     { kind: "strom",  area: 0, after: 5, at: ["A4|A5", "B4|B5"] },                               // von Biogasanlage und Solaranlage nach Norden
     { kind: "strom",  area: 1, after: 10, hidden: true, at: ["E4|E5", "F4|F5"] },                // zum Hafen
     { kind: "wasser", area: 2, after: 13, hidden: true, at: ["H3|H4", "I3|I4"] },                // vom Fluss in die Kolonie
-    { kind: "strom",  area: 2, after: 0, broken: 15, at: ["I5|J5", "I4|J4", "I3|J3", "I2|J2"] }, // von der Wüste nach Norden
+    { kind: "strom",  area: 2, after: 0, broken: 14, at: ["I5|J5", "I4|J4", "I3|J3", "I2|J2"] }, // von der Wüste nach Norden
     { kind: "strom",  area: 3, after: 16, hidden: true, at: ["J1|J2"] },                         // zum Rebellen-Lager
   ],
   lineNames: { wasser: "Wasserleitung", strom: "Stromleitung" },
@@ -120,7 +121,7 @@ const GameMap = {
     { at: "B3", name: "Krankenhaus", icon: "🏥", area: 0 },
     { at: "A4", name: "Sendemast", icon: "🗼", area: 0 },
     { at: "B4", name: "Schule", icon: "🎓", area: 0 },
-    { at: "E4", name: "Rationslager", icon: "📦", area: 0 },
+    { at: "E4", name: "Rationslager", icon: "📦", area: 0, after: 4 },
     { at: "F4", name: "Flüchtlings-Lager", icon: "⛺", area: 0, stages: [{ after: 4, name: "Flüchtlings-Siedlung", icon: "🏘️" }] },
     { at: "A5", name: "Kompostplatz", icon: "🍂", area: 0, stages: [{ after: 5, name: "Biogasanlage", icon: "♨️" }] },
     { at: "B5", name: "Solarfläche", icon: "🏜️", area: 0, stages: [{ after: 5, name: "Solaranlage", icon: "☀️" }] },
@@ -136,11 +137,11 @@ const GameMap = {
     { at: "G1", name: "Schutzgebiet", icon: "🏞️", area: 1 },
     { at: "G4", name: "Wasserkraftwerk", icon: "💧", area: 1 },
     { at: "H4", name: "Neue Basis", icon: "🏠", area: 1 },
-    { at: "H5", name: "Hafen der neuen Stadt", icon: "⚓", area: 1 },
+    { at: "H5", name: "Hafen-Baustelle", icon: "🏗️", area: 1, stages: [{ after: 11, name: "Hafen der neuen Stadt", icon: "⚓" }] },
     { at: "H3", name: "Container-Kolonie", icon: "🚛", area: 1,
       stages: [{ after: 11, name: "Kolonie-Siedlung", icon: "🏘️" }, { after: 13, name: "Kolonie-Dorf", icon: "🏡" }] },
     // ab Mission 11
-    { at: "I3", name: "Marktplatz", icon: "🌿", area: 2 },
+    { at: "I3", name: "Marktplatz", icon: "🛒", area: 2 },
     { at: "J3", name: "Kräuterfeld", icon: "🌱", area: 2 },
     { at: "I4", name: "Rationslager", icon: "📦", area: 2 },
     { at: "J4", name: "Außenlager", icon: "📦", area: 2 },
@@ -157,8 +158,7 @@ const GameMap = {
     { at: "A2", kind: "truemmer", from: 1,  until: 1 },
     { at: "D2", kind: "geroell",  from: 1,  until: 2 },
     { at: "I5", kind: "truemmer", from: 11, until: 12 },
-    { at: "J2", kind: "geroell",  from: 15, until: 15 },
-    { at: "I2", kind: "truemmer", from: 11, until: 16 },
+    { at: "I2", kind: "truemmer", from: 11, until: 14 },
   ],
 
   obstacleNames: { truemmer: "Trümmer", geroell: "Geröll", muell: "Müll" },
@@ -194,9 +194,9 @@ const GameMap = {
     return this.clusters[Math.floor(y / this.clusterSize) * perRow + Math.floor(x / this.clusterSize)];
   },
 
-  /* Zustand eines Clusters zu Beginn dieser Mission: "ruined", "growing", "thriving" oder "" (verändert sich nie) */
+  /* Zustand eines Clusters zu Beginn dieser Mission: "ruined", "growing" oder "thriving" */
   clusterState({ missions = [] }, mission) {
-    if (missions.length === 0) return "";
+    if (missions.length === 0) return "thriving";
     const done = missions.filter((nr) => nr < mission.nr).length;
     return done === 0 ? "ruined" : done < missions.length ? "growing" : "thriving";
   },

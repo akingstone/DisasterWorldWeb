@@ -56,7 +56,7 @@ const MissionKiRegeln = {
     { id: "KI4.2", groups: [1, 2, 3], text: "Prüft im Rationslager der Stadt (C3), mit welchen Daten die KI bisher gerechnet hat.", hint: "Mit „Prüfen“ und „Technik“, zum Beispiel von C4 aus mit Blick nach Norden.", done: (s) => MissionTools.isScanned(s, "messwert") },
     { id: "KI4.3", groups: [1, 2, 3, 4], text: (a) => `Bringt ${a.tech} Technik ins Forschungszentrum (D4) und baut sie in die Stadt-KI ein.`, hint: "Technik gibt es in der Fabrik (A2) und an der Wüsten-Station (J5). Eingebaut wird mit „Reparieren“.", done: (s) => MissionTools.built(s, "technik") > 0 },
     { id: "KI4.4", groups: [], text: "Legt gemeinsam Regeln für die Stadt-KI fest und begründet sie (ohne Würfel).", done: (s) => Boolean(s.decisions.regeln) },
-    { id: "KI4.5", groups: [1, 4], text: () => `Öffnet die Tore der Stadt für alle: ${GameMap.city.gates.map((gate) => gate.replace("|", " und ")).join(", ")} (Funksignal).`, hint: "Der Roboter steht auf einem der beiden Felder am Tor.", done: (s) => MissionTools.built(s, "tor") >= GameMap.city.gates.length },
+    { id: "KI4.5", groups: [1, 4], text: () => `Öffnet die Tore der Stadt für alle: ${GameMap.city.gates.map((gate) => gate.replace("|", " und ")).join(", ")} (Funksignal).`, hint: "Der Roboter steht auf einem der beiden Felder am Tor und schaut hindurch.", done: (s) => MissionTools.built(s, "tor") >= GameMap.city.gates.length },
   ],
   plan(s) {
     const { delivered, built, builtAt, repeat, carry, face, build } = MissionTools;

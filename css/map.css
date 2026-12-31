@@ -1,14 +1,14 @@
 /* Weltkarte (SVG) */
 
 /* ---------- Cluster und Leitungen ---------- */
-.cluster { fill: #fbf8f1; stroke: #a99c86; stroke-width: 1.5; }
-/* Alle 4 Felder eines Clusters wechseln ihr Aussehen gemeinsam */
-.cluster.ruined { fill: #cfc6b8; stroke: #6d6253; stroke-dasharray: 5 4; }
-.cluster.growing { fill: #f7efc9; stroke: #a99c5a; }
-.cluster.thriving { fill: #d3f0d2; stroke: #2e8b57; stroke-width: 2.5; }
-.tile.ruined { filter: saturate(.3) brightness(.86); }
-.tile.growing { filter: saturate(.75) brightness(.97); }
-.tile.thriving { filter: saturate(1.35) brightness(1.06); }
+/* Die Farben der Felder stehen in js/ui/world-look.js. Hier steht nur der Rahmen um die 4 Felder. */
+.cluster { stroke-width: 1.5; }
+.cluster.ruined { stroke: #6d6253; stroke-dasharray: 5 4; }
+.cluster.growing { stroke: #a9a18f; }
+.cluster.thriving { stroke: #2e8b57; stroke-width: 2.5; }
+.crack { fill: none; stroke: #4a4138; stroke-width: .6; stroke-opacity: .7; stroke-linejoin: bevel; pointer-events: none; }
+.slick { fill: #4b5742; fill-opacity: .35; pointer-events: none; }
+.life { text-anchor: middle; pointer-events: none; }
 .line-edge { stroke: #1f2a33; stroke-width: 8; stroke-linecap: round; }
 .line-core { stroke-width: 5; stroke-linecap: round; }
 .wasser .line-core { stroke: #35a7f0; }
@@ -19,7 +19,7 @@
 .strom.off .line-core { stroke: #a87900; }
 
 /* ---------- Sichere Stadt: Kuppel, Mauer und Tore ---------- */
-.dome { fill: rgba(120,190,230,.22); pointer-events: none; }
+.dome { fill: rgba(120,190,230,.1); pointer-events: none; }
 .wall { stroke: #3d3a45; stroke-width: 9; stroke-linecap: square; }
 .gate { stroke: #3fae5a; stroke-width: 9; stroke-dasharray: 9 6; }
 
@@ -29,9 +29,10 @@
 
 /* ---------- Karte (SVG) ---------- */
 .axis { font-size: 17px; font-weight: 700; fill: #6b6257; text-anchor: middle; }
-.glyph { font-size: 12px; text-anchor: middle; pointer-events: none; }
+.glyph { font-size: 12px; fill: rgba(0,0,0,.35); text-anchor: middle; pointer-events: none; }
 .cellname { font-size: 11px; font-weight: 600; fill: rgba(0,0,0,.6); pointer-events: none; }
 .st-icon { font-size: 24px; text-anchor: middle; pointer-events: none; }
+.st-icon.ruined { opacity: .7; }
 .st-label { font-size: 11.5px; font-weight: 700; text-anchor: middle; fill: #1f2a33; paint-order: stroke; stroke: rgba(255,255,255,.85); stroke-width: 2.5px; pointer-events: none; }
 .base-frame { fill: #bfe3cd; stroke: #2e8b57; stroke-width: 3; }
 .site-open { fill: none; stroke: var(--err); stroke-width: 2.5; stroke-dasharray: 6 4; }
@@ -51,3 +52,12 @@
 .robot-nose { stroke: #fff; stroke-width: 2; }
 .robot-letter { font-size: 15px; font-weight: 800; fill: #fff; text-anchor: middle; }
 .robot-load { font-size: 15px; text-anchor: middle; }
+
+/* ---------- Katastrophen: heute gesperrte Felder ---------- */
+.disaster { pointer-events: none; }
+.disaster rect { stroke-width: 3.5; fill-opacity: .88; }
+.disaster.hitze rect { fill: #ffb27a; stroke: #c43c00; }
+.disaster.flut rect { fill: #7cc4f2; stroke: #0b5a94; }
+.disaster.sturm rect { fill: #c3bdd6; stroke: #4b3f72; }
+.disaster text { font-size: 30px; text-anchor: middle; }
+.disaster .disaster-label { font-size: 11.5px; font-weight: 800; fill: #1f2a33; }

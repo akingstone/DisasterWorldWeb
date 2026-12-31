@@ -7,7 +7,7 @@ und der Roboter fährt Schritt für Schritt über die Weltkarte. Jede Mission ge
 
 Die iPad-Version zum Brettspiel liegt im Repository `DisasterWorldAR`.
 
-**Stand:** Alle 20 Missionen in 4 Kapiteln und 6 Tutorials sind in 2D spielbar, mit 3 bis 6 Robotern, die eine Person nacheinander steuert.
+**Stand:** Alle 20 Missionen in 4 Kapiteln und 7 Tutorials sind in 2D spielbar, mit 3 bis 6 Robotern, die eine Person nacheinander steuert.
 Später kommen Mehrspieler mit Lobby, 3D-Karte und AR dazu. Missionsplan: [docs/missionen.md](docs/missionen.md),
 Regeln und Annahmen im Code: [docs/regeln.md](docs/regeln.md).
 
@@ -22,8 +22,9 @@ Online über den Link oben oder ohne Internet: `index.html` doppelklicken. Es br
 - Vor jedem Kapitel fragt das Spiel, ob ihr das passende **Tutorial** spielen möchtet.
 - Oben stehen Karte und Mission, darunter Programmierraster und Code-Würfel. Roboter-Status und Protokoll stehen unter der Karte.
 - Eine Mauer umgibt die sichere Stadt. Hinein und hinaus geht es nur durch die beiden grünen Tore. Mit einem Menschen oder Tier an Bord geht es außen herum.
-- Prüfen und Bergen wirken auf das Feld oder die Leitung direkt vor dem Roboter (auf der Karte gelb), Bau-Würfel auf das Feld, auf dem er steht.
+- Prüfen und Bergen wirken auf das Feld oder die Leitung direkt vor dem Roboter (auf der Karte gelb), Bau-Würfel auf das Feld, auf dem er steht. Leitungen zwischen zwei Feldern baut und repariert er mit Blick zum anderen Feld.
 - Code-Würfel von rechts ins Programmierraster ziehen oder antippen.
+- Bei 3, 6 und 9 Uhr löst die **Katastrophen-Uhr** eine Katastrophe aus. Sie sperrt einen Tag lang Felder. Unter **Einstellungen** lässt sich das mit jeder Mission direkt testen.
 - Züge lassen sich nicht zurücknehmen, damit die Katastrophen-Uhr zählt.
 - **Lösungsvorschlag** legt ein mögliches Programm für den gewählten Roboter ins Raster und kostet ihn Energie.
   Jeder weitere Vorschlag in derselben Mission wird teurer, bis zu einer Obergrenze. Folgen alle nur den Vorschlägen, dauert die Mission einen Tag länger.
@@ -47,6 +48,7 @@ Online über den Link oben oder ohne Internet: `index.html` doppelklicken. Es br
 | `js/shared/missions/` | Eine Datei pro Mission |
 | `js/shared/mission-tools.js` | Kleine Helfer für die Missionsdateien |
 | `js/shared/engine.js` | Spielzustand, Ereignisse, Bewegung, Bedingungen, Schleifen |
+| `js/shared/disasters.js` | Katastrophen bei 3, 6 und 9 Uhr |
 | `js/shared/actions.js` | Aktionen, Bauen und Teamregeln |
 | `js/shared/planner.js` | Sucht einen Lösungsweg (für Lösungsvorschlag und Tests) |
 | **`js/`** | **Die Webseite** |
@@ -82,7 +84,7 @@ Mit installiertem Node.js im Projektordner:
 node --test tests/
 ```
 
-Sie prüfen die Regeln und für jede Mission mit 3 bis 6 Robotern, dass sie an einem Tag lösbar ist, dass alle mithelfen und dass ein Roboter allein sie nicht schafft.
+Sie prüfen die Regeln und für jede Mission mit 3 bis 6 Robotern, dass sie an einem Tag lösbar ist, dass alle mithelfen und dass ein Roboter allein sie nicht schafft. Auch mit einer Katastrophe am ersten Tag muss jede Mission zu schaffen sein.
 Das dauert zwei bis drei Minuten.
 Eine Tabelle zeigt, wie viel Energie dabei übrig bleibt.
 

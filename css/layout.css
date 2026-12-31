@@ -17,6 +17,8 @@
 .points .hud-label { grid-column: 1 / -1; }
 .clock-bar { display: flex; gap: 2px; margin-top: 3px; }
 .hour { width: 11px; height: 8px; border-radius: 2px; border: 1px solid rgba(255,255,255,.55); }
+.hour.danger { border: 2px solid #fff; }
+.clock-next { display: block; min-height: 15px; font-size: 12px; white-space: nowrap; }
 .hour.on.low { background: #7bc67b; }
 .hour.on.middle { background: #ffc44d; }
 .hour.on.high { background: #ff7a66; }

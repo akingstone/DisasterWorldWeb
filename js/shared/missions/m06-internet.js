@@ -30,7 +30,7 @@ const MissionInternet = {
       done: (s) => MissionTools.delivered(s, "A4", "technik") >= s.amounts.parts },
     { id: "6.2", groups: [1, 4], text: "Repariert den Sendemast (A4).", hint: "Der Roboter steht dafür auf A4.", done: (s) => MissionTools.built(s, "sendemast") > 0 },
     { id: "6.3", groups: [1, 2, 3, 4, 5], text: (a) => `Prüft ${a.places} Orte: ${MissionInternet.places.slice(0, a.places).map(({ at, name }) => `${name} (${at})`).join(", ")}. Wenn dort eine Störung liegt, repariert sie, sonst fahrt weiter.`,
-      hint: "Mit „Prüfen“ und „Technik“. Geprüft wird von davor, repariert auf dem Feld: Prüfen, Technik, Vorwärts, Wenn, Gefunden?, Dann, Reparieren, Ende.", done: (s) => MissionTools.isHandled(s, "stoerung") },
+      hint: "Stellt den Roboter vor den Ort: Wenn, Prüfen, Technik, Gefunden?, Dann, Vorwärts, Reparieren, Ende. Repariert wird auf dem Feld, deshalb fährt er erst vor.", done: (s) => MissionTools.isHandled(s, "stoerung") },
     { id: "6.4", groups: [1, 4], text: (a) => `Sendet von der Schule (B4)${a.messages > 1 ? " und von der Flüchtlings-Siedlung (F4)" : ""} eine Testnachricht (Funksignal).`, done: (s) => MissionTools.built(s, "testnachricht") >= s.amounts.messages },
   ],
   plan(s) {

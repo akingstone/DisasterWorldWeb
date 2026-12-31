@@ -60,12 +60,12 @@ const MissionTools = {
   /* Etwas bauen, dort wo man dafür stehen muss: build("A2", "reparieren"), build("C2|D2", "leitung") */
   build: (at, ...commands) => ({ steps: [[`+${at}`, ...commands]] }),
 
-  /* Prüfen und nur bei einem Fund bauen. Mehrere Felder in einer Reihe gehen in einem Zug.
-     Geprüft wird von davor, gebaut auf dem Feld, deshalb fährt der Roboter dazwischen vor.
+  /* Prüfen und nur bei einem Fund bauen: Wenn Prüfen Technik Gefunden? Dann … Ende. Mehrere Stellen in einer Reihe gehen in einem Zug.
+     Geprüft wird von davor, gebaut auf dem Feld, deshalb fährt der Roboter im Dann-Teil erst vor.
      Bei Leitungen und auf dem Wasser bleibt er stehen. */
   checkAndDo(s, sites, what, command) {
     const canEnter = (at) => !GameMap.isLine(at) && Engine.isDrivable(s, at);
-    return { steps: [sites].flat().map((at) => [`>${at}`, `pruefen ${what}`, ...(canEnter(at) ? ["vor"] : []), "wenn gefunden dann", command, "ende"]) };
+    return { steps: [sites].flat().map((at) => [`>${at}`, `wenn pruefen ${what} gefunden dann`, ...(canEnter(at) ? ["vor"] : []), command, "ende"]) };
   },
 
   /* Das Hindernis auf dem Feld "at" räumen, der Roboter steht davor */

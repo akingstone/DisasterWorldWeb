@@ -10,12 +10,14 @@ const Panels = {
 
   /* ---------- Kopfzeile ---------- */
   drawClock() {
-    const { clock, rules } = Game.state;
+    const { clock, rules, nextDisaster } = Game.state;
     $("clockText").textContent = rules.clockOn ? `${clock} von ${Rules.midnight} Uhr` : "aus";
+    const next = Disasters.byId(nextDisaster) || Disasters.list.find(({ hour }) => hour > clock);
+    $("clockNext").textContent = !rules.clockOn ? "" : !next ? `🕛 Um ${Rules.midnight} Uhr ist es zu spät` : `${next.icon} ${next.name} ${nextDisaster ? "kommt morgen früh!" : `ab ${next.hour} Uhr`}`;
     $("clockBar").innerHTML = "";
     for (let hour = 1; hour <= Rules.midnight; hour++) {
       const level = hour <= 4 ? "low" : hour <= 8 ? "middle" : "high";
-      createElement("span", { class: `hour ${level}${hour <= clock && rules.clockOn ? " on" : ""}` }, $("clockBar"));
+      createElement("span", { class: `hour ${level}${hour <= clock && rules.clockOn ? " on" : ""}${Disasters.list.some((d) => d.hour === hour) ? " danger" : ""}` }, $("clockBar"));
     }
   },
 
@@ -44,6 +46,7 @@ const Panels = {
     const place = Game.isTest() ? "Testmission" : `${Game.isTutorial() ? "Tutorial" : `Kapitel ${mission.chapter}`} · Mission ${run.missions.indexOf(mission.id) + 1} von ${run.missions.length}`;
     $("missionBadge").textContent = place + (mission.sdg ? ` · SDG ${mission.sdg.nr} ${mission.sdg.name}` : "");
     $("dayText").textContent = `Tag ${state.day}`;
+    this.drawDisaster();
     $("missionTitle").textContent = `${Missions.label(mission)} ${mission.title}`;
     $("story").textContent = mission.story;
     $("reward").textContent = mission.reward;
@@ -60,6 +63,27 @@ const Panels = {
     const rules = Missions.teamRules(state);
     $("teamRules").innerHTML = rules.map((rule) => `<li>${rule}</li>`).join("");
     $("teamBox").hidden = rules.length === 0;
+  },
+
+  /* Die Katastrophe von heute, solange sie dauert */
+  drawDisaster() {
+    const { disaster } = Game.state;
+    $("disasterText").hidden = !disaster;
+    if (!disaster) return;
+    const { icon, name } = Disasters.byId(disaster.id);
+    $("disasterText").innerHTML = `${icon} <strong>${name}:</strong> ${Disasters.text(Game.state)}`;
+  },
+
+  /* Ereigniskarte am Morgen */
+  showDisaster() {
+    const { icon, name, level, hour, story } = Disasters.byId(Game.state.disaster.id);
+    $("disasterBody").innerHTML =
+      `<p class="disaster-icon" aria-hidden="true">${icon}</p>
+       <h2>${name}</h2>
+       <p class="muted">Katastrophen-Uhr ab ${hour} Uhr · ${level}</p>
+       <p>${story}</p>
+       <p><strong>${Disasters.text(Game.state)}</strong></p>`;
+    if (!$("disasterDialog").open) $("disasterDialog").showModal();
   },
 
   /* Kleine Zeichen: Diese Würfelgruppen helfen bei der Aufgabe */
@@ -143,11 +167,15 @@ const Panels = {
     const better = state.status === "won" ? GameMap.improvedBy(mission) : [];
     const betterText = better.length ? `<p class="gain">🌱 Die Welt wird besser: ${better.map((name) => `„${name}“`).join(", ")}. Seht es euch auf der Karte an.</p>` : "";
 
+    const coming = !Game.isTest() && run.status === "playing" && Disasters.byId(run.disaster);
+    const comingText = coming ? `<p class="saved">${coming.icon} Die Uhr steht auf ${state.clock}. Die nächste Mission beginnt mit einer Katastrophe: <strong>${coming.name}</strong>.</p>` : "";
+
     $("resultBody").innerHTML =
       `<h2>${titles[state.status]}</h2>
        ${state.status === "won" ? `<p>${mission.reward}</p>${betterText}` : openList}
        <p class="gain">+${result.solved} Gruppenpunkte. ${Game.isTest() || Game.isTutorial() ? "Übungen zählen nicht für ein Kapitel." : `Stand im Kapitel: <strong>${points}</strong> = ${this.binaryText(points)}`}</p>
        ${this.savedText(state)}
+       ${comingText}
        <p class="muted">Tage: ${state.day}. Aktionen: ${actions}.</p>
        <div class="fact"><strong>Wusstest du?</strong> ${mission.fact}</div>`;
     const isLastExercise = Game.isTutorial() && run.status === "done";

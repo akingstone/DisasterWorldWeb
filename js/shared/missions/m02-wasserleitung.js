@@ -28,7 +28,7 @@ const MissionWasserleitung = {
       done: (s) => MissionTools.isScanned(s, "leck") },
     { id: "2.3", groups: [1, 2, 3], text: (a) => `Holt ${a.leaks} Rohrstücke aus der Fabrik (A2) und bringt sie neben die Lecks (C2 und C1).`, hint: "Rohrstücke gehören zu „Material“.",
       done: (s) => MissionTools.delivered(s, "C2", "rohr") + MissionTools.delivered(s, "C1", "rohr") >= s.amounts.leaks },
-    { id: "2.4", groups: [1, 4], text: "Setzt an jedem Leck ein Rohrstück ein.", hint: "„Reparieren“ oder „Leitung bauen“. Der Roboter steht neben der Leitung, zum Beispiel auf C2 oder C1.",
+    { id: "2.4", groups: [1, 4], text: "Setzt an jedem Leck ein Rohrstück ein.", hint: "„Reparieren“ oder „Leitung bauen“. Der Roboter steht neben der Leitung und schaut hin, zum Beispiel auf C2 oder C1 nach Osten.",
       done: (s) => MissionTools.isHandled(s, "leck") },
     { id: "2.5", groups: [1, 2, 3], text: (a) => `Bringt den Arbeitern (B2) ${a.water} Wasser von der Quelle (D1).`, hint: "Wasser schöpft man vom Ufer aus: Der Roboter steht auf C1 oder D2.",
       done: (s) => MissionTools.delivered(s, "B2", "wasser") >= s.amounts.water },

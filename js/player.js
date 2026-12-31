@@ -37,6 +37,16 @@ const Player = {
     Panels.log(status === "lost" ? `Nacht.${clockText}` : `Nacht.${clockText} Tag ${day} beginnt, jeder Roboter bekommt ${Rules.energyPerDay} Energie.${bonus.length ? ` Für gesparte Würfel gibt es mehr: ${bonus.join(", ")}.` : ""}`);
     App.redraw();
     this.showEndIfOver();
+    this.showDisaster();
+  },
+
+  /* Morgens: Ist eine Katastrophe ausgebrochen? */
+  showDisaster() {
+    const { disaster, status } = Game.state;
+    if (!disaster || status !== "playing") return;
+    const { icon, name } = Disasters.byId(disaster.id);
+    Panels.log(`${icon} <strong>${name}!</strong> ${Disasters.text(Game.state)}`, "err");
+    Panels.showDisaster();
   },
 
   finish() {
@@ -110,7 +120,8 @@ const Player = {
   doStep() {
     const { state } = Game;
     const code = state.turn.program[state.turn.next];
-    MapView.showFocus(Actions.targetOf(state, Game.robot(), Commands.key(code)));
+    const isQuestion = Commands.key(code) === "wenn";                      // „Wenn Prüfen …“: Es zählt, wohin geprüft wird
+    MapView.showFocus(Actions.targetOf(state, Game.robot(), Commands.key(isQuestion ? state.turn.program[state.turn.next + 1] : code)));
     const result = Engine.stepTurn(state);
     this.results[result.index] = result;
 

@@ -180,3 +180,6 @@
   .program-head { gap: 4px; }
   .program-head h2 { font-size: 13px; }
 }
+
+/* ---------- Katastrophe von heute, oben in der Missionskarte ---------- */
+.disaster-text { margin: 8px 0; padding: 8px 12px; background: #ffe3d3; border-left: 5px solid #c43c00; border-radius: 8px; line-height: 1.35; }

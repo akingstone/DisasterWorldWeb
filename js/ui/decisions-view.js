@@ -1,4 +1,4 @@
-/* Entscheidungen ohne Würfel: Reihenfolge wählen (7.4), Angebote lesen (10.4), Plan prüfen (14.2),
+/* Entscheidungen ohne Würfel: Reihenfolge wählen (7.4), Angebote lesen (10.4), Plan prüfen (15.2),
    Felder wählen (17.1), Präsentation bestätigen (17.5), Antworten und Regeln der KI ankreuzen (KI 1 und KI 4). */
 const DecisionsView = {
 

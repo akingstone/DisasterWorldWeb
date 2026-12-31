@@ -1,6 +1,6 @@
 const MissionDeiche = {
   id: "m09", nr: 9, chapter: 3, area: 1, title: "Deiche bauen und Tiere schützen", sdg: { nr: 15, name: "Leben an Land" },
-  story: "Das Hochwasser hat die Küste aufgeweicht. Viele Tiere haben ihren Lebensraum verloren und irren umher.",
+  story: "Das Hochwasser hat die Küste aufgeweicht und Schmutz in den Stausee gespült. Viele Tiere haben ihren Lebensraum verloren und irren umher.",
   reward: "Die Küste ist sicher und das Schutzgebiet wächst.",
   amounts: { dikes: [2, 2, 2, 3, 3], animals: [1, 1, 2, 2, 2], trees: [2, 2, 3, 3, 3] },
   coast: ["D5", "E5", "F5"],               // drei Abschnitte in einer Reihe
@@ -9,7 +9,7 @@ const MissionDeiche = {
   setup(a, random) {
     const damaged = MissionTools.pick(this.coast, a.dikes, random);
     return {
-      sources: [{ at: "C2", kind: "baumaterial" }],
+      sources: [{ at: "C5", kind: "baumaterial" }],
       targets: [
         { at: "C5", kind: "muell" },
         { at: "E3", kind: "tier", amount: a.animals },
@@ -31,7 +31,7 @@ const MissionDeiche = {
       done: (s) => MissionTools.isFree(s, "D5") },
     { id: "9.2", groups: [1, 2, 3, 6], text: "Prüft die 3 Küstenabschnitte D5, E5 und F5 (3× wiederholen: prüfen, vor).",
       hint: "Mit „Prüfen“ und „Material“. Startet auf C5 mit Blick nach Osten.", done: (s) => s.markers.every((m) => m.scanned) },
-    { id: "9.3", groups: [1, 2, 3, 4], text: (a) => `${a.dikes} Abschnitte sind beschädigt. Bringt je 1 Baumaterial vom Bauhof (C2) dorthin und baut Deiche.`,
+    { id: "9.3", groups: [1, 2, 3, 4], text: (a) => `${a.dikes} Abschnitte sind beschädigt. Bringt je 1 Baumaterial aus der Recyclinganlage (C5) dorthin und baut Deiche.`,
       hint: "Zum Bauen steht ein anderer Roboter auf dem Abschnitt und nimmt „Gebäude“.", done: (s) => MissionTools.isHandled(s, "schaden") },
     { id: "9.4", groups: [1, 2, 3], text: (a) => `Scannt nach Tieren, und zwar auf ${MissionDeiche.spots.slice(0, a.animals).join(", ")}. Andere Roboter bringen ${a.animals > 1 ? `die ${a.animals} Tiere` : "das Tier"} ins Schutzgebiet (E3).`,
       hint: "Der 12-seitige Würfel legt fest, wo das Tier ist. Danach „Retten“ und „Tier“. Mit einem Tier an Bord lassen die Stadttore den Roboter nicht durch, er muss außen um die Stadt herum.", done: (s) => MissionTools.delivered(s, "E3", "tier") >= s.amounts.animals },
@@ -44,7 +44,7 @@ const MissionDeiche = {
     jobs.push(...s.markers.filter((m) => !m.scanned).map((m) => face(m.at, "pruefen material")));
     jobs.push(...s.searches.filter((search) => !search.done).map((search) => act(search.at, "scannen tier")));
     for (const m of s.markers.filter((marker) => marker.scanned && marker.hit && marker.amount > 0)) {
-      if (!delivered(s, m.at, "baumaterial")) jobs.push(carry("C2", m.at, "material"));
+      if (!delivered(s, m.at, "baumaterial")) jobs.push(carry("C5", m.at, "material"));
       jobs.push(build(m.at, "gebaeude"));
     }
     jobs.push(...rescue(s, "tier", "E3"));

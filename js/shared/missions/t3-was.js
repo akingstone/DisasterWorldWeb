@@ -1,7 +1,7 @@
 const TutorialWas = {
   id: "t3", nr: 0, label: "T3", chapter: 0, area: 0, dice: [1, 2, 3], newDice: 3, title: "Vorräte holen: der Was-Würfel", sdg: null,
   supplies: [
-    { at: "E4", kind: "nahrung", text: "Nahrung aus dem Rationslager (E4, Würfel „Pflanze“)" },
+    { at: "C3", kind: "nahrung", text: "Nahrung aus dem Rationslager der Stadt (C3, Würfel „Pflanze“)" },
     { at: "C5", kind: "baumaterial", text: "Baumaterial aus der Recyclinganlage (C5, Würfel „Material“)" },
     { at: "D1", kind: "wasser", shore: ["C1", "D2"], text: "Wasser von der Quelle (D1, schöpfen auf C1 oder D2)" },
     { at: "A2", kind: "technik", text: "Technik aus der Fabrik (A2)" },

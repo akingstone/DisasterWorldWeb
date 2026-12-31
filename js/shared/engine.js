@@ -22,11 +22,12 @@ const Engine = {
   maxSteps: 2000,        // Sicherung gegen riesige verschachtelte Schleifen
 
   /* ---------- Neues Spiel ----------
-     options: { missionId, robots: [Nummern aus Heroes], seed, rules, clock, bonus: [zusätzliche Energie je Roboter] } */
+     options: { missionId, robots: [Nummern aus Heroes], seed, rules, clock, bonus: [zusätzliche Energie je Roboter],
+                 disaster: Katastrophe am ersten Tag, siehe disasters.js } */
   createState(options) {
     const mission = Missions.byId(options.missionId);
     const rules = { ...Rules.defaults, ...options.rules };
-    if (rules.maxDice === Rules.diceByMission) rules.maxDice = mission.maxDice || 0;
+    if (rules.maxDice === Rules.diceByChapter) rules.maxDice = (Missions.chapter(mission.chapter) || {}).maxDice || 0;      // Tutorial: keine Grenze
     const count = options.robots.length;
     const base = GameMap.areas[mission.area].bases[0];
     const state = {
@@ -58,6 +59,8 @@ const Engine = {
       stock: {},                        // Gruppenvorrat
       built: [],                        // { id, at }
       decisions: {},
+      disaster: null,                   // Katastrophe von heute, siehe disasters.js
+      nextDisaster: options.disaster || null,
       tasks: {},                        // "1.1" → erledigt?
       turn: null,                       // laufender Zug
       stats: {
@@ -82,6 +85,7 @@ const Engine = {
     if (mission.chapter === 2 && rules.openMarkers) {
       for (const marker of state.markers) if (marker.mayBeOpen) marker.open = true;
     }
+    Disasters.startDay(state);
     this.checkTasks(state);
     return state;
   },
@@ -171,7 +175,8 @@ const Engine = {
     return null;
   },
 
-  /* Nacht: Offene Aufgaben stellen die Uhr vor, danach gibt es neue Energie, und die Teamregeln beginnen von vorn. */
+  /* Nacht: Offene Aufgaben stellen die Uhr vor, danach gibt es neue Energie, die Teamregeln beginnen von vorn,
+     und am Morgen bricht vielleicht eine Katastrophe aus. */
   endDay(state) {
     this.advanceClock(state, this.nightHours(state));
     if (state.status === "lost") return null;
@@ -183,6 +188,7 @@ const Engine = {
       robot.trail = [robot.at];
     }
     Actions.forgetTeamwork(state);
+    Disasters.startDay(state);
     return null;
   },
 
@@ -199,7 +205,9 @@ const Engine = {
 
   advanceClock(state, hours) {
     if (!state.rules.clockOn) return;
-    state.clock = Math.min(Rules.midnight, state.clock + hours);
+    const before = state.clock;
+    state.clock = Math.min(Rules.midnight, before + hours);
+    Disasters.announce(state, before, state.clock);
     if (state.clock >= Rules.midnight) state.status = "lost";
   },
 
@@ -244,7 +252,7 @@ const Engine = {
     return null;
   },
 
-  /* Führt genau einen Befehl aus. Er besteht aus 1 bis 4 Würfeln (size).
+  /* Führt genau einen Befehl aus. Er besteht aus 1 bis 6 Würfeln (size), „Wenn“ zum Beispiel reicht bis „Dann“.
      Ergebnis: { index, size, code, ok, msg, cost, outage } */
   stepTurn(state) {
     const { turn } = state;
@@ -258,7 +266,7 @@ const Engine = {
 
     let result;
     if (turn.steps > this.maxSteps) result = { ok: false, msg: "Das Programm läuft zu lange und wird beendet.", outage: true };
-    else if (type === "condition") result = this.condition(state, index, blocks);
+    else if (type === "condition") result = this.condition(state, robot, index, size[index], blocks);
     else if (type === "loop") result = this.loop(state, index);
     else result = this.act(state, robot, code, type === "action" ? turn.program[index + 1] : null);
 
@@ -305,20 +313,25 @@ const Engine = {
   },
 
   /* ---------- Bedingungen und Schleifen ---------- */
-  condition(state, index, blocks) {
+  condition(state, robot, index, size, blocks) {
     const { turn } = state;
     const key = Commands.key(turn.program[index]);
 
     if (key === "wenn") {
-      const negated = Commands.key(turn.program[index + 2]) === "nicht";
-      const text = turn.found === null ? "Es wurde noch nichts geprüft oder gescannt."
-        : turn.found ? "Der letzte Scan hat etwas gefunden." : "Der letzte Scan hat nichts gefunden.";
-      if (Boolean(turn.found) !== negated) return this.success(`${text} Weiter bei „Dann“.`);
+      const question = turn.program.slice(index, index + size);
+      const check = this.checkIn(question);
+      const result = check ? this.act(state, robot, ...check) : this.success(turn.found === null ? "Es wurde noch nichts geprüft oder gescannt."
+        : `Beim letzten Prüfen oder Scannen wurde ${turn.found ? "etwas" : "nichts"} gefunden.`);
+      if (result.outage) return result;
+      const negated = question.some((code) => Commands.key(code) === "nicht");
       const { otherwise, end } = blocks[index];
-      const { size } = Commands.parse(turn.program);
-      this.countSkipped(state, index + size[index], otherwise >= 0 ? otherwise : end);
-      turn.next = (otherwise >= 0 ? otherwise : end) + 1;
-      return this.success(`${text} Weiter ${otherwise >= 0 ? "bei „Sonst“" : "nach „Ende“"}.`);
+      let place = "bei „Dann“";
+      if (Boolean(turn.found) === negated) {
+        this.countSkipped(state, index + size, otherwise >= 0 ? otherwise : end);
+        turn.next = (otherwise >= 0 ? otherwise : end) + 1;
+        place = otherwise >= 0 ? "bei „Sonst“" : "nach „Ende“";
+      }
+      return { ...result, msg: `${result.msg} Weiter ${place}.` };
     }
     if (key === "sonst") {
       // Hierher kommt nur, wer den Dann-Teil ausgeführt hat: „Sonst“ überspringen
@@ -330,6 +343,11 @@ const Engine = {
     return this.success("Die Bedingung ist zu Ende.");
   },
 
+  /* Das Prüfen oder Scannen in der Frage hinter „Wenn“: [Aktions-Würfel, Was-Würfel] oder null */
+  checkIn(question) {
+    return question.length > 1 && Commands.type(question[1]) === "action" ? question.slice(1, 3) : null;
+  },
+
   /* Für die Auswertung: So viel Energie hätte der übersprungene Teil gekostet */
   countSkipped(state, from, to) {
     if (state.turn.found === null) return;
@@ -339,7 +357,11 @@ const Engine = {
 
   /* So viel Energie braucht ein Programm höchstens (Dann- und Sonst-Teil zählen beide) */
   programCost(program, rules, hero) {
-    return this.sumCommands(program, (code, size, index) => Rules.energyCost(code, rules, hero, size === 2 ? program[index + 1] : null));
+    return this.sumCommands(program, (code, size, index) => {
+      const command = program.slice(index, index + size);
+      const [action, object] = (Commands.key(code) === "wenn" && this.checkIn(command)) || command;
+      return Rules.energyCost(action, rules, hero, object);
+    });
   },
 
   /* Zählt value(code, size, index) für jeden Befehl zusammen, in Schleifen so oft, wie sie sich wiederholen */
@@ -428,7 +450,7 @@ const Engine = {
   drive(state, robot, distance) {
     for (let moved = 0; moved < distance; moved++) {
       const front = this.fieldInFront(robot);
-      const problem = this.whyBlocked(state, robot, front);
+      const problem = this.whyBlocked(state, robot, front, distance === 2 && moved === 0) || this.whyNotAcross(state, robot, front);
       if (problem) {
         return this.fail(`Weg blockiert: Vor dem Roboter liegt ${problem}. ` +
           `${moved ? `Nur ${moved} Feld gefahren, der` : "Der"} Roboter bleibt auf ${robot.at}.`);
@@ -469,18 +491,33 @@ const Engine = {
     return state.obstacles.find((obstacle) => obstacle.at === field);
   },
 
-  /* Grund, warum dieser Roboter ein Feld nicht betreten darf, oder null */
-  whyBlocked(state, robot, field) {
+  /* Grund, warum dieser Roboter ein Feld nicht betreten darf, oder null. passing = er fährt mit „Zwei Felder“ gleich weiter */
+  whyBlocked(state, robot, field, passing = false) {
     if (!field) return this.nextField(robot) ? "die Stadtmauer. Hinein und hinaus geht es nur durch die Tore" : "der Rand der Karte";
     const { x, y } = GameMap.toPosition(field);
     if (!GameMap.isInArea(x, y, this.mission(state).area)) return "der Rand der Karte";
     if (this.isGateClosed(state, robot, field)) return `ein Stadttor. ${this.gateText.slice(0, -1)}`;
     const hero = state.rules.abilities ? Heroes[robot.hero] : {};
+    const disaster = Disasters.at(state, field);
+    if (disaster) {
+      const canCross = hero.flies || (hero.enters || "").includes(disaster.terrain);
+      if (canCross && passing) return null;
+      return `${disaster.block} auf ${field}. ${canCross ? `${hero.name} darf dort nicht anhalten, kommt aber mit „Zwei Felder“ darüber` : "Das Feld ist heute gesperrt"}`;
+    }
     if (hero.flies) return null;
     const terrain = GameMap.terrainAt(x, y);
     if (!this.isDrivable(state, field) && !(hero.enters || "").includes(terrain)) return `${GameMap.terrainNames[terrain]} auf ${field}`;
     const obstacle = this.obstacleAt(state, field);
     return obstacle ? `${GameMap.obstacleNames[obstacle.kind]} auf ${field}` : null;
+  },
+
+  /* Über ein gesperrtes Feld geht es nur in einem Zug: Ist auch das Feld dahinter nicht frei, bleibt der Roboter davor stehen. */
+  whyNotAcross(state, robot, field) {
+    const disaster = Disasters.at(state, field);
+    if (!disaster) return null;
+    const above = { ...robot, at: field };
+    const problem = this.whyBlocked(state, above, this.fieldInFront(above));
+    return problem && `${disaster.block} auf ${field}. Dort darf niemand anhalten, und dahinter liegt ${problem}`;
   },
 
   gateText: "Mit einem Menschen oder Tier lässt es niemanden durch, fahrt außen um die Stadt herum.",
@@ -506,7 +543,7 @@ const Engine = {
 
   /* Kann man dieses Feld nur mit einer Fähigkeit betreten? */
   needsAbility(state, field) {
-    return !this.isDrivable(state, field) || Boolean(this.obstacleAt(state, field));
+    return !this.isDrivable(state, field) || Boolean(this.obstacleAt(state, field) || Disasters.at(state, field));
   },
 
   /* Kim landet nur auf freien Feldern: sonst zurück zum letzten freien Feld. */

@@ -3,7 +3,6 @@ const MissionBegruenen = {
   story: "Zwischen den Containern staut sich die Hitze. Bäume und Wasser sollen die Stadt kühlen.",
   reward: "Die neue Stadt wird grün. Hitzewellen schaden ihr nicht mehr. Die Roboter werden aufgewertet und tragen ab jetzt 2 Ressourcen.",
   amounts: { trees: [4, 4, 4, 5, 5], water: [2, 2, 3, 3, 3], pipes: [2, 2, 3, 3, 4], coolRooms: [0, 0, 0, 0, 1] },
-  maxDice: 28,
   fields: ["I3", "J3", "J4", "I4", "H3"],     // erst das Quadrat, dann die Kolonie
   pipes: ["H3|H4", "I3|I4", "J3|J4", "H3|I3"],
   setup(a) {
@@ -27,7 +26,7 @@ const MissionBegruenen = {
     { id: "13.3", groups: [1, 2, 3, 6], text: (a) => `Gießt die Bäume: Bringt ${a.water}-mal Wasser vom Hafen (H5) zum Marktplatz (I3).`, hint: "„Sammeln“ und „Wasser“, dann „Abladen“ und „Wasser“.",
       done: (s) => MissionTools.delivered(s, "I3", "wasser") >= s.amounts.water },
     { id: "13.4", groups: [1, 4], text: (a) => `Verlegt ${a.pipes} Stücke Wasserleitung, jeweils im Abstand zwischen zwei Feldern: ${MissionBegruenen.pipes.slice(0, a.pipes).map((site) => site.replace("|", " und ")).join(", ")}${a.coolRooms ? ". Baut dazu einen Kühlraum für heiße Tage (H3)" : ""}.`,
-      hint: "„Leitung bauen“ auf einem der beiden Felder daneben, zum Beispiel auf H4 und I4.", done: (s) => MissionTools.built(s, "wasserleitung") >= s.amounts.pipes && MissionTools.built(s, "kuehlraum") >= s.amounts.coolRooms },
+      hint: "Für „Leitung bauen“ steht der Roboter auf einem der beiden Felder und schaut zum anderen, zum Beispiel auf H4 nach Norden.", done: (s) => MissionTools.built(s, "wasserleitung") >= s.amounts.pipes && MissionTools.built(s, "kuehlraum") >= s.amounts.coolRooms },
   ],
   plan(s) {
     const { delivered, built, builtAt, repeat, carry, build } = MissionTools;

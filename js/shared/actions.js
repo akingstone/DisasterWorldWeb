@@ -1,15 +1,15 @@
 /* Was die blauen Aktions-Würfel und die Bau-Würfel tun. Was wo möglich ist, legt jede Mission in setup() fest:
 
    Nur Prüfen und Bergen wirken auf das, was direkt VOR dem Roboter liegt, also auf das nächste Feld
-   oder die Leitung dazwischen. Alles andere, auch jeder Bau-Würfel, gehört zu dem Feld, auf dem der Roboter steht
-   (Ausnahmen für Leitungen, Fluss und Meer: siehe isAtSite).
+   oder die Leitung dazwischen. Alles andere gehört zu dem Feld, auf dem der Roboter steht. Auch die Bau-Würfel,
+   außer bei allem, was zwischen zwei Feldern liegt, und auf Fluss und Meer: siehe isAtSite.
 
    sources   Hier gibt es etwas:            { at, kind, needs, shore: [Felder am Ufer] }
    targets   Hierher wird etwas gebracht:   { at, kind, amount, needs, needsText, gives }
    markers   Marker zum Prüfen:             { at, set, what, kind, hit, amount, needs, needsText }   set = gehören zusammen
    searches  Scannen mit 12-seitigem Würfel: { at, what, kind }
    builds    Hier wird gebaut:              { id, at: [Felder oder Leitungen wie "C2|D2"], line: "wasser"/"strom", sides, cost, max, needs, marker, gives, givesAmount, … }
-   limits    So viel darf jeder Roboter:    { type, what, max }
+   limits    So viel darf jeder Roboter:    { type, what, max, name oder text für die Anzeige }
 
    needs nennt, was vorher fertig sein muss: ein Bauwerk ("bruecke" oder nur auf einem Feld "gewaechshaus@B1") eine Lieferung ("B1:saatgut")
    oder eine Entscheidung ("regeln").
@@ -18,7 +18,6 @@
      - Wer etwas entdeckt, holt es nicht selbst.                       (items: notBy)
      - Wer Material bringt, baut nicht allein damit: Mindestens
        1 Teil muss ein anderer Roboter gebracht haben.                (builds: team)
-     - Wer eine Stelle prüft, baut die Leitung daneben nicht.          (builds: notChecker)
      - Wer ein Feld räumt, baut dort nicht.                            (builds: notClearer)
      - Jeder Roboter darf etwas nur so oft: holen (take), prüfen (check), räumen (clear), bauen (build).  (limits)
    Das gilt nur bis zur Nacht. Am nächsten Tag darf jeder Roboter weitermachen (forgetTeamwork). */
@@ -103,14 +102,14 @@ const Actions = {
     }
   },
 
-  /* Alle Felder, die ein Roboter ohne Fähigkeiten von der Basis aus erreicht */
-  reachableFields(state) {
-    const walker = { hero: 1, at: "", facing: "N" };   // Louis hat keine Bewegungs-Fähigkeit
-    const seen = new Set([GameMap.areas[Engine.mission(state).area].bases[0]]);
+  /* Alle Felder, die ein Roboter ohne Fähigkeiten von diesem Feld aus erreicht, sonst von der Basis aus. load = was er trägt */
+  reachableFields(state, from = GameMap.areas[Engine.mission(state).area].bases[0], load = []) {
+    const walker = { hero: 1, facing: "N" };   // Louis hat keine Bewegungs-Fähigkeit
+    const seen = new Set([from]);
     for (const field of seen) {                        // ein Set darf beim Durchlaufen wachsen
       for (const facing of Engine.directions) {
         const next = Engine.fieldInFront({ at: field, facing });
-        if (!Engine.whyBlocked(state, walker, next)) seen.add(next);
+        if (!Engine.whyBlocked(state, { ...walker, at: field, load }, next)) seen.add(next);
       }
     }
     return seen;
@@ -134,6 +133,8 @@ const Actions = {
     if (this.isInTheAir(state, robot)) return Engine.fail("Hier kann die Figur nicht landen, also auch nichts bergen.");
     const field = Engine.fieldInFront(robot);
     const obstacle = Engine.obstacleAt(state, field);
+    const disaster = Disasters.at(state, field);
+    if (disaster) return Engine.fail(`Bergen: Gegen ${disaster.block} hilft das nicht. Morgen ist das Feld wieder frei.`);
     if (!obstacle) return Engine.fail("Bergen: Direkt vor dem Roboter liegt nichts im Weg. Was auf seinem eigenen Feld liegt, kann er sammeln.");
     const name = GameMap.obstacleNames[obstacle.kind];
     if (what !== "material") return Engine.fail(`Bergen: Vor dem Roboter liegt ${name}. Das gehört zu „Material“.`);
@@ -212,8 +213,8 @@ const Actions = {
     this.removeFromLoad(robot, target.kind);
     this.add(state.delivered, key, 1);
     if (target.gives) {
-      state.items.push({ at: target.at, kind: target.gives, notBy: robot.id });
-      return Engine.success(`Gibt ${name} auf ${target.at} ab. Dafür liegt dort jetzt 1 ${Things[target.gives].name} für einen anderen Roboter.`);
+      state.items.push({ at: target.at, kind: target.gives });
+      return Engine.success(`Gibt ${name} auf ${target.at} ab. Dafür liegt dort jetzt 1 ${Things[target.gives].name} bereit.`);
     }
     (state.placed[key] = state.placed[key] || []).push(robot.id);
     return Engine.success(`Lädt ${name} auf ${target.at} ab${target.amount > 1 ? ` (${state.delivered[key]} von ${target.amount})` : ""}.`);
@@ -241,8 +242,11 @@ const Actions = {
     const options = state.builds.filter((b) => b.sides.includes(side))
       .flatMap((option) => this.sitesFor(state, robot, option).map((site) => ({ option, site })));
     if (options.length === 0) {
-      const isAhead = state.builds.some((b) => b.sides.includes(side) && b.at.includes(Engine.fieldInFront(robot)));
-      return Engine.fail(`${label}: Hier auf ${robot.at} gibt es damit nichts zu tun.${isAhead ? " Der Roboter muss auf dem Feld stehen, nicht davor." : ""}`);
+      const sites = state.builds.filter((b) => b.sides.includes(side)).flatMap((b) => b.at);
+      const line = sites.find((site) => GameMap.isLine(site) && GameMap.fieldsOf(site).includes(robot.at));
+      const hint = line ? ` Zur ${GameMap.siteName(line)} muss der Roboter hinschauen.`
+        : sites.includes(Engine.fieldInFront(robot)) ? " Der Roboter muss auf dem Feld stehen, nicht davor." : "";
+      return Engine.fail(`${label}: Hier auf ${robot.at} gibt es damit nichts zu tun.${hint}`);
     }
 
     const problems = options.map(({ option, site }) => this.whyNotBuild(state, robot, option, site));
@@ -267,11 +271,10 @@ const Actions = {
   },
 
   /* Kann der Roboter von hier aus an dieser Stelle bauen? Er steht auf dem Feld. Zwei Ausnahmen:
-     - Eine Leitung liegt zwischen zwei Feldern. Er steht auf einem davon, die Blickrichtung ist egal.
+     - Leitungen und Tore liegen zwischen zwei Feldern. Er steht auf einem davon und schaut zum anderen.
      - Auf Fluss, Meer und der kaputten Brücke kann er nicht stehen. Er baut vom Feld davor und schaut hin. */
   isAtSite(state, robot, site) {
-    if (GameMap.fieldsOf(site).includes(robot.at)) return true;
-    return !GameMap.isLine(site) && !Engine.isDrivable(state, site) && Engine.fieldInFront(robot) === site;
+    return site === robot.at || (Engine.isFacing(robot, site) && (GameMap.isLine(site) || !Engine.isDrivable(state, site)));
   },
 
   whyNotBuild(state, robot, option, site) {
@@ -290,11 +293,6 @@ const Actions = {
     if (!this.isReady(state, option.needs)) return option.needsText || "Dafür fehlt noch ein Schritt davor.";
     const tooMuch = this.overLimit(state, robot, "build", option.id);
     if (tooMuch) return tooMuch;
-    if (option.notChecker) {
-      const marker = state.markers.find((m) => GameMap.fieldsOf(site).includes(m.at) && m.set === option.notChecker);
-      if (marker && !marker.scanned) return `Das Feld ${marker.at} neben der Leitung muss erst ein anderer Roboter prüfen.`;
-      if (marker && marker.scannedBy === robot.id) return `Das Feld ${marker.at} hat der Roboter selbst geprüft. Ein anderer muss hier bauen.`;
-    }
     if (option.notClearer && state.cleared[site] === robot.id) return "Dieses Feld hat der Roboter selbst geräumt. Ein anderer muss hier bauen.";
     return this.whyMaterialMissing(state, robot, option, site);
   },

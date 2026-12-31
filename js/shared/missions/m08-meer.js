@@ -30,7 +30,7 @@ const MissionMeer = {
   },
   tasks: [
     { id: "8.1", groups: [1, 2, 3, 5], text: (a) => `Prüft vom Ufer aus die ${a.places} Fundstellen im Meer (vor ${MissionMeer.shores.slice(0, a.places).join(", ")}): Wenn dort Plastik liegt, sammelt es ein (insgesamt ${a.plastic}), sonst (Koralle) lasst es liegen.`,
-      hint: "Mit Blick aufs Meer (Süden): „Prüfen“ und „Material“, danach „Sammeln“ und „Material“.", done: (s) => MissionTools.isHandled(s, "fundstelle") },
+      hint: "Mit Blick aufs Meer (Süden): Wenn, Prüfen, Material, Gefunden?, Dann, Sammeln, Material, Ende.", done: (s) => MissionTools.isHandled(s, "fundstelle") },
     { id: "8.2", groups: [1, 2, 3], text: (a) => `Bringt das Plastik (${a.plastic}) zur Recyclinganlage (C5).`,
       done: (s) => MissionTools.delivered(s, "C5", "plastik") >= s.amounts.plastic },
     { id: "8.3", groups: [1, 2, 3, 4], text: (a) => `Holt ${a.filters} Technik aus der Fabrik (A2) und baut ${a.filters > 1 ? `${a.filters} Filter` : "einen Filter"} in die Kläranlage (D5).`, hint: "„Herstellen“ oder „Gebäude“, der Roboter steht auf D5.",

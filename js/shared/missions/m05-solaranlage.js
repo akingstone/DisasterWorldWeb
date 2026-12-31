@@ -36,7 +36,7 @@ const MissionSolaranlage = {
       done: (s) => MissionTools.delivered(s, "B5", "altmodul") > 0 && MissionTools.delivered(s, "B5", "solarmodul") >= s.amounts.modules },
     { id: "5.3", groups: [1, 4], text: (a) => `Baut die Solaranlage (B5) mit allen ${a.modules + 1} Modulen${a.windmills ? " und ein Windrad vor der Küste (C6)" : ""}.`, hint: (a) => `Mit „Gebäude“. Der Roboter steht dafür auf B5.${a.windmills ? " Das Windrad baut er vom Ufer aus: auf C5 mit Blick nach Süden." : ""}`,
       done: (s) => MissionTools.built(s, "solaranlage") > 0 && MissionTools.built(s, "windrad") >= s.amounts.windmills },
-    { id: "5.4", groups: [1, 2, 3, 4, 5], text: "Prüft die Stromleitung zwischen A4 und A5 und zwischen B4 und B5: Wenn sie defekt ist, dann repariert sie, sonst fahrt weiter.", hint: "„Prüfen“ und „Technik“ mit Blick auf den Abstand, zum Beispiel auf A5 und B5 nach Norden. Repariert wird von dort aus.",
+    { id: "5.4", groups: [1, 2, 3, 4, 5], text: "Prüft die Stromleitung zwischen A4 und A5 und zwischen B4 und B5: Wenn sie defekt ist, dann repariert sie, sonst fahrt weiter.", hint: "Stellt den Roboter auf A5 oder B5, Blick nach Norden: Wenn, Prüfen, Technik, Gefunden?, Dann, Reparieren, Ende. Von A4 und B4 aus geht es auch.",
       done: (s) => MissionTools.isHandled(s, "kabel") },
     { id: "5.5", groups: [1, 2, 3, 4], text: (a) => `Bringt ${a.remains} Pflanzenreste aus den Gärten (A3) zum Kompostplatz (A5) und baut dort die Biogasanlage.`, hint: "Pflanzenreste gehören zu „Pflanze“, gebaut wird mit „Gebäude“.",
       done: (s) => MissionTools.built(s, "biogas") > 0 },
