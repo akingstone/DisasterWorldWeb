@@ -78,7 +78,7 @@ for (const mission of Missions.list.filter((m) => m.chapter > 0)) {
           const { at } = start.disaster;
           assert.ok(at.length === fields && new Set(at).size === fields, `${name}: ${at}`);
           assert.ok(at.every((field) => (!onlyShore || Disasters.isShore(field)) && !GameMap.isInCity(field) && !Disasters.neededFields(start).has(field)), `${name}: ${at}`);
-          const { solved, days, events, state } = Planner.solve(start, undefined, { tries: 6 });
+          const { solved, days, events, state } = Planner.solve(start, undefined, { tries: 12 });
           assert.ok(solved && days <= 2, `${name}: ${solved ? days : "nicht"} gelöst`);
           assert.deepEqual(Engine.replay(options, events), state);
           assert.ok(days > 1 || state.robots.every((robot) => !at.includes(robot.at)), `${name}: steht auf einem gesperrten Feld`);

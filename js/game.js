@@ -18,7 +18,7 @@ const Game = {
   selected: -1,                       // ausgewählter Würfel im Programm, -1 = keiner
 
   settings: {
-    rules: { ...Rules.defaults, ...SaveGame.load("rules6", {}) },
+    rules: { ...Rules.defaults, ...SaveGame.load("rules7", {}) },
     heroes: SaveGame.load("heroes", [0, 1, 2, 3, 4, 5]),
     speed: SaveGame.load("speed", 600),   // Millisekunden pro Befehl
     readMissions: SaveGame.load("readMissions", true),     // jede neue Mission vorlesen
@@ -51,6 +51,7 @@ const Game = {
       this.key = String(key);
       this.selected = -1;
       if (isOld && status === "playing") {      // Die Regeln sind neu: Die laufende Mission beginnt von vorn
+        if (this.run.rules.hintCost) this.run.rules.hintCost = this.settings.rules.hintCost;
         this.startMission();
         return true;
       }
@@ -78,9 +79,18 @@ const Game = {
     this.newRun("test", Missions.byId(missionId).chapter, [missionId], robotCount, null, disaster);
   },
 
-  setRobotCount(count) {
-    this.settings.robotCount = count;
-    SaveGame.save("robotCount", count);
+  /* ---------- Team ---------- auf der Startseite gewählt, gilt für alle Kapitel, die neu beginnen.
+     settings.heroes enthält immer alle Figuren, die ersten robotCount davon spielen mit. */
+  hasTeam() { return SaveGame.load("hasTeam", false); },
+  team() { return this.settings.heroes.slice(0, this.settings.robotCount); },
+
+  setTeam(team) {
+    const others = Heroes.map((_, nr) => nr).filter((nr) => !team.includes(nr));
+    this.settings.heroes = [...team, ...others];
+    this.settings.robotCount = team.length;
+    SaveGame.save("heroes", this.settings.heroes);
+    SaveGame.save("robotCount", team.length);
+    SaveGame.save("hasTeam", true);
   },
 
   /* Regeln und Figuren gelten für das ganze Kapitel */
@@ -104,7 +114,6 @@ const Game = {
       rules: run.rules,
       clock: run.clock,
       disaster: run.disaster,          // in der letzten Mission fällig geworden
-      bonus: (run.results[run.results.length - 1] || {}).bonus,       // Energie für gesparte Würfel
       version: Rules.version,
     };
     run.game = { options, events: [], programs: run.heroes.map(() => []), active: 0 };
@@ -150,7 +159,7 @@ const Game = {
         id: state.missionId, status: state.status, days: state.day,
         solved: this.mission().tasks.length - Engine.openTasks(state).length, tasks: this.mission().tasks.length,
         hours: state.clock - run.clock, ...state.stats,
-        robots: state.robots.map((robot) => ({ ...robot.stats })), bonus: state.robots.map((robot) => robot.bonus),
+        robots: state.robots.map((robot) => ({ ...robot.stats })),
       });
       run.clock = state.clock;
       run.disaster = state.nextDisaster;

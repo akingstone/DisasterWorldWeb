@@ -10,7 +10,6 @@ const TutorialBauen = {
       { id: "schule", at: ["B4"], sides: ["reparieren"], cost: { baumaterial: a.material }, max: 1, team: true, text: "Die Schule ist repariert" },
       { id: "baum", at: ["A3"], sides: ["baum"], max: 1, text: "Ein Baum ist gepflanzt" },
     ],
-    limits: [{ type: "take", what: "baumaterial", max: 1 }],
   }),
   tasks: [
     { id: "T4.1", groups: [1, 2, 3], text: (a) => `Bringt ${a.material} Baumaterial aus der Recyclinganlage (C5) zur Schule (B4).`, hint: "„Sammeln“ und „Material“, am Ziel „Abladen“ und „Material“.",

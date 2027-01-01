@@ -9,7 +9,7 @@ const MissionPlanet = {
       sources: [{ at: "C2", kind: "baumaterial" }, { at: "H4", kind: "baumaterial" }],
       obstacles: this.destroyed.map((at) => ({ at, kind: "truemmer" })),
       builds: [{ id: "natur", at: this.destroyed, sides: ["reparieren", "baum", "leitung", "gebaeude", "herstellen", "funk"], cost: { baumaterial: 1 },
-        oncePerField: true, notClearer: true, text: "Dieses Feld ist renaturiert" }],
+        oncePerField: true, text: "Dieses Feld ist renaturiert" }],
     };
   },
   decisions: [

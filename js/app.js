@@ -4,11 +4,13 @@ const App = {
   start() {
     const isKnown = Game.load();
     SettingsView.init();
+    StartView.init();
     window.addEventListener("resize", () => ProgramView.fitProgram());
     DragDice.init();
     this.connectButtons();
     this.showMission();
-    if (!isKnown) ChapterView.show();
+    if (!Game.hasTeam()) StartView.show();      // vor dem ersten Spiel, Spielstände bleiben dabei erhalten
+    else if (!isKnown) ChapterView.show();
     else Player.showEndIfOver();
   },
 
@@ -69,6 +71,7 @@ const App = {
 
     onClick("btnRead", () => (isSpeaking() ? stopSpeaking() : Panels.readMission()));
     onClick("btnChapters", () => ChapterView.show());
+    onClick("btnHeroes", () => StartView.show());
     onClick("btnHelp", () => $("helpDialog").showModal());
     onClick("btnSettings", () => $("settingsDialog").showModal());
     onClick("btnNext", () => this.goOn());

@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/map.css">
   <link rel="stylesheet" href="css/panels.css">
   <link rel="stylesheet" href="css/dialogs.css">
+  <link rel="stylesheet" href="css/start.css">
 </head>
 <body>
   <header class="topbar">
@@ -67,7 +68,7 @@
         <h3>Aufgaben</h3>
         <ul id="tasks" class="tasks"></ul>
         <div id="teamBox" class="team">
-          <h3>🤝 Teamregeln</h3>
+          <h3>🤝 Teamregel</h3>
           <ul id="teamRules"></ul>
         </div>
         <p class="reward">Belohnung: <span id="reward"></span></p>
@@ -114,11 +115,56 @@
     </section>
   </main>
 
+  <!-- Startseite: Intro und Charakterwahl -->
+  <dialog id="startDialog" class="start" aria-labelledby="startTitle">
+    <div id="startScroll" class="start-scroll">
+      <div class="start-top"><div class="start-inner"><span aria-hidden="true">🌍</span>DisasterWorld</div></div>
+      <section id="intro" class="intro" aria-label="Intro">
+        <div id="introRobots" class="intro-robots" aria-hidden="true"></div>
+        <div class="intro-front"><div class="start-inner">
+          <div class="intro-words"><h2 id="introText"></h2><p id="introNote"></p></div>
+          <button id="btnIntro" class="primary">▶ Intro ansehen</button>
+          <button id="btnIntroSkip" class="secondary">Überspringen</button>
+        </div></div>
+        <div id="introBar" class="intro-bar"></div>
+      </section>
+      <div class="start-inner">
+        <div id="introAgain" class="intro-again"><button id="btnIntroAgain" class="secondary">▶ Intro ansehen</button></div>
+        <div class="start-head">
+          <h2 id="startTitle">Wählt eure Charaktere</h2>
+          <p>Tippt an, wer mitkommt: mindestens 3, höchstens 6. Seid ihr weniger als 3, spielt jemand mehrere Charaktere. Was auf der Karte steht, kostet diesen Charakter keine Energie.</p>
+        </div>
+        <div id="heroCards" class="hero-cards"></div>
+      </div>
+    </div>
+    <div class="start-team"><div class="start-inner">
+      <div id="teamFaces" class="faces" aria-hidden="true"></div>
+      <p id="teamText" aria-live="polite"></p>
+      <button id="btnTeam" class="primary">Weiter zu den Kapiteln</button>
+    </div></div>
+  </dialog>
+
+  <dialog id="bioDialog" class="dialog bio" aria-labelledby="bioName">
+    <div class="bio-grid">
+      <div id="bioPictures" class="bio-pictures"></div>
+      <div class="bio-words">
+        <h2 id="bioName"></h2>
+        <div id="bioText" class="bio-text"></div>
+        <div id="bioAbilities"></div>
+        <div class="dialog-actions"><button class="primary" data-close>Schließen</button></div>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Kapitelübersicht -->
   <dialog id="chapterDialog" class="dialog wide">
     <h2>Kapitel</h2>
     <p class="muted">Jedes Kapitel ist ein eigenes Spiel. Die Missionen kommen der Reihe nach, und die Katastrophen-Uhr läuft bis zum Ende des Kapitels.</p>
-    <label class="robot-count">Roboter: <select id="robotCount"></select> <span class="muted">gilt für alle Kapitel, die ihr neu beginnt</span></label>
+    <div class="chapter-team">
+      <div id="chapterFaces" class="faces" aria-hidden="true"></div>
+      <p><strong id="chapterTeam"></strong><br><span class="muted">Euer Team für alle Kapitel, die ihr neu beginnt</span></p>
+      <button id="btnHeroes" class="secondary">Charaktere wählen</button>
+    </div>
     <div id="chapters" class="chapters"></div>
     <div class="dialog-actions"><button class="secondary" data-close>Schließen</button></div>
   </dialog>
@@ -181,17 +227,17 @@
       <li><strong>Scannen</strong> sucht die Umgebung ab: Ein 12-seitiger Würfel legt fest, wo der Fund liegt.</li>
       <li><strong>Sammeln</strong> und <strong>Retten</strong> (Menschen und Tiere) nehmen etwas vom Feld des Roboters auf, <strong>Abladen</strong> legt es am Ziel ab. <strong>Bergen</strong> räumt Hindernisse weg.</li>
       <li><strong>Bedingung:</strong> Wenn ( Prüfen Technik Gefunden? ) Dann [ … ] Sonst [ … ] Ende. In Scratch heißt das „falls &lt;Technik gefunden?&gt;, dann … sonst …“. Die Klammern zeigt das Raster an, „Sonst“ darf fehlen. „Nicht“ hinter „Gefunden?“ dreht die Frage um.</li>
-      <li><strong>Schleife:</strong> 3× wiederholen [ … ] Ende Schleife. Je 10 Würfel, die ein Roboter mit eigenen Schleifen spart, bekommt er am nächsten Tag oder in der nächsten Mission 1 Energie mehr, höchstens 2.</li>
+      <li><strong>Schleife:</strong> 3× wiederholen [ … ] Ende Schleife. So braucht ihr weniger Würfel für dasselbe Programm.</li>
     </ul>
     <h3>Energie</h3>
-    <p>Aktionen kosten 1, Bauen kostet 2. Fahren, Abladen, Bedingungen und Schleifen kosten nichts, „Zur Basis“ kostet 1. Ein Lösungsvorschlag kostet auch Energie, und jeder weitere in derselben Mission kostet mehr, höchstens 3. Die Vorschläge der Stadt-KI sind vorsichtig: Folgt ihr alle nur ihnen, braucht ihr einen Tag länger als mit eigenen Ideen. Jede Figur hat eine Aktion und einen Bau-Würfel kostenlos, das steht unter der Karte. Reicht sie nicht, gibt es einen Stromausfall: Das Programm bricht ab und die Uhr rückt 1 Stunde vor.</p>
+    <p>Aktionen kosten 1, Bauen kostet 2. Fahren, Abladen, Bedingungen und Schleifen kosten nichts, „Zur Basis“ kostet 1. Ein Lösungsvorschlag kostet immer 3. Die Vorschläge der Stadt-KI sind vorsichtig: Folgt ihr alle nur ihnen, braucht ihr einen Tag länger als mit eigenen Ideen. Jede Figur hat eine Aktion und einen Bau-Würfel kostenlos, das steht unter der Karte. Reicht sie nicht, gibt es einen Stromausfall: Das Programm bricht ab und die Uhr rückt 1 Stunde vor.</p>
     <h3>Gut zu wissen</h3>
     <ul class="help-list">
       <li>Je 4 Felder gehören als Cluster zusammen und verändern sich gemeinsam: Risse und trübe Farben heißen kaputt, helle, aufgeräumte Felder repariert, und mit Pflanzen und Tieren ist es super grün. Die sichere Stadt ist von Anfang an super grün. In den Abständen zwischen den Feldern liegen Leitungen: blau für Wasser, gelb für Strom, gestrichelt heißt außer Betrieb.</li>
       <li>Eine hohe Mauer umgibt die sichere Stadt. Roboter kommen nur durch die beiden grünen Tore hinein und hinaus, im Westen und im Osten. Trägt ein Roboter einen Menschen oder ein Tier, bleiben die Tore zu und er muss außen um die Stadt herum. Durch die Mauer lässt sich auch nichts prüfen oder bauen.</li>
       <li>Berge, Fluss und Meer kann ein Roboter nicht befahren. Trümmer, Geröll und Müll blockieren den Weg.</li>
       <li>Ein Roboter trägt 1 Ressource, in Kapitel 4 sind es 2.</li>
-      <li>Allein schafft es kein Roboter: Die Teamregeln stehen bei jeder Mission. Sie gelten für einen Tag, am nächsten darf jeder Roboter weitermachen.</li>
+      <li>Allein schafft es kein Roboter: Wer etwas zum Bauen bringt, baut nicht allein damit, mindestens 1 Teil muss ein anderer Roboter gebracht haben. Am nächsten Tag darf jeder damit bauen.</li>
     </ul>
     <div class="dialog-actions"><button class="primary" data-close>Los geht's</button></div>
   </dialog>
@@ -219,11 +265,8 @@
     <label class="setting">Energie fürs Prüfen und Scannen
       <select id="setScanCost"><option value="1">1</option><option value="0">0</option></select>
     </label>
-    <label class="setting">Energie für den ersten Lösungsvorschlag
+    <label class="setting">Energie für einen Lösungsvorschlag
       <select id="setHintCost"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
-    </label>
-    <label class="setting">Jeder weitere kostet 1 mehr, höchstens
-      <select id="setHintMax"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select>
     </label>
     <label class="setting">Max. Würfel im Programm
       <select id="setMaxDice">
@@ -249,7 +292,7 @@
     <h3>Neu anfangen</h3>
     <button id="btnReset" class="small-btn">Spiel zurücksetzen</button>
     <div id="resetQuestion" hidden>
-      <p>Wirklich alles zurücksetzen? Die Spielstände und Statistiken aller Kapitel, die Zahl der Roboter und alle Einstellungen gehen verloren.</p>
+      <p>Wirklich alles zurücksetzen? Die Spielstände und Statistiken aller Kapitel, euer Team und alle Einstellungen gehen verloren. Danach wählt ihr eure Charaktere neu.</p>
       <div class="run-row">
         <button id="btnResetYes" class="small-btn">Ja, alles löschen</button>
         <button id="btnResetNo" class="small-btn">Abbrechen</button>
@@ -261,6 +304,7 @@
   <!-- Spiel: Daten und Regeln, ohne Oberfläche -->
   <script src="js/shared/map.js"></script>
   <script src="js/shared/heroes.js"></script>
+  <script src="js/shared/biographies.js"></script>
   <script src="js/shared/things.js"></script>
   <script src="js/shared/rules.js"></script>
   <script src="js/shared/commands.js"></script>
@@ -307,6 +351,7 @@
   <script src="js/ui/drag-dice.js"></script>
   <script src="js/ui/panels.js"></script>
   <script src="js/ui/decisions-view.js"></script>
+  <script src="js/ui/start-view.js"></script>
   <script src="js/ui/chapter-view.js"></script>
   <script src="js/ui/settings-view.js"></script>
 

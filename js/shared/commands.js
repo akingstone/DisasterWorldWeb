@@ -192,25 +192,21 @@ const Commands = {
   order: "Wenn, Prüfen, Was-Würfel, Gefunden?, Dann … Ende",
 
   /* Die Frage hinter „Wenn“: Prüfen Technik Gefunden?, vielleicht Nicht, dann „Dann“.
-     Auch „Scannen“ geht. Fehlt beides, fragt „Gefunden?“ nach dem letzten Prüfen oder Scannen davor.
+     Auch „Scannen“ geht.
      size = Würfel bis einschließlich „Dann“, close = hier schließt die Klammer der Frage, problem = was fehlt */
   question(keys, types, index) {
     let next = index + 1;
     const stop = (problem, close) => ({ size: next - index, close, problem });
-    if (types[next] === "action") {
-      const action = this.label(keys[next]);
-      if (!this.checks.includes(keys[next])) return stop(`In die Frage hinter „Wenn“ gehört „Prüfen“ oder „Scannen“, nicht „${action}“.`);
-      next++;
-      if (types[next] !== "object") return stop(`Nach „${action}“ fehlt ein orangener Was-Würfel.`);
-      next++;
-    }
+    if (types[next] !== "action") return stop(`Hinter „Wenn“ fehlt „Prüfen“ oder „Scannen“. Die Reihenfolge ist: ${this.order}.`);
+    const action = this.label(keys[next]);
+    if (!this.checks.includes(keys[next])) return stop(`In die Frage hinter „Wenn“ gehört „Prüfen“ oder „Scannen“, nicht „${action}“.`);
+    next++;
+    if (types[next] !== "object") return stop(`Nach „${action}“ fehlt ein orangener Was-Würfel.`);
+    next++;
     if (keys[next] === "nicht") return stop("„Nicht“ steht hinter „Gefunden?“, nicht davor.");
-    if (keys[next] !== "gefunden") {
-      return stop(next > index + 1 ? "In der Frage fehlt noch „Gefunden?“ hinter dem Was-Würfel." : `Nach „Wenn“ fehlt die Frage. Die Reihenfolge ist: ${this.order}.`);
-    }
+    if (keys[next] !== "gefunden") return stop("In der Frage fehlt noch „Gefunden?“ hinter dem Was-Würfel.");
     if (keys[next + 1] === "nicht") next++;
     const close = next++;
-    if (this.checks.includes(keys[next])) return stop(`„${this.label(keys[next])}“ gehört vor „Gefunden?“.`, close);
     if (keys[next] !== "dann") return stop("Die Frage ist fertig, aber danach fehlt „Dann“.", close);
     next++;
     return stop(null, close);

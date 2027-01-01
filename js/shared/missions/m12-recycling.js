@@ -1,5 +1,5 @@
 /* Hier lohnen sich Schleifen: Drei Felder liegen in einer Reihe, und zwischen Recyclinganlage und Wüsten-Station
-   geht es immer wieder denselben Weg hin und her. Besondere Teamregeln braucht die Mission nicht: Für einen Roboter allein ist es zu viel. */
+   geht es immer wieder denselben Weg hin und her. Eine Teamregel braucht die Mission nicht: Für einen Roboter allein ist es zu viel. */
 const MissionRecycling = {
   id: "m12", nr: 12, chapter: 3, area: 2, title: "Recycling-Markt aufbauen", sdg: { nr: 12, name: "Nachhaltiger Konsum" },
   story: "In der neuen Stadt türmen sich Müll und alte Geräte. Darin stecken wertvolle Rohstoffe. Eine Marktstraße soll sie wieder unter die Leute bringen.",

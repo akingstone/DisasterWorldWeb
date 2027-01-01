@@ -25,11 +25,10 @@ const MissionSolaranlage = {
         { id: "kabel", at: this.cables, line: "strom", sides: ["reparieren", "leitung"], marker: "kabel", text: "Die Stromleitung ist repariert" },
         { id: "windrad", at: ["C6"], sides: ["gebaeude"], max: a.windmills, text: "Das Windrad dreht sich" },
       ],
-      limits: [{ type: "take", what: "solarmodul", max: 2 }],
     };
   },
   tasks: [
-    { id: "5.1", groups: [1, 2, 3], text: "Sucht an der Solarfläche (B5) nach Elektroschrott (Technik scannen). Ein anderer Roboter sammelt ihn ein und bringt ihn zur Recyclinganlage (C5).",
+    { id: "5.1", groups: [1, 2, 3], text: "Sucht an der Solarfläche (B5) nach Elektroschrott (Technik scannen). Sammelt ihn ein und bringt ihn zur Recyclinganlage (C5).",
       hint: "Der 12-seitige Würfel legt fest, wo der Marker liegt. Elektroschrott gehört zu „Technik“.",
       done: (s) => MissionTools.delivered(s, "C5", "elektroschrott") > 0 },
     { id: "5.2", groups: [1, 2, 3, 4], text: (a) => `Repariert dort das alte Solarmodul (C5) und bringt es zurück zur Solarfläche (B5). Holt ${a.modules} ${a.modules > 1 ? "neue Module" : "neues Modul"} aus der Fabrik (A2) dazu.`, hint: "Solarmodule gehören zu „Technik“.",

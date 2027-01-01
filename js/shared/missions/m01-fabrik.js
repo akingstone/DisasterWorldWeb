@@ -13,10 +13,6 @@ const MissionFabrik = {
         { id: "fabrik", at: ["A2"], sides: ["reparieren"], cost: { baumaterial: a.material - a.repairs + 1 }, max: 1, team: true, text: "Das Dach der Fabrik ist repariert" },
         { id: "maschine", at: ["A2"], sides: ["reparieren"], cost: { baumaterial: 1 }, max: a.repairs - 1, team: true, needs: ["fabrik"], needsText: "Erst muss das Dach dicht sein.", text: "Eine Maschine läuft wieder" },
       ],
-      limits: [
-        { type: "take", what: "baumaterial", max: MissionTools.fair(a.material, a.repairs) },
-        { type: "clear", what: "truemmer", max: 1 },
-      ],
     };
   },
   repaired: (s) => MissionTools.built(s, "fabrik") + MissionTools.built(s, "maschine"),

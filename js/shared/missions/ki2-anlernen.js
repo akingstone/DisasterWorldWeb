@@ -28,7 +28,6 @@ const MissionKiAnlernen = {
         { id: "training", at: ["D4"], sides: ["herstellen"], cost: { plastik: a.examples }, max: 1, team: true, text: "Die Stadt-KI hat aus den Beispielen gelernt" },
         { id: "meldung", at: this.tests.slice(0, a.tests).map(({ at }) => at), sides: ["funk"], marker: "test", text: "Der Plastikfund ist gemeldet" },
       ],
-      limits: [{ type: "take", what: "plastik", max: 2 }],
     };
   },
   tasks: [

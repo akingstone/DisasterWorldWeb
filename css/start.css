@@ -1,0 +1,82 @@
+/* Startseite: Intro, Charakterwahl, Biografie-Fenster */
+
+.start { width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--ink); overflow: hidden; }
+.start[open] { display: flex; flex-direction: column; }
+.start-scroll { flex: 1; min-height: 0; overflow-y: auto; outline: none; }
+.start-inner { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+.start-top { background: #1d3b4a; color: #fff; padding-top: env(safe-area-inset-top); }
+.start-top .start-inner { display: flex; align-items: center; gap: 10px; padding-top: 6px; padding-bottom: 6px; font-size: 22px; font-weight: 700; }
+.start button:focus-visible { outline: 4px solid #1d3b4a; outline-offset: 2px; }
+
+/* ---------- Intro ---------- */
+.intro { position: relative; height: clamp(210px, 34vh, 320px); overflow: hidden; background: #10191f; color: #fff; }
+.intro-robots { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(6, 1fr); }
+.intro-robots img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: cover; }
+.intro::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(10,20,26,.2), rgba(10,20,26,.9)); }
+.intro-front { position: absolute; z-index: 1; inset: auto 0 0; }
+.intro-front .start-inner { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; padding-top: 16px; padding-bottom: 16px; }
+.intro-words { flex: 1 1 300px; }
+.intro-words h2 { font-size: clamp(22px, 3vw, 30px); line-height: 1.15; }
+.intro-words p { margin: 2px 0 0; font-size: 14px; color: #dfe7ea; }
+.intro .primary { background: #fff; color: #1d3b4a; }
+.intro .secondary { border-color: #fff; background: rgba(10,20,26,.6); color: #fff; }
+.intro-bar { position: absolute; z-index: 2; left: 0; bottom: 0; height: 6px; background: #ffd400; }
+.intro-again { padding-top: 12px; }
+
+/* ---------- Charaktere ---------- */
+.start-head { padding: 18px 0 12px; }
+.start-head h2 { font-size: clamp(26px, 3.4vw, 34px); line-height: 1.1; }
+.start-head p { margin: 6px 0 0; max-width: 75ch; line-height: 1.4; }
+.hero-cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; padding-bottom: 20px; }
+.hero { display: flex; flex-direction: column; background: var(--card); border-radius: var(--radius); overflow: hidden; box-shadow: 0 0 0 2px var(--line); }
+.hero.chosen { box-shadow: 0 0 0 5px var(--c); }
+.hero-pick { flex: 1; display: flex; flex-direction: column; padding: 0; border: 0; background: none; text-align: left; }
+.start .hero button:focus-visible { outline-offset: -5px; }
+.hero-picture { position: relative; display: block; background: var(--c); }
+.hero-picture img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.hero-tick { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; background: rgba(0,0,0,.4); color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 900; }
+.hero.chosen .hero-tick { background: var(--c); }
+.hero.chosen .hero-tick::before { content: "✓"; }
+.hero-info { min-width: 0; padding: 10px 12px; }
+.hero-name { display: block; margin-bottom: 8px; font-size: 22px; font-weight: 800; line-height: 1.2; }
+.ability { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 15px; line-height: 1.2; }
+.ability-dice { flex: none; display: flex; gap: 2px; }
+.ability-dice b { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 7px; background: var(--g); color: #fff; font-size: 16px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+.hero-bio { min-height: 48px; border: 0; border-top: 2px solid var(--line); background: none; color: var(--accent); font-weight: 700; }
+
+/* ---------- Team ---------- auch in der Kapitelübersicht */
+.start-team { flex: none; background: #fff; box-shadow: 0 -4px 16px rgba(0,0,0,.12); padding-bottom: env(safe-area-inset-bottom); }
+.start-team .start-inner { display: flex; align-items: center; gap: 12px 18px; padding-top: 10px; padding-bottom: 10px; }
+.start-team p { flex: 1; margin: 0; font-weight: 700; }
+.faces { display: flex; gap: 6px; flex: none; }
+.face { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--c); overflow: hidden; }
+.face.free { border: 2px dashed #b9b0a2; }
+.face:nth-child(n + 4).free { border-color: var(--line); }
+.face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.chapter-team { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; }
+.chapter-team p { flex: 1 1 220px; margin: 0; line-height: 1.35; }
+
+/* ---------- Biografie ---------- */
+.bio { width: min(720px, 94vw); max-width: none; max-height: 90vh; max-height: 90dvh; padding: 0; }
+.bio-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); background: linear-gradient(to right, var(--c) 220px, #fff 220px); }
+.bio-pictures img { display: block; width: 100%; }
+.bio-words { padding: 20px 22px; }
+.bio-words h2 { font-size: 28px; }
+.bio-text p { margin: 0 0 12px; line-height: 1.5; }
+
+@media (max-width: 1000px) { .hero-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 650px) {
+  .intro { height: 250px; }
+  .intro-robots { grid-template-columns: repeat(3, 1fr); }
+  .intro-robots img:nth-child(n + 4) { display: none; }
+  .hero-cards { grid-template-columns: minmax(0, 1fr); }
+  .hero-pick { flex-direction: row; }
+  .hero-picture { flex: 0 0 128px; }
+  .hero-picture img { height: 100%; min-height: 160px; aspect-ratio: auto; }
+  .hero-info { flex: 1; }
+  .start-team .start-inner { flex-wrap: wrap; }
+  .start-team .face { width: 34px; height: 34px; }
+  .start-team .primary { width: 100%; }
+  .bio-grid { grid-template-columns: minmax(0, 1fr); background: #fff; }
+  .bio-pictures { display: grid; grid-template-columns: 1fr 1fr; }
+}

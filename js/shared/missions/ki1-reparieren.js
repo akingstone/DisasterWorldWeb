@@ -24,7 +24,6 @@ const MissionKiReparieren = {
         { id: "meldung", at: ["D4"], sides: ["funk"], max: 1, needs: ["ki", "falsch"], needsText: "Erst muss die Stadt-KI laufen, und ihr müsst festlegen, welche Antworten falsch sind.", text: "Die Stadt-KI hat eure Korrektur gespeichert" },
         { id: "strom", at: ["C4|D4"], line: "strom", sides: ["leitung"], max: a.cables, text: "Die Stadt-KI hat eine sichere Stromleitung" },
       ],
-      limits: [{ type: "take", what: "technik", max: 2 }],
       extra: { wrong },
     };
   },

@@ -21,9 +21,6 @@
 .chapter-missions li { background: #f3efe7; border-radius: 999px; padding: 3px 10px; }
 .chapter-missions li.done { background: #dff0e3; }
 .chapter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
-.robot-count { display: block; margin-bottom: 12px; font-weight: 700; }
-.robot-count .muted { font-weight: 400; }
-.robot-count select { min-height: 40px; border-radius: 8px; border: 1px solid var(--line); padding: 4px 8px; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0; }
 .facts div { background: #f3efe7; border-radius: 10px; padding: 8px 12px; }
 .facts dt { font-size: 13px; color: var(--muted); }

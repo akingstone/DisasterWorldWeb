@@ -1,6 +1,6 @@
 /* Prüft jede Mission mit jeder Zahl von Robotern und mehreren Zufallslagen (Marker, 12-seitiger Würfel, Angebotskarten):
      - Sie ist an einem Tag lösbar, und im Lösungsweg hilft jeder Roboter mit.
-     - Ein Roboter allein schafft sie nicht an einem Tag.
+     - Ein Roboter allein schafft sie nicht an einem Tag (im Tutorial egal, dort übt am besten jeder einmal).
    Die Tabelle am Ende zeigt, wie viel Energie der gefundene Lösungsweg übrig lässt. */
 const test = require("node:test");
 const assert = require("node:assert");
@@ -33,7 +33,7 @@ for (const mission of Missions.list) {
     }
   });
 
-  test(`${name}: ein Roboter allein schafft es nicht an einem Tag`, () => {
+  if (mission.chapter > 0) test(`${name}: ein Roboter allein schafft es nicht an einem Tag`, () => {
     for (let count = Rules.minRobots; count <= Rules.maxRobots; count++) {
       for (const [seed, abilities] of [[1, false], [2, true]]) {
         const start = Engine.createState({ missionId: mission.id, robots: [0, 1, 2, 3, 4, 5].slice(0, count), seed, rules: { abilities, clockOn: false } });

@@ -9,18 +9,12 @@
    markers   Marker zum Prüfen:             { at, set, what, kind, hit, amount, needs, needsText }   set = gehören zusammen
    searches  Scannen mit 12-seitigem Würfel: { at, what, kind }
    builds    Hier wird gebaut:              { id, at: [Felder oder Leitungen wie "C2|D2"], line: "wasser"/"strom", sides, cost, max, needs, marker, gives, givesAmount, … }
-   limits    So viel darf jeder Roboter:    { type, what, max, name oder text für die Anzeige }
 
    needs nennt, was vorher fertig sein muss: ein Bauwerk ("bruecke" oder nur auf einem Feld "gewaechshaus@B1") eine Lieferung ("B1:saatgut")
    oder eine Entscheidung ("regeln").
 
-   Teamregeln: Damit nicht ein Roboter alles macht, gilt je nach Mission
-     - Wer etwas entdeckt, holt es nicht selbst.                       (items: notBy)
-     - Wer Material bringt, baut nicht allein damit: Mindestens
-       1 Teil muss ein anderer Roboter gebracht haben.                (builds: team)
-     - Wer ein Feld räumt, baut dort nicht.                            (builds: notClearer)
-     - Jeder Roboter darf etwas nur so oft: holen (take), prüfen (check), räumen (clear), bauen (build).  (limits)
-   Das gilt nur bis zur Nacht. Am nächsten Tag darf jeder Roboter weitermachen (forgetTeamwork). */
+   Die einzige Teamregel (builds: team): Wer Material bringt, baut nicht allein damit. Mindestens 1 Teil muss ein anderer
+   Roboter gebracht haben. Das gilt nur bis zur Nacht, am nächsten Tag darf jeder damit bauen (forgetTeamwork). */
 const Actions = {
 
   /* ---------- Prüfen: dreht den Marker vor dem Roboter um ---------- */
@@ -39,11 +33,7 @@ const Actions = {
     if (buried) return Engine.fail(`${label}: ${buried}`);
     if (!this.isReady(state, markers[0].needs)) return Engine.fail(`${label}: ${markers[0].needsText}`);
     const isNew = markers.some((m) => !m.scanned);
-    const tooMuch = isNew && this.overLimit(state, robot, "check", markers[0].set);
-    if (tooMuch) return Engine.fail(`${label}: ${tooMuch}`);
-    if (isNew) this.count(robot, "check", markers[0].set);
     for (const marker of markers) {
-      if (!marker.scanned) marker.scannedBy = robot.id;
       marker.open = true;
       marker.scanned = true;
     }
@@ -77,9 +67,9 @@ const Actions = {
     const { at, roll } = this.rollField(state, robot);
     search.done = true;
     state.turn.found = true;
-    state.items.push({ at, kind: search.kind, notBy: robot.id });
+    state.items.push({ at, kind: search.kind });
     return Engine.success(`${Things[search.kind].name} entdeckt! Der 12-seitige Würfel zeigt ${roll}: ` +
-      `Der Marker liegt auf ${at}. Ein anderer Roboter muss ihn holen.`);
+      `Der Marker liegt auf ${at}.`);
   },
 
   /* Die 12 Felder, vom Roboter aus gesehen als [nach vorne, nach rechts] */
@@ -139,13 +129,9 @@ const Actions = {
     const name = GameMap.obstacleNames[obstacle.kind];
     if (what !== "material") return Engine.fail(`Bergen: Vor dem Roboter liegt ${name}. Das gehört zu „Material“.`);
     const gives = obstacle.gives || (obstacle.kind === "muell" ? "muell" : null);
-    const tooMuch = this.overLimit(state, robot, "clear", obstacle.kind) || (gives && this.overLimit(state, robot, "take", gives));
-    if (tooMuch) return Engine.fail(`Bergen: ${tooMuch}`);
     if (gives && !this.hasRoom(state, robot)) return Engine.fail(`Bergen: Der Roboter trägt schon ${this.loadText(robot)} und hat keine Hand frei.`);
     state.obstacles.splice(state.obstacles.indexOf(obstacle), 1);
-    state.cleared[field] = robot.id;
-    this.count(robot, "clear", obstacle.kind);
-    if (gives) this.load(robot, gives);
+    if (gives) robot.load.push(gives);
     for (let i = 1; i < (obstacle.amount || 1); i++) state.items.push({ at: field, kind: gives });
     return Engine.success(`Räumt ${name} auf ${field} weg. Der Weg ist frei.${gives ? ` Der Roboter trägt jetzt ${Things[gives].name}.` : ""}${obstacle.amount > 1 ? ` ${obstacle.amount - 1} weiteres liegt dort noch.` : ""}`);
   },
@@ -164,8 +150,7 @@ const Actions = {
   pickUp(state, robot, what, label) {
     if (this.isInTheAir(state, robot)) return Engine.fail("Hier kann die Figur nicht landen, also auch nichts aufnehmen.");
     const matches = (kind) => Boolean(Things[kind]) && Things[kind].what === what;
-    const items = state.items.filter((i) => i.at === robot.at && matches(i.kind));
-    const item = items.find((i) => i.notBy !== robot.id) || items[0];
+    const item = state.items.find((i) => i.at === robot.at && matches(i.kind));
     const marker = state.markers.find((m) => this.isInReach(m, robot) && m.hit && m.amount > 0 && matches(m.kind));
     const source = state.sources.find((s) => this.isInReach(s, robot) && matches(s.kind));
     const thing = item || marker || source;
@@ -175,22 +160,14 @@ const Actions = {
     }
     const { name } = Things[thing.kind];
 
-    if (item && item.notBy === robot.id) return Engine.fail(`${label}: ${name} stammt von diesem Roboter. Ein anderer Roboter muss es holen.`);
     if (!item && marker && !marker.open) return Engine.fail(`${label}: Hier liegt ein verdeckter Marker. Erst prüfen!`);
     if (!item && !marker && !this.isReady(state, source.needs)) return Engine.fail(`${label}: ${name} gibt es auf ${robot.at} noch nicht.`);
     if (!this.hasRoom(state, robot)) return Engine.fail(`${label}: Der Roboter trägt schon ${this.loadText(robot)} und kann nichts mehr aufnehmen.`);
-    const tooMuch = this.overLimit(state, robot, "take", thing.kind);
-    if (tooMuch) return Engine.fail(`${label}: ${tooMuch}`);
 
-    this.load(robot, thing.kind);
+    robot.load.push(thing.kind);
     if (item) state.items.splice(state.items.indexOf(item), 1);
     else if (marker) marker.amount--;
     return Engine.success(`Nimmt 1 ${name} auf ${robot.at} auf.`);
-  },
-
-  load(robot, kind) {
-    robot.load.push(kind);
-    this.count(robot, "take", kind);
   },
 
   /* ---------- Abladen: am Ziel, am Forschungszentrum oder an der neuen Basis ---------- */
@@ -225,8 +202,6 @@ const Actions = {
     if (!GameMap.depots.includes(robot.at)) return null;
     this.removeFromLoad(robot, kind);
     this.add(state.stock, kind, 1);
-    const taken = `take:${kind}`;
-    if (robot.counts[taken]) robot.counts[taken]--;      // zählt nicht für die Teamregel
     return Engine.success(`Legt ${Things[kind].name} in den Gruppenvorrat.`);
   },
 
@@ -259,7 +234,6 @@ const Actions = {
     }
     if (option.marker) this.markerFor(state, option, site).amount--;
     for (let i = 0; option.gives && i < (option.givesAmount || 1); i++) state.items.push({ at: site, kind: option.gives });
-    this.count(robot, "build", option.id);
     state.built.push({ id: option.id, at: site });
     return Engine.success(`${option.text} (${GameMap.siteName(site)}).`);
   },
@@ -291,9 +265,6 @@ const Actions = {
       if (option.oncePerField && done.some((b) => b.at === site)) return `${name}: Das ist hier schon erledigt.`;
     }
     if (!this.isReady(state, option.needs)) return option.needsText || "Dafür fehlt noch ein Schritt davor.";
-    const tooMuch = this.overLimit(state, robot, "build", option.id);
-    if (tooMuch) return tooMuch;
-    if (option.notClearer && state.cleared[site] === robot.id) return "Dieses Feld hat der Roboter selbst geräumt. Ein anderer muss hier bauen.";
     return this.whyMaterialMissing(state, robot, option, site);
   },
 
@@ -337,28 +308,12 @@ const Actions = {
     } else if (!take(() => true)) state.stock[kind]--;
   },
 
-  /* ---------- Neuer Tag: Wer was entdeckt, gebracht, geprüft oder geräumt hat, zählt nicht mehr ---------- */
+  /* ---------- Neuer Tag: Wer das Material gebracht hat, zählt nicht mehr ---------- */
   forgetTeamwork(state) {
-    for (const robot of state.robots) robot.counts = {};
-    for (const item of state.items) delete item.notBy;
-    for (const marker of state.markers) delete marker.scannedBy;
     for (const key of Object.keys(state.placed)) state.placed[key] = state.placed[key].map(() => this.nobody);
-    state.cleared = {};
   },
 
   nobody: -1,      // steht in "placed" für Material von gestern: Damit darf jeder bauen
-
-  /* ---------- Teamregeln: Wie oft darf ein Roboter etwas tun? ---------- what "*" = alles zusammen */
-  count(robot, type, what) {
-    this.add(robot.counts, `${type}:${what}`, 1);
-    this.add(robot.counts, `${type}:*`, 1);
-  },
-
-  overLimit(state, robot, type, what) {
-    const limit = state.limits.find((l) => l.type === type && (l.what === what || l.what === "*"));
-    if (!limit || (robot.counts[`${type}:${limit.what}`] || 0) < limit.max) return null;
-    return `Dieser Roboter hat seinen Anteil schon geschafft (höchstens ${limit.max}×). Jetzt ist ein anderer dran.`;
-  },
 
   /* ---------- Für die Anzeige: Wo wirkt dieser Befehl? ---------- Ergebnis: Feld oder Leitung */
   targetOf(state, robot, key) {

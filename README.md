@@ -17,8 +17,9 @@ Online über den Link oben oder ohne Internet: `index.html` doppelklicken. Es br
 
 ## Testen in Runden
 
-- Unter **Kapitel** ein Kapitel und die Zahl der Roboter wählen. Jedes Kapitel hat einen eigenen Spielstand und endet mit einer Statistik.
-  Die Zahl der Roboter bleibt für alle Kapitel gespeichert.
+- Vor dem ersten Spiel wählt die Gruppe auf der **Startseite** 3 bis 6 Charaktere. Das Team bleibt gespeichert und gilt für alle Kapitel, die neu beginnen.
+  Zurück zur Auswahl geht es unter **Kapitel** mit „Charaktere wählen“.
+- Unter **Kapitel** ein Kapitel wählen. Jedes Kapitel hat einen eigenen Spielstand und endet mit einer Statistik.
 - Vor jedem Kapitel fragt das Spiel, ob ihr das passende **Tutorial** spielen möchtet.
 - Oben stehen Karte und Mission, darunter Programmierraster und Code-Würfel. Roboter-Status und Protokoll stehen unter der Karte.
 - Eine Mauer umgibt die sichere Stadt. Hinein und hinaus geht es nur durch die beiden grünen Tore. Mit einem Menschen oder Tier an Bord geht es außen herum.
@@ -26,11 +27,17 @@ Online über den Link oben oder ohne Internet: `index.html` doppelklicken. Es br
 - Code-Würfel von rechts ins Programmierraster ziehen oder antippen.
 - Bei 3, 6 und 9 Uhr löst die **Katastrophen-Uhr** eine Katastrophe aus. Sie sperrt einen Tag lang Felder. Unter **Einstellungen** lässt sich das mit jeder Mission direkt testen.
 - Züge lassen sich nicht zurücknehmen, damit die Katastrophen-Uhr zählt.
-- **Lösungsvorschlag** legt ein mögliches Programm für den gewählten Roboter ins Raster und kostet ihn Energie.
-  Jeder weitere Vorschlag in derselben Mission wird teurer, bis zu einer Obergrenze. Folgen alle nur den Vorschlägen, dauert die Mission einen Tag länger.
+- **Lösungsvorschlag** legt ein mögliches Programm für den gewählten Roboter ins Raster und kostet ihn 3 Energie.
+  Folgen alle nur den Vorschlägen, dauert die Mission einen Tag länger.
 - Neue Missionen werden vorgelesen. Das lässt sich unter **Einstellungen** abschalten.
 - Unter **Einstellungen** lässt sich jede Mission einzeln testen, ohne dass es für ein Kapitel zählt. Dort stehen auch die Regeln
-  zum Umstellen. Sie gelten, sobald ein Kapitel neu beginnt. Ganz unten setzt **Spiel zurücksetzen** alles auf Anfang.
+  zum Umstellen. Sie gelten, sobald ein Kapitel neu beginnt. Ganz unten setzt **Spiel zurücksetzen** alles auf Anfang und führt zur Startseite.
+
+## Bilder und Biografien der Charaktere
+
+- **Bilder:** liegen in `images/heroes/`, zum Beispiel `kim.jpg` (Porträt) und `kim-robot.jpg` (Roboter). Eigene Bilder quadratisch, am besten 600 × 600 Pixel, unter demselben Namen speichern. Die jetzigen sind vorläufig.
+- **Biografien:** in `js/shared/biographies.js` zwischen die Anführungszeichen schreiben.
+- **Intro:** Die drei Szenen-Texte stehen in `js/ui/start-view.js`. Sie sind ein Platzhalter für das Video.
 
 ## Aufbau
 
@@ -38,24 +45,26 @@ Online über den Link oben oder ohne Internet: `index.html` doppelklicken. Es br
 | --- | --- |
 | `index.html` | Seitengerüst: Programmierraster, Karte, Würfel, Dialoge |
 | `css/` | Gestaltung |
+| `images/heroes/` | Porträts und Roboter der Charaktere |
 | **`js/shared/`** | **Das Spiel: Daten und Regeln, ohne Oberfläche** |
 | `js/shared/map.js` | Karte: Gelände, Cluster, Stadtmauer, Leitungen, Ausschnitte, Orte, bleibende Hindernisse |
 | `js/shared/heroes.js` | Die sechs Held:innen mit ihren Fähigkeiten |
+| `js/shared/biographies.js` | Die Biografien der Held:innen |
 | `js/shared/things.js` | Was man tragen und finden kann, mit dem passenden Was-Würfel |
 | `js/shared/rules.js` | Regelwerte: Energie, Traglast, Uhr |
 | `js/shared/commands.js` | Code-Würfel mit ihren 6 Seiten und die Grammatik der Programme |
-| `js/shared/missions.js` | Kapitel, Liste der Missionen, Texte der Teamregeln |
+| `js/shared/missions.js` | Kapitel, Liste der Missionen, Text der Teamregel |
 | `js/shared/missions/` | Eine Datei pro Mission |
 | `js/shared/mission-tools.js` | Kleine Helfer für die Missionsdateien |
 | `js/shared/engine.js` | Spielzustand, Ereignisse, Bewegung, Bedingungen, Schleifen |
 | `js/shared/disasters.js` | Katastrophen bei 3, 6 und 9 Uhr |
-| `js/shared/actions.js` | Aktionen, Bauen und Teamregeln |
+| `js/shared/actions.js` | Aktionen, Bauen und die Teamregel |
 | `js/shared/planner.js` | Sucht einen Lösungsweg (für Lösungsvorschlag und Tests) |
 | **`js/`** | **Die Webseite** |
 | `js/game.js` | Spielstände der Kapitel, Ereignisse, Programme, Einstellungen |
 | `js/player.js` | Ausführen, Pause, Einzelschritt, Nacht, Lösungsvorschlag |
 | `js/app.js` | Start der Seite, verbindet die Knöpfe |
-| `js/ui/` | Zeichnet Karte, Programm, Anzeigen, Kapitelübersicht, Statistik und Einstellungen. Ziehen der Würfel: `drag-dice.js` |
+| `js/ui/` | Zeichnet Startseite, Karte, Programm, Anzeigen, Kapitelübersicht, Statistik und Einstellungen. Ziehen der Würfel: `drag-dice.js` |
 | `tests/` | Prüft Regeln und Lösbarkeit automatisch |
 
 Fast jede Datei in `js/` legt genau ein Objekt an, das wie die Datei heißt: `MapView.drawMap()` steht in `map-view.js`.
@@ -72,7 +81,7 @@ und eine 3D-Karte kann `map-view.js` ersetzen, ohne dass sich Regeln ändern.
 ## Mission ändern oder anlegen
 
 Jede Missionsdatei hat dieselben Teile: `amounts` (Mengen für 2, 3, 4, 5 und 6 Roboter), `setup` (was liegt wo), `tasks` (Texte und wann sie erledigt sind)
-und `plan` (die Aufträge für den Lösungsvorschlag). Teamregeln stehen in `setup`, zum Beispiel `team: true` oder `limits`.
+und `plan` (die Aufträge für den Lösungsvorschlag). Die Teamregel schaltet `team: true` bei einem Bauwerk in `setup` ein.
 Würfel heißen in den Missionen nach ihrer Aufschrift, zum Beispiel `"sammeln material"`. Wer Würfelseiten tauscht, ändert nur `commands.js`. Eine neue Datei kommt in die Liste in `missions.js` und als
 `<script>`-Zeile in die `index.html`. Danach die Tests starten.
 

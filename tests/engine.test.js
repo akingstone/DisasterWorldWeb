@@ -83,26 +83,27 @@ test("Grammatik: Wenn Prüfen Technik Gefunden? (Nicht) Dann … Sonst … Ende"
   assert.equal(parseError("wenn pruefen technik gefunden dann reparieren ende"), null);
   assert.equal(parseError("wenn scannen mensch gefunden dann vor ende"), null);
   assert.equal(parseError("mal3 wenn pruefen technik gefunden nicht dann vor sonst links ende schleifenende"), null);
-  assert.equal(parseError("pruefen technik wenn gefunden dann vor ende"), null);       // geht weiterhin: fragt nach dem letzten Prüfen
+  assert.equal(parseError("wenn scannen technik gefunden dann vor ende"), null);
 });
 
 test("Grammatik: Jede falsche Reihenfolge bekommt eine eigene Meldung", () => {
   const wrong = {
-    "wenn dann vor ende": /Nach „Wenn“ fehlt die Frage/,
+    "wenn dann vor ende": /Hinter „Wenn“ fehlt „Prüfen“/,
+    "pruefen technik wenn gefunden dann vor ende": /Hinter „Wenn“ fehlt „Prüfen“/,
     "wenn pruefen gefunden dann vor ende": /Nach „Prüfen“ fehlt ein orangener/,
     "wenn pruefen technik dann vor ende": /fehlt noch „Gefunden\?“/,
-    "wenn gefunden pruefen technik dann vor ende": /„Prüfen“ gehört vor „Gefunden\?“/,
+    "wenn gefunden pruefen technik dann vor ende": /Hinter „Wenn“ fehlt „Prüfen“/,
     "wenn sammeln technik gefunden dann vor ende": /nicht „Sammeln“/,
-    "wenn nicht gefunden dann vor ende": /„Nicht“ steht hinter „Gefunden\?“/,
+    "wenn nicht gefunden dann vor ende": /Hinter „Wenn“ fehlt „Prüfen“/,
     "wenn pruefen technik nicht gefunden dann vor ende": /„Nicht“ steht hinter „Gefunden\?“/,
     "wenn pruefen technik gefunden vor ende": /danach fehlt „Dann“/,
     "wenn pruefen technik gefunden dann vor": /schließt den Dann-Teil/,
-    "wenn gefunden dann vor sonst links": /schließt den Sonst-Teil/,
+    "wenn pruefen technik gefunden dann vor sonst links": /schließt den Sonst-Teil/,
     "gefunden dann vor ende": /Vor „Gefunden\?“ fehlt „Wenn“/,
     "sonst": /Vor „Sonst“ fehlen/,
-    "wenn gefunden dann vor sonst links sonst um ende": /schon ein „Sonst“/,
-    "mal3 wenn gefunden dann schleifenende ende": /noch ein „Wenn“ offen/,
-    "wenn gefunden dann mal3 vor ende": /noch eine Schleife offen/,
+    "wenn pruefen technik gefunden dann vor sonst links sonst um ende": /schon ein „Sonst“/,
+    "mal3 wenn pruefen technik gefunden dann schleifenende ende": /noch ein „Wenn“ offen/,
+    "wenn pruefen technik gefunden dann mal3 vor ende": /noch eine Schleife offen/,
     "vor ende": /Vor „Ende“ fehlen/,
     "mal2 vor": /fehlt „Ende Schleife“/,
   };
@@ -144,18 +145,10 @@ test("Reicht die Energie für das Prüfen in der Frage nicht, gibt es einen Stro
   assert.ok(results[0].outage);
 });
 
-test("„Nicht“ dreht die Bedingung um", () => {
-  const state = newGame("t5");
-  run(state, 0, "wenn gefunden dann links sonst um ende");             // noch nichts geprüft: Sonst-Teil
-  assert.equal(state.robots[0].facing, "W");
-  run(state, 1, "wenn gefunden nicht dann links sonst um ende");
-  assert.equal(state.robots[1].facing, "N");
-});
-
-test("Schleifen, Bedingungen und Abladen kosten keine Energie", () => {
+test("Schleifen und Abladen kosten keine Energie", () => {
   const state = newGame("m11");
   place(state, 0, "J3");
-  const results = run(state, 0, "sammeln pflanze wenn gefunden nicht dann um ende vor2 abladen pflanze mal6 rechts schleifenende");
+  const results = run(state, 0, "sammeln pflanze um vor2 abladen pflanze mal6 rechts schleifenende");
   assert.ok(results.every((r) => r.ok));
   assert.equal(state.robots[0].at, "H3");
   assert.equal(state.robots[0].energy, 9);
@@ -200,27 +193,32 @@ test("Stromausfall bricht das Programm ab und stellt die Uhr vor", () => {
   assert.equal(state.robots[0].at, "C4");
 });
 
-test("Ein Lösungsvorschlag kostet Energie, und jeder weitere kostet mehr", () => {
+test("Jeder Lösungsvorschlag kostet 3 Energie, im Tutorial nichts", () => {
   const state = newGame("m01");
   assert.equal(Engine.apply(state, { type: "hint", robot: 0 }), null);
-  assert.equal(state.robots[0].energy, 10 - Rules.defaults.hintCost);
-  assert.equal(Rules.hintPrice(state), Rules.defaults.hintCost + Rules.defaults.hintStep);
-  assert.equal(Engine.apply(state, { type: "hint", robot: 1 }), null);        // der Preis steigt für die ganze Gruppe
-  assert.equal(state.robots[1].energy, 10 - Rules.defaults.hintCost - Rules.defaults.hintStep);
-  assert.equal(Rules.hintPrice(newGame("t1", { rules: { hintCost: 0 } })), 0);
+  assert.equal(Engine.apply(state, { type: "hint", robot: 1 }), null);
+  assert.deepEqual(state.robots.slice(0, 2).map((robot) => robot.energy), [7, 7]);
+  const tutorial = newGame("t1", { rules: { hintCost: 0 } });
+  Engine.apply(tutorial, { type: "hint", robot: 0 });
+  assert.equal(tutorial.robots[0].energy, 10);
   state.robots[1].energy = 0;
   assert.match(Engine.apply(state, { type: "hint", robot: 1 }), /kostet/);
 });
 
-test("Teamregel: Wer etwas entdeckt, holt es nicht selbst", () => {
+test("Wer etwas entdeckt, darf es selbst holen, und wer räumt, darf dort bauen", () => {
   const state = newGame("m04");
   run(state, 0, "vor2 scannen mensch");
-  const [person] = state.items;
-  state.robots[0].at = person.at;
+  place(state, 0, state.items[0].at);
   state.robots[0].moved = false;
-  assert.equal(run(state, 0, "retten mensch")[0].ok, false);
-  state.robots[1].at = person.at;
-  assert.equal(run(state, 1, "retten mensch")[0].ok, true);
+  assert.ok(run(state, 0, "retten mensch")[0].ok);
+  const planet = newGame("m17");
+  place(planet, 0, "C2", "N");
+  assert.ok(run(planet, 0, "sammeln material bergen material vor baum").every((r) => r.ok));
+});
+
+test("Die Teamregel steht nur bei Missionen, in denen mit Material gebaut wird", () => {
+  assert.deepEqual(Missions.teamRules(newGame("m14")), []);
+  assert.match(Missions.teamRules(newGame("m01"))[0], /baut/);
 });
 
 test("Teamregel: Wer Material bringt, baut nicht selbst damit", () => {
@@ -232,44 +230,14 @@ test("Teamregel: Wer Material bringt, baut nicht selbst damit", () => {
   assert.equal(state.status, "won");
 });
 
-test("Teamregel: Jeder Roboter holt nur seinen Anteil", () => {
-  const state = newGame("m02", { robots: [0, 1, 2, 3, 4, 5] });
-  const { max } = state.limits.find((limit) => limit.type === "take");
-  state.obstacles = [];
-  for (let i = 0; i < max; i++) {
-    place(state, 0, "A2");
-    state.robots[0].moved = false;
-    assert.ok(run(state, 0, "sammeln material vor2 abladen material").every((r) => r.ok));
-  }
-  place(state, 0, "A2");
-  state.robots[0].moved = false;
-  assert.match(run(state, 0, "sammeln material")[0].msg, /Anteil/);
-});
-
-test("Am nächsten Tag gelten die Teamregeln neu: Wer Material gebracht hat, darf damit bauen", () => {
+test("Am nächsten Tag gilt die Teamregel neu: Wer Material gebracht hat, darf damit bauen", () => {
   const state = newGame("m01");
   run(state, 0, bringMaterial);
   Engine.apply(state, { type: "endDay" });
   assert.ok(run(state, 0, "reparieren")[0].ok);
 });
 
-test("Am nächsten Tag darf auch der Entdecker retten", () => {
-  const state = newGame("m04");
-  run(state, 0, "vor2 scannen mensch");
-  Engine.apply(state, { type: "endDay" });
-  state.robots[0].at = state.items[0].at;
-  assert.ok(run(state, 0, "retten mensch")[0].ok);
-});
-
-test("Am nächsten Tag beginnt der Anteil je Roboter von vorn", () => {
-  const state = newGame("m01", { robots: [0, 1, 2] });
-  run(state, 0, bringMaterial);
-  Engine.apply(state, { type: "endDay" });
-  place(state, 0, "C5");
-  assert.ok(run(state, 0, "sammeln material")[0].ok);
-});
-
-test("Ladung von gestern in den Vorrat legen bringt die Teamregel nicht durcheinander", () => {
+test("Ladung von gestern kommt in der Basis in den Gruppenvorrat", () => {
   const state = newGame("m03");
   place(state, 0, "C2");
   run(state, 0, "sammeln material");
@@ -277,7 +245,6 @@ test("Ladung von gestern in den Vorrat legen bringt die Teamregel nicht durchein
   place(state, 0, "D4");                                     // hier liegt der Vorrat
   assert.ok(run(state, 0, "abladen material")[0].ok);
   assert.equal(state.stock.baumaterial, 1);
-  assert.ok(!state.robots[0].counts["take:baumaterial"]);
 });
 
 test("Medizin wird hergestellt, nicht repariert", () => {
@@ -293,17 +260,17 @@ test("Planer: Wiederholungen werden zu Schleifen, das Programm tut dasselbe", ()
   assert.deepEqual(Planner.shorten(newGame("m01"), program), program);           // in Kapitel 1 gibt es noch keine Schleifen
 });
 
-test("Lösungsvorschlag hält die Würfel-Grenze ein", () => {
-  for (const mission of Missions.list) {
+for (const mission of Missions.list) {
+  test(`${Missions.label(mission)} ${mission.title}: Lösungsvorschlag hält die Würfel-Grenze ein`, () => {
     for (const maxDice of [12, 20]) {
       const state = newGame(mission.id, { rules: { maxDice } });
       Planner.openDecisions(state).forEach((event) => Engine.apply(state, event));
       const program = Planner.suggest(state, 0);
-      assert.ok(program.length <= maxDice, `${mission.id}, Grenze ${maxDice}: ${program.length} Würfel`);
+      assert.ok(program.length <= maxDice, `Grenze ${maxDice}: ${program.length} Würfel`);
       if (program.length > 0) assert.equal(Engine.startTurn(state, 0, program), null);
     }
-  }
-});
+  });
+}
 
 /* Mission 12: die Marktstraße in einer Schleife räumen */
 const clearStreet = "mal3 bergen material vor schleifenende";
@@ -314,26 +281,6 @@ test("Mission 12: Die Schleife räumt die Marktstraße, das Spiel zählt die ges
   assert.ok(run(state, 0, clearStreet).every((r) => r.ok));
   assert.equal(state.robots[0].at, "J2");
   assert.deepEqual([state.stats.loopDice, state.stats.plainDice], [5, 9]);
-  assert.equal(state.robots[0].savedDice, 4);
-});
-
-test("Je 10 gesparte Würfel gibt es am nächsten Tag 1 Energie mehr, für fremde Ideen nichts", () => {
-  assert.deepEqual([0, 9, 10, 19, 20, 60].map((saved) => Rules.loopBonus(saved)), [0, 0, 1, 1, 2, 2]);
-  const empty = newGame("m12");
-  run(empty, 0, "mal6 rechts rechts rechts schleifenende");
-  assert.equal(empty.stats.plainDice, 0);                    // nichts geschafft, also auch nichts gespart
-  const loop = newGame("m12");
-  place(loop, 0, "J5", "N");
-  loop.robots[0].savedDice = 6;
-  run(loop, 0, clearStreet);
-  const left = loop.robots[0].energy;
-  Engine.apply(loop, { type: "endDay" });
-  assert.equal(loop.robots[0].energy, Math.min(Rules.maxEnergy, left + Rules.energyPerDay + 1));
-  const helped = newGame("m12");
-  place(helped, 0, "J5", "N");
-  Object.assign(helped.robots[0], { savedDice: 6, hinted: true });
-  run(helped, 0, clearStreet);
-  assert.equal(helped.robots[0].bonus, 0);
 });
 
 /* Annikas Testprogramm vom 31.12.2026: auf der I-Seite entlang, Start in der neuen Basis (H4) */

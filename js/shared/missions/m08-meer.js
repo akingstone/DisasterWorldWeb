@@ -25,7 +25,6 @@ const MissionMeer = {
           { at: this.sea(shore), set: "messwert", what: "wasser", kind: "messwert", hit: true, text: "die Wasserwerte sind gemessen" })),
       ],
       builds: [{ id: "filter", at: ["D5"], sides: ["herstellen", "gebaeude"], cost: { technik: 1 }, max: a.filters, team: true, text: "Ein Filter ist eingebaut" }],
-      limits: [{ type: "take", what: "plastik", max: 2 }],
     };
   },
   tasks: [

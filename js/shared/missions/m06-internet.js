@@ -22,7 +22,6 @@ const MissionInternet = {
         { id: "stoerung", at: places, sides: ["reparieren"], marker: "stoerung", text: "Die Störung ist behoben" },
         { id: "testnachricht", at: this.senders.slice(0, a.messages), sides: ["funk"], oncePerField: true, needs: ["sendemast"], needsText: "Der Sendemast (A4) ist noch kaputt.", text: "Die Testnachricht ist angekommen" },
       ],
-      limits: [{ type: "take", what: "technik", max: 2 }],
       extra: { realFirst: random() < 0.5 },        // welche der zwei Nachrichten oben steht
     };
   },

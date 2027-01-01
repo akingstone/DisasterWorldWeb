@@ -35,7 +35,6 @@ const MissionSabotage = {
         { id: "mast", at: this.masts, line: "strom", sides: ["reparieren", "leitung"], marker: "mast", text: "Der Strommast ist repariert" },
         { id: "laterne", at: streets.flat(), sides: ["reparieren"], marker: "laterne", text: "Die Laterne leuchtet wieder" },
       ],
-      limits: [{ type: "check", what: "gespraech", max: 1, text: "Jeder Roboter führt höchstens 1 Gespräch." }],
     };
   },
   tasks: [

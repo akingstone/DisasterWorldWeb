@@ -51,29 +51,9 @@ const Missions = {
     return typeof text === "function" ? text(amounts, robots.length) : text;
   },
 
-  /* Die Teamregeln dieser Mission als Sätze, abgelesen aus dem Spielzustand (siehe actions.js) */
+  /* Die Teamregel (siehe actions.js) als Liste von Sätzen. Leer, wenn sie in dieser Mission nicht vorkommt. */
   teamRules(state) {
-    const verbs = {
-      take: (max, what) => `Jeder Roboter holt höchstens ${max}× ${what}.`,
-      check: (max) => `Jeder Roboter prüft höchstens ${max === 1 ? "1 Stelle" : `${max} Stellen`}.`,
-      clear: (max, what) => `Jeder Roboter räumt höchstens ${max}× ${what} weg.`,
-      build: (max, what) => `Jeder Roboter baut höchstens ${max}× ${what}.`,
-    };
-    const name = ({ type, what, name: ownName }) => ownName
-      || (what === "*" ? "etwas" : type === "clear" ? GameMap.obstacleNames[what] : type === "take" ? Things[what].name : "");
-    const rules = state.limits.map((limit) => limit.text || verbs[limit.type](limit.max, name(limit)));
-    if (state.searches.length > 0) rules.push("Wer beim Scannen etwas entdeckt, holt es nicht selbst.");
-    const most = {};      // je Material: so viel steckt höchstens in einem Bauwerk
-    for (const build of state.builds.filter((b) => b.team)) {
-      const total = Object.values(build.cost).reduce((sum, amount) => sum + amount, 0);
-      for (const kind of Object.keys(build.cost)) most[kind] = Math.max(most[kind] || 0, total);
-    }
-    for (const [kind, amount] of Object.entries(most)) {
-      rules.push(amount > 1 ? `Wer ${Things[kind].name} bringt, baut damit nicht allein: In jedem Bauwerk steckt mindestens 1 Teil von einem anderen Roboter.`
-        : `Wer ${Things[kind].name} bringt, baut nicht selbst damit.`);
-    }
-    if (state.builds.some((b) => b.notClearer)) rules.push("Wer ein Feld räumt, baut dort nicht.");
-    if (rules.length > 0) rules.push("Am nächsten Tag beginnen diese Regeln von vorn: Dann darf jeder Roboter weitermachen.");
-    return [...new Set(rules)];
+    if (!state.builds.some((build) => build.team)) return [];
+    return ["Wer etwas zum Bauen bringt, baut nicht allein damit: Mindestens 1 Teil muss ein anderer Roboter gebracht haben. Am nächsten Tag darf jeder damit bauen."];
   },
 };

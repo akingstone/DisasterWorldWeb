@@ -165,7 +165,7 @@ const ProgramView = {
     const locked = this.isLocked();
     const cannotPlay = Player.running || program.length === 0 || (locked && !state.turn);
     const isOver = state.status !== "playing";
-    const price = Game.isHintPaid() ? 0 : Rules.hintPrice(state);
+    const price = Game.isHintPaid() ? 0 : state.rules.hintCost;
     $("btnLeft").disabled = locked || selected <= 0;
     $("btnRight").disabled = locked || selected < 0 || selected >= program.length - 1;
     $("btnDelete").disabled = locked || selected < 0;

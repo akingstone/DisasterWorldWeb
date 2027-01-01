@@ -137,14 +137,10 @@ const Panels = {
   },
 
   /* Was haben Schleifen und Bedingungen gebracht? Leer, wenn keine benutzt wurden. */
-  savedText({ stats, robots }) {
+  savedText({ stats }) {
     const lines = [];
     if (stats.plainDice > 0) lines.push(`🔁 Mit Schleifen <strong>${stats.loopDice} Würfel</strong>, ohne wären es <strong>${stats.plainDice}</strong>.`);
     if (stats.savedEnergy > 0) lines.push(`⑂ Eure Bedingungen haben <strong>${stats.savedEnergy} Energie</strong> gespart, weil Unnötiges übersprungen wurde.`);
-    const bonus = robots.filter((robot) => robot.bonus > 0).map((robot) => `${Heroes[robot.hero].name} +${robot.bonus}`);
-    if (bonus.length > 0 && !Game.isTest() && !Game.isTutorial() && Game.run.status === "playing") {
-      lines.push(`⚡ Für gesparte Würfel gibt es in der nächsten Mission mehr Energie: ${bonus.join(", ")} (höchstens ${Rules.maxEnergy}).`);
-    }
     return lines.length ? `<div class="saved">${lines.map((line) => `<p>${line}</p>`).join("")}</div>` : "";
   },
 

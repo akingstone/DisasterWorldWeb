@@ -22,7 +22,6 @@ const MissionGewaechshaus = {
         { id: "gewaechshaus", at: sites.map(({ at }) => at), sides: ["gebaeude"], cost: { baumaterial: 1 }, oncePerField: true, team: true, text: "Das Gewächshaus steht" },
         { id: "bewaesserung", at: sites.map(({ pipe }) => pipe), line: "wasser", sides: ["leitung"], oncePerField: true, text: "Die Bewässerung läuft" },
       ],
-      limits: [{ type: "take", what: "nahrung", max: MissionTools.fair(a.food, 2) }],
     };
   },
   names: (a, key) => MissionGewaechshaus.sites.slice(0, a.houses).map((site) => site[key]).join(" und "),

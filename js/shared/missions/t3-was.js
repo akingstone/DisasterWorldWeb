@@ -15,12 +15,11 @@ const TutorialWas = {
     return {
       sources: needed.map(({ text, ...source }) => source),
       targets: needed.map(({ kind }) => ({ at: "C4", kind, amount: 1 })),
-      limits: [{ type: "take", what: "*", max: 1 }],
     };
   },
   tasks: [{
     id: "T3.1", groups: [1, 2, 3],
-    text: (a, n) => `Jeder Roboter holt etwas anderes und bringt es zur Basis (C4): ${TutorialWas.supplies.slice(0, n).map((supply) => supply.text).join(", ")}.`,
+    text: (a, n) => `Bringt zur Basis (C4): ${TutorialWas.supplies.slice(0, n).map((supply) => supply.text).join(", ")}. Am besten holt jeder Roboter etwas anderes.`,
     hint: "Am Fundort „Sammeln“ und den passenden Was-Würfel, in der Basis „Abladen“ und denselben Was-Würfel. Abladen kostet keine Energie.",
     done: (s) => s.targets.every((target) => MissionTools.delivered(s, "C4", target.kind) > 0),
   }],

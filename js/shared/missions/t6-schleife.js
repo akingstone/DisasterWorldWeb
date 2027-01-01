@@ -7,12 +7,11 @@ const TutorialSchleife = {
   setup(a, random, n) {
     return {
       builds: [{ id: "baum", at: this.fields(n), sides: ["baum"], oncePerField: true, text: "Ein Baum ist gepflanzt" }],
-      limits: [{ type: "build", what: "baum", name: "Baum", max: 3 }],
     };
   },
   tasks: [{
     id: "T6.1", groups: [1, 4, 6],
-    text: (a, n) => `Jeder Roboter pflanzt eine Reihe aus 3 Bäumen: ${TutorialSchleife.rows.slice(0, n).map((row) => row.join("-")).join(", ")}.`,
+    text: (a, n) => `Pflanzt ${n} Reihen aus je 3 Bäumen: ${TutorialSchleife.rows.slice(0, n).map((row) => row.join("-")).join(", ")}. Am besten übernimmt jeder Roboter eine Reihe.`,
     hint: "Stellt den Roboter vor die Reihe, Blick zum ersten Feld. Dann: 3× wiederholen, Vorwärts, Baum pflanzen, Ende Schleife. Schleifen kosten keine Energie, die Befehle darin schon.",
     done: (s) => MissionTools.built(s, "baum") >= 3 * s.robots.length,
   }],

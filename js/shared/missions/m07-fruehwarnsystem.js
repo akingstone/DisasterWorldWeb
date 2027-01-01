@@ -23,10 +23,6 @@ const MissionFruehwarnsystem = {
         { id: "messstation", at: ["E1"], sides: ["gebaeude"], max: 1, text: "Die Messstation steht" },
         { id: "warnung", at: places, sides: ["funk"], marker: "gefahr", text: "Die Warnung ist gesendet" },
       ],
-      limits: [
-        { type: "take", what: "baumaterial", max: 2 },
-        { type: "take", what: "wasser", max: 2 },
-      ],
     };
   },
   decisions: [{

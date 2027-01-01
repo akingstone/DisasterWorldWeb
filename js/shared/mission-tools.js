@@ -34,9 +34,6 @@ const MissionTools = {
     return Array.from({ length: parts }, (_, i) => Math.floor((amount + parts - 1 - i) / parts));
   },
 
-  /* Anteil je Roboter, wenn sich so viele die Arbeit teilen: fair(5, 4) → 2 */
-  fair: (amount, robots) => Math.ceil(amount / robots),
-
   /* ---------- Für den Lösungsweg (siehe planner.js) ---------- */
 
   /* "count"-mal denselben Auftrag */
@@ -71,7 +68,7 @@ const MissionTools = {
   /* Das Hindernis auf dem Feld "at" räumen, der Roboter steht davor */
   clear: (at) => ({ steps: [[`>${at}`, "bergen material"]] }),
 
-  /* Einen Menschen oder ein Tier, das ein anderer Roboter entdeckt hat, retten */
+  /* Entdeckte Menschen oder Tiere retten */
   rescue(s, kind, to) {
     const { what } = Things[kind];
     return s.items.filter((i) => i.kind === kind).map((i) => ({ steps: [[i.at, `retten ${what}`], [to, `abladen ${what}`]] }));

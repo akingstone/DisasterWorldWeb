@@ -2,12 +2,12 @@
 const SettingsView = {
 
   /* Regel → Eingabefeld */
-  ruleSelects: { startEnergy: "setEnergy", scanCost: "setScanCost", hintCost: "setHintCost", hintMax: "setHintMax", maxDice: "setMaxDice" },
+  ruleSelects: { startEnergy: "setEnergy", scanCost: "setScanCost", hintCost: "setHintCost", maxDice: "setMaxDice" },
   ruleChecks: { clockOn: "setClock", clockPerTask: "setClockPerTask", openMarkers: "setOpenMarkers", abilities: "setAbilities" },
 
   init() {
-    this.fillForm();
     this.initTest();
+    this.fillForm();
     for (const id of [...Object.values(this.ruleSelects), ...Object.values(this.ruleChecks)]) {
       $(id).addEventListener("change", () => this.applyRules());
     }
@@ -22,6 +22,7 @@ const SettingsView = {
     $("setSpeed").value = String(this.invertSpeed(speed));
     $("setReadMissions").checked = readMissions;
     $("setGrid").checked = grid;
+    $("testRobots").value = String(Game.settings.robotCount);
     this.drawHeroPicks();
   },
 
@@ -34,7 +35,6 @@ const SettingsView = {
       }
     }
     for (let n = Rules.minRobots; n <= Rules.maxRobots; n++) createElement("option", { value: n, text: `${n} Roboter` }, $("testRobots"));
-    $("testRobots").value = String(Game.settings.robotCount);
     for (const { id, icon, name, hour } of Disasters.list) createElement("option", { value: id, text: `${icon} ${name} (${hour} Uhr)` }, $("testDisaster"));
     $("btnTest").addEventListener("click", () => {
       Game.startTest($("testMission").value, Number($("testRobots").value), $("testDisaster").value || null);
@@ -66,10 +66,10 @@ const SettingsView = {
     const { rules } = Game.settings;
     for (const [rule, id] of Object.entries(this.ruleSelects)) rules[rule] = Number($(id).value);
     for (const [rule, id] of Object.entries(this.ruleChecks)) rules[rule] = $(id).checked;
-    SaveGame.save("rules6", rules);
+    SaveGame.save("rules7", rules);
   },
 
-  /* Das ganze Spiel auf Anfang: Spielstände, Statistik, Roboterzahl, Regeln, Figuren und Anzeige.
+  /* Das ganze Spiel auf Anfang: Spielstände, Statistik, Team, Regeln und Anzeige. Danach kommt wieder die Startseite.
      Das lässt sich nicht zurücknehmen, deshalb fragt der Knopf nach. */
   initReset() {
     const ask = (isAsking) => {

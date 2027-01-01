@@ -6,7 +6,7 @@
      { type: "turn",   robot: 0, program: ["1.1", "4.1"] }     ein Roboter führt sein Programm aus
      { type: "base",   robot: 0, at: "C4" }                    Startfeld wählen (Kapitel 4)
      { type: "decide", id: "triage", value: "B2", reason: "…" } Entscheidung ohne Würfel
-     { type: "hint",   robot: 0 }                              Lösungsvorschlag bezahlen (wird jedes Mal teurer)
+     { type: "hint",   robot: 0 }                              Lösungsvorschlag bezahlen
      { type: "endDay" }                                        Nacht: Uhr und Energie
      { type: "finish" }                                        Mission mit offenen Aufgaben beenden
 
@@ -22,7 +22,7 @@ const Engine = {
   maxSteps: 2000,        // Sicherung gegen riesige verschachtelte Schleifen
 
   /* ---------- Neues Spiel ----------
-     options: { missionId, robots: [Nummern aus Heroes], seed, rules, clock, bonus: [zusätzliche Energie je Roboter],
+     options: { missionId, robots: [Nummern aus Heroes], seed, rules, clock,
                  disaster: Katastrophe am ersten Tag, siehe disasters.js } */
   createState(options) {
     const mission = Missions.byId(options.missionId);
@@ -39,20 +39,16 @@ const Engine = {
       status: "playing",                // playing, won, ended (mit offenen Aufgaben) oder lost
       robots: options.robots.map((hero, id) => ({
         id, hero, base, at: base, facing: GameMap.startFacing,
-        energy: Math.min(Rules.maxEnergy, Rules.startEnergy(rules, count) + ((options.bonus || [])[id] || 0)),
+        energy: Rules.startEnergy(rules, count),
         load: [],                       // was der Roboter trägt, zum Beispiel ["rohr"]
         moved: false,                   // war heute schon dran
         commands: 0,                    // ausgeführte Befehle in dieser Mission
-        counts: {},                     // für die Teamregeln: "take:rohr" → wie oft schon
         stats: { actions: 0, energy: 0, fields: 0, dice: 0 },
         usedAbility: false,
         hinted: false,                  // hat heute einen Lösungsvorschlag bekommen
-        savedDice: 0,                   // heute mit Schleifen gespart
-        bonus: 0,                       // dafür gibt es morgen so viel Energie mehr
         trail: [base],
       })),
       obstacles: this.lastingObstacles(mission),
-      cleared: {},                      // geräumte Felder: "A2" → Nummer des Roboters
       items: [],                        // gefundene Dinge, die auf der Karte liegen
       delivered: {},                    // "C2:rohr" → wie viele wurden hierher gebracht
       placed: {},                       // "C2:rohr" → [Nummern der Roboter, die das gebracht haben], noch nicht verbaut
@@ -76,7 +72,6 @@ const Engine = {
     state.markers = setup.markers || [];
     state.searches = setup.searches || [];
     state.builds = (setup.builds || []).filter((b) => b.max !== 0);        // Menge 0: gibt es erst mit mehr Robotern
-    state.limits = setup.limits || [];  // Teamregeln: so viel darf jeder Roboter höchstens
     // Hindernisse der Mission ersetzen die bleibenden auf demselben Feld
     const extraObstacles = setup.obstacles || [];
     state.obstacles = state.obstacles.filter((o) => !extraObstacles.some((e) => e.at === o.at)).concat(extraObstacles);
@@ -167,7 +162,7 @@ const Engine = {
   payHint(state, robotId) {
     const robot = state.robots[robotId];
     if (!robot || robot.moved) return "Dieser Roboter war heute schon dran.";
-    const cost = Rules.hintPrice(state);
+    const cost = state.rules.hintCost;
     if (robot.energy < cost) return `Ein Lösungsvorschlag kostet ${cost} Energie. So viel hat der Roboter nicht mehr.`;
     this.spend(robot, cost);
     robot.hinted = true;
@@ -175,7 +170,7 @@ const Engine = {
     return null;
   },
 
-  /* Nacht: Offene Aufgaben stellen die Uhr vor, danach gibt es neue Energie, die Teamregeln beginnen von vorn,
+  /* Nacht: Offene Aufgaben stellen die Uhr vor, danach gibt es neue Energie, jeder darf mit dem Material von heute bauen,
      und am Morgen bricht vielleicht eine Katastrophe aus. */
   endDay(state) {
     this.advanceClock(state, this.nightHours(state));
@@ -183,8 +178,8 @@ const Engine = {
     state.day++;
     for (const robot of state.robots) {
       robot.moved = false;
-      robot.energy = Math.min(Rules.maxEnergy, robot.energy + Rules.energyPerDay + robot.bonus);
-      Object.assign(robot, { hinted: false, savedDice: 0, bonus: 0 });
+      robot.energy = Math.min(Rules.maxEnergy, robot.energy + Rules.energyPerDay);
+      robot.hinted = false;
       robot.trail = [robot.at];
     }
     Actions.forgetTeamwork(state);
@@ -246,7 +241,7 @@ const Engine = {
       robot: robotId, program: program.slice(),
       next: 0,            // Stelle des nächsten Würfels
       loops: [],          // offene Schleifen: { start, left, useful, rounds }, siehe countLoop
-      found: null,        // Ergebnis des letzten Scans: true, false oder null (noch kein Scan)
+      found: false,       // Hat das letzte Prüfen oder Scannen etwas gefunden?
       steps: 0,
     };
     return null;
@@ -319,14 +314,12 @@ const Engine = {
 
     if (key === "wenn") {
       const question = turn.program.slice(index, index + size);
-      const check = this.checkIn(question);
-      const result = check ? this.act(state, robot, ...check) : this.success(turn.found === null ? "Es wurde noch nichts geprüft oder gescannt."
-        : `Beim letzten Prüfen oder Scannen wurde ${turn.found ? "etwas" : "nichts"} gefunden.`);
+      const result = this.act(state, robot, question[1], question[2]);        // Prüfen oder Scannen und der Was-Würfel
       if (result.outage) return result;
       const negated = question.some((code) => Commands.key(code) === "nicht");
       const { otherwise, end } = blocks[index];
       let place = "bei „Dann“";
-      if (Boolean(turn.found) === negated) {
+      if (turn.found === negated) {
         this.countSkipped(state, index + size, otherwise >= 0 ? otherwise : end);
         turn.next = (otherwise >= 0 ? otherwise : end) + 1;
         place = otherwise >= 0 ? "bei „Sonst“" : "nach „Ende“";
@@ -343,14 +336,8 @@ const Engine = {
     return this.success("Die Bedingung ist zu Ende.");
   },
 
-  /* Das Prüfen oder Scannen in der Frage hinter „Wenn“: [Aktions-Würfel, Was-Würfel] oder null */
-  checkIn(question) {
-    return question.length > 1 && Commands.type(question[1]) === "action" ? question.slice(1, 3) : null;
-  },
-
   /* Für die Auswertung: So viel Energie hätte der übersprungene Teil gekostet */
   countSkipped(state, from, to) {
-    if (state.turn.found === null) return;
     const hero = Heroes[state.robots[state.turn.robot].hero];
     state.stats.savedEnergy += this.programCost(state.turn.program.slice(from, to), state.rules, hero);
   },
@@ -358,9 +345,8 @@ const Engine = {
   /* So viel Energie braucht ein Programm höchstens (Dann- und Sonst-Teil zählen beide) */
   programCost(program, rules, hero) {
     return this.sumCommands(program, (code, size, index) => {
-      const command = program.slice(index, index + size);
-      const [action, object] = (Commands.key(code) === "wenn" && this.checkIn(command)) || command;
-      return Rules.energyCost(action, rules, hero, object);
+      const [action, object] = program.slice(index, index + size).slice(Commands.key(code) === "wenn" ? 1 : 0);
+      return action ? Rules.energyCost(action, rules, hero, object) : 0;        // hinter „Wenn“ steht noch nichts
     });
   },
 
@@ -381,15 +367,13 @@ const Engine = {
   /* Für die Auswertung: Wie viele Würfel wären es ohne diese Schleife?
      Es zählen nur Durchläufe, in denen etwas geschafft wurde, leere Runden sparen nichts.
      Steckt eine Schleife in einer anderen, zählt die äußere. */
-  countLoop(state, robot, loop, end) {
+  countLoop(state, loop, end) {
     const body = state.turn.program.slice(loop.start, end);
     const withLoop = body.length + 2;
     const without = loop.rounds * this.sumCommands(body, (code, size) => size);
     if (without <= withLoop) return;
     state.stats.loopDice += withLoop;
     state.stats.plainDice += without;
-    robot.savedDice += without - withLoop;
-    if (!robot.hinted) robot.bonus = Rules.loopBonus(robot.savedDice);       // für fremde Ideen gibt es nichts
   },
 
   /* Schleifen kosten keine Energie, nur die Befehle darin. */
@@ -405,7 +389,7 @@ const Engine = {
     loop.useful = false;
     if (loop.left === 0) {
       turn.loops.pop();
-      if (turn.loops.length === 0) this.countLoop(state, state.robots[turn.robot], loop, index);
+      if (turn.loops.length === 0) this.countLoop(state, loop, index);
       return this.success("Die Schleife ist zu Ende.");
     }
     loop.left--;

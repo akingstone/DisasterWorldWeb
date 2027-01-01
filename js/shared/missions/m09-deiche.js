@@ -36,7 +36,7 @@ const MissionDeiche = {
       hint: "Mit „Prüfen“ und „Material“. Startet auf C5 mit Blick nach Osten.", done: (s) => s.markers.every((m) => m.scanned) },
     { id: "9.3", groups: [1, 2, 3, 4, 6], text: (a) => `${a.dikes} Abschnitte sind beschädigt, jeder Deich braucht ${a.material / a.dikes} Baumaterial. Bringt ${a.material} Baumaterial einzeln von der Recyclinganlage (C5) zur Baustelle an der Kläranlage (D5) und baut die Deiche.`,
       hint: "Immer derselbe Weg: sammeln, vor, abladen, umdrehen, vor, umdrehen. Zum Bauen steht ein anderer Roboter auf dem beschädigten Abschnitt und nimmt „Gebäude“.", done: (s) => MissionTools.isHandled(s, "schaden") },
-    { id: "9.4", groups: [1, 2, 3], text: (a) => `Scannt nach Tieren, und zwar auf ${MissionDeiche.spots.slice(0, a.animals).join(", ")}. Andere Roboter bringen ${a.animals > 1 ? `die ${a.animals} Tiere` : "das Tier"} ins Schutzgebiet (E3).`,
+    { id: "9.4", groups: [1, 2, 3], text: (a) => `Scannt nach Tieren, und zwar auf ${MissionDeiche.spots.slice(0, a.animals).join(", ")}. Bringt ${a.animals > 1 ? `die ${a.animals} Tiere` : "das Tier"} ins Schutzgebiet (E3).`,
       hint: "Der 12-seitige Würfel legt fest, wo das Tier ist. Danach „Retten“ und „Tier“. Mit einem Tier an Bord lassen die Stadttore den Roboter nicht durch, er muss außen um die Stadt herum.", done: (s) => MissionTools.delivered(s, "E3", "tier") >= s.amounts.animals },
     { id: "9.5", groups: [1, 4], text: (a) => `Pflanzt im Schutzgebiet ${a.trees} Bäume: ${MissionDeiche.forest.slice(0, a.trees).join(", ")}.`, hint: "Je Feld 1 Baum. Nach F2 und G1 kommt ihr nur über die Brücke (E2).",
       done: (s) => MissionTools.built(s, "baum") >= s.amounts.trees },

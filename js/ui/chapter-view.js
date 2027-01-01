@@ -13,25 +13,24 @@ const ChapterView = {
   },
 
   draw() {
-    this.drawRobotCount();
+    this.drawTeam();
     $("chapters").innerHTML = "";
     for (const chapter of Missions.chapters) this.drawChapter(chapter);
   },
 
-  /* Einmal wählen, gilt für alle Kapitel */
-  drawRobotCount() {
-    const select = $("robotCount");
-    select.innerHTML = "";
-    for (let n = Rules.minRobots; n <= Rules.maxRobots; n++) createElement("option", { value: n, text: n }, select);
-    select.value = String(Game.settings.robotCount);
-    select.onchange = () => Game.setRobotCount(Number(select.value));
+  /* Das Team von der Startseite. „Charaktere wählen“ führt dorthin zurück. */
+  drawTeam() {
+    $("chapterFaces").innerHTML = StartView.faces(Game.team());
+    $("chapterTeam").textContent = this.names(Game.team());
   },
+
+  names(heroes) { return heroes.map((nr) => Heroes[nr].name).join(", "); },
 
   statusText(run) {
     if (!run) return "Noch nicht begonnen";
     if (run.status === "done") return `🏆 Abgeschlossen, ${Game.points(run)} Punkte`;
     if (run.status === "lost") return "🕛 Mitternacht erreicht, das Kapitel beginnt von vorn";
-    return `Läuft: Mission ${run.results.length + 1} von ${run.missions.length}${run.rules.clockOn ? `, Uhr auf ${run.clock}` : ""}, ${run.heroes.length} Roboter`;
+    return `Läuft: Mission ${run.results.length + 1} von ${run.missions.length}${run.rules.clockOn ? `, Uhr auf ${run.clock}` : ""}, mit ${this.names(run.heroes)}`;
   },
 
   drawChapter(chapter) {

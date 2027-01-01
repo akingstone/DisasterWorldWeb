@@ -11,12 +11,11 @@ const TutorialBedingung = {
         ? { at, set: "lampe", what: "technik", kind: "stoerung", hit: true, amount: 1 }
         : { at, set: "lampe", what: "technik", kind: "nichts", hit: false })),
       builds: [{ id: "lampe", at: lamps, sides: ["reparieren"], marker: "lampe", text: "Die Lampe leuchtet wieder" }],
-      limits: [{ type: "check", what: "lampe", max: 1 }],
     };
   },
   tasks: [{
     id: "T5.1", groups: [1, 2, 3, 4, 5],
-    text: (a, n) => `Jeder Roboter prüft 1 Lampe (${TutorialBedingung.lamps.slice(0, n).join(", ")}): Wenn er eine Störung findet, dann repariert er sie.`,
+    text: (a, n) => `Prüft die Lampen auf ${TutorialBedingung.lamps.slice(0, n).join(", ")}: Wenn ihr eine Störung findet, dann repariert sie. Am besten übernimmt jeder Roboter eine Lampe.`,
     hint: "Stellt den Roboter vor das Feld mit der Lampe, Blick zur Lampe. Legt dann: Wenn, Prüfen, Technik, Gefunden?, Dann, Vorwärts, Reparieren, Ende. Repariert wird auf dem Feld, deshalb fährt er erst vor.",
     done: (s) => MissionTools.isHandled(s, "lampe"),
   }],

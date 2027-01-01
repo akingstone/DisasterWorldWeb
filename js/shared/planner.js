@@ -5,7 +5,7 @@
      { steps: [["C2", "sammeln material"], ["F4", "abladen material"]] }
    ">A2" heißt: stell dich neben A2 und schau dorthin. Das geht auch mit einer Leitung: ">C2|D2".
    "+A2" heißt: stell dich so hin, dass du dort bauen kannst, siehe Actions.isAtSite.
-   Was ein Roboter wegen der Teamregeln nicht darf, meldet die Engine, dann probiert der Planer den nächsten Auftrag.
+   Was ein Roboter wegen der Teamregel nicht darf, meldet die Engine, dann probiert der Planer den nächsten Auftrag.
    Der Planer sucht den kürzesten Weg, macht daraus Code-Würfel und lässt sie von der Engine ausführen.
    Was sich wiederholt, wird am Ende zu einer Schleife (shorten). */
 const Planner = {

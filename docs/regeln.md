@@ -20,7 +20,7 @@ Sechs Würfel mit je 6 Seiten. Die Belegung steht nur in `js/shared/commands.js`
 - Bedingung: `Wenn ( Prüfen Technik Gefunden? ) Dann [ Reparieren ] Ende`, in Scratch „falls <Technik gefunden?>, dann [repariere]“.
   Mit allem: `Wenn ( Prüfen Technik Gefunden? Nicht ) Dann [ … ] Sonst [ … ] Ende`. Statt „Prüfen“ geht auch „Scannen“. „Nicht“ steht hinter „Gefunden?“ und dreht die Frage um.
   „Wenn“ öffnet die Klammer der Frage, „Gefunden?“ oder „Nicht“ schließt sie. „Dann“ und „Sonst“ öffnen ihren Teil, „Sonst“ oder „Ende“ schließt ihn.
-  Steht vor „Gefunden?“ kein Prüfen oder Scannen, zählt das letzte davor. So laufen auch ältere Programme noch.
+  Ohne Prüfen oder Scannen in der Frage meldet das Spiel einen Fehler.
 - Schleife: `3× wiederholen [ … ] Ende Schleife`. Das Programmierraster zeigt alle Klammern an.
 
 | Annahme | So ist es gebaut |
@@ -96,17 +96,12 @@ Die drei KI-Missionen verändern kein Cluster (Annahme).
 | Abladen | 0 (Annahme, vorher 1, damit Übergaben im Team nicht bestraft werden) |
 | Bauen | 2 |
 | Bewegung, Bedingung, Schleife | 0, nur „Zur Basis“ kostet 1 |
-| Lösungsvorschlag | der erste 2, ab dem zweiten 3 (Annahme, einstellbar), im Tutorial 0. Er gilt für einen Roboter und einen Zug. |
-
-Beim Lösungsvorschlag zählen die Vorschläge der ganzen Gruppe in dieser Mission. In der nächsten Mission beginnt der Preis wieder bei 2.
-Die Obergrenze gibt es, weil große Gruppen sonst bald keinen Vorschlag mehr bezahlen können.
+| Lösungsvorschlag | immer 3 (Annika, 1.1.2027, einstellbar), im Tutorial 0. Er gilt für einen Roboter und einen Zug. |
 
 **Nur mit Vorschlägen dauert jede Mission genau einen Tag länger:** Die Stadt-KI plant vorsichtig und lässt am ersten Tag einen Rest übrig (`holdsBack` in `planner.js`).
 Sobald an diesem Tag jemand selbst geplant hat, hält sie sich nicht mehr zurück. Im Tutorial gilt das nicht. `tests/hints.test.js` prüft es für alle 20 Missionen mit 3 bis 6 Robotern.
 
-**Energie für gesparte Würfel (Annahme):** Je 10 Würfel, die ein Roboter an einem Tag mit Schleifen spart, bekommt er am nächsten Tag 1 Energie mehr, höchstens 2 (`dicePerEnergy` und `maxBonus` in `rules.js`).
-Ist die Mission geschafft, gilt es für die nächste Mission im Kapitel. Mehr als 10 Energie hat kein Roboter. Es zählen nur Durchläufe, in denen etwas geschafft wurde, und an Tagen mit Lösungsvorschlag gibt es nichts.
-Am Ende einer Mission zeigt das Spiel, wie viele Würfel die Schleifen und wie viel Energie die Bedingungen gespart haben.
+Am Ende einer Mission zeigt das Spiel, wie viele Würfel die Schleifen und wie viel Energie die Bedingungen gespart haben. Es zählen nur Durchläufe, in denen etwas geschafft wurde.
 
 ## Charaktere
 
@@ -121,21 +116,13 @@ Jede Figur hat eine Aktion und einen Bau-Würfel ohne Energiekosten, drei bewege
 | Sally | Retten | Baum pflanzen | klettert über Berge |
 | Thabo | Wasser sammeln | Herstellen | surft über Wasser |
 
-## Teamregeln
+## Teamregel
 
-Damit nicht ein Roboter alles macht, gilt in jeder Mission mindestens eine davon. Das Spiel zeigt sie bei der Mission an.
+Es gibt nur eine (Annika, 1.1.2027, vorher waren es fünf): **Wer Material bringt, baut nicht allein damit.** Braucht ein Bauwerk mehrere Teile, kommt mindestens 1 Teil von einem anderen Roboter.
+Sie gilt in T4, 1 bis 11, 13, KI 1, KI 2 und KI 4, und nur für einen Tag: Nach „Tag beenden“ darf jeder mit dem Material bauen. Das Spiel zeigt sie bei der Mission an.
 
-| Regel | Missionen |
-| --- | --- |
-| Wer beim Scannen etwas entdeckt, holt es nicht selbst. | T2, 4, 5, 9 |
-| Wer Material bringt, baut nicht selbst damit. Braucht ein Bauwerk mehrere Teile, kommt mindestens 1 Teil von einem anderen. | T4, 1 bis 11, 13, KI 1, KI 2, KI 4 |
-| Jeder Roboter führt höchstens 1 Gespräch. | 14 |
-| Wer ein Feld räumt, baut dort nicht. | 17 |
-| Jeder Roboter hat einen Anteil: So oft darf er höchstens holen, prüfen, räumen oder bauen. | T2 bis T6, 1 bis 8, KI 1, KI 2. Ab Mission 9 darf ein Roboter gleiche Wege in einer Schleife übernehmen. |
-
-Alle Teamregeln gelten nur für einen Tag. Nach „Tag beenden“ darf jeder Roboter wieder alles, auch die Anteile beginnen von vorn.
-
-T1, T7 und 12 brauchen keine eigene Regel: In T1 und T7 hat jeder Roboter ein eigenes Ziel oder einen eigenen Weg, 12 ist für einen allein zu viel.
+Zusammenarbeit braucht es trotzdem überall: Keine der 20 Missionen schafft ein Roboter allein an einem Tag, `tests/missions.test.js` prüft das. In den Tutorials T2, T3 und T5 kann ein Roboter auch alles allein machen,
+dort empfiehlt der Aufgabentext, dass jeder Roboter etwas übernimmt.
 
 ## Ablauf
 
@@ -143,7 +130,7 @@ T1, T7 und 12 brauchen keine eigene Regel: In T1 und T7 hat jeder Roboter ein ei
 | --- | --- | --- |
 | Kapitel | eigener Spielstand, Missionen der Reihe nach, am Ende Statistik. Alle Kapitel sind frei wählbar. | `game.js` |
 | Tutorial | wird vor jedem Kapitel angeboten, mit den Würfeln, die dort neu sind: vor 1 T1 bis T4, vor 2 T5, vor 3 T6, vor 4 T7, das Schleife und Bedingung verbindet. | `missions.js` |
-| Zahl der Roboter | 3 bis 6. Wer wieder mit 2 spielen will, trägt bei `minRobots` in `rules.js` eine 2 ein, die Mengen dafür sind noch da. Die Zahl gilt für alle Kapitel, die neu beginnen, und bleibt gespeichert. | `game.js` |
+| Zahl der Roboter | 3 bis 6. Wer wieder mit 2 spielen will, trägt bei `minRobots` in `rules.js` eine 2 ein, die Mengen dafür sind noch da. Gewählt werden sie als Charaktere auf der Startseite. Das Team gilt für alle Kapitel, die neu beginnen, und bleibt gespeichert. | `game.js`, `start-view.js` |
 | Tag und Züge | Jeder Roboter führt einmal pro Tag sein Programm aus, einer nach dem anderen, in freier Reihenfolge. | `engine.js` |
 | Zurücksetzen | nur das ganze Spiel, unter „Einstellungen“ und mit Rückfrage. Einzelne Missionen lassen sich nicht zurücksetzen, damit die Uhr zählt. | `settings-view.js` |
 | Zurücknehmen | geht nicht. Ein Zug ist gespeichert, sobald er startet. Rückgängig, Neustart einer Mission und „Uhr auf 0“ gibt es nicht mehr. | `game.js` |

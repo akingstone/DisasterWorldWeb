@@ -15,10 +15,6 @@ const MissionWasserleitung = {
         { at: "C1|D1", set: "leck", what: "wasser", kind: "leck", hit: true, amount: atC1 },
       ],
       builds: [{ id: "leitung", at: ["C2|D2", "C1|D1"], line: "wasser", sides: ["reparieren", "leitung"], cost: { rohr: 1 }, marker: "leck", team: true, text: "Das Rohrstück sitzt, ein Leck ist dicht" }],
-      limits: [
-        { type: "take", what: "rohr", max: MissionTools.fair(a.leaks, 2) + (a.leaks === 2 ? 1 : 0) },
-        { type: "clear", what: "geroell", max: 1 },
-      ],
     };
   },
   tasks: [
